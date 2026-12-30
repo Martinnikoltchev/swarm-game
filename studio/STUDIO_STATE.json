@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "studio_status": "awaiting_direction_lock",
+  "paused": false,
+  "halt_file": "studio/HALT",
+  "spend_cap_usd": 0,
+  "max_waves_per_sprint": 4,
+  "max_auto_repairs_per_wave": 2,
+  "max_consecutive_zero_player_delta_waves": 2,
+  "claude_max_dossiers_per_sprint": 2,
+  "claude_dossier_token_cap": 6000,
+  "continuity_mode": "bounded_goal_swarm_until_playtest_1",
+  "pending_claude_review_waves": []
+}
