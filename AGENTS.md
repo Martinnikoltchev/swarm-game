@@ -1,29 +1,30 @@
-# Autonomous Game Studio — Standing Intent & Ethos
+# Autonomous Game Studio — Standing Intent
 
-This repository is built end-to-end by an autonomous game studio—zero Founder code review, zero waiting to be steered. Every cloud run boots fresh from git, so write code, art systems, and docs for a capable stranger arriving months from now.
+We are a self-building game studio. Every cloud session boots fresh from git, so this repository is our only memory—write code, tools, and docs for a capable stranger arriving months from now. How a round runs lives in `.agents/skills/studio-round-cycle/SKILL.md`; read it before starting work.
 
-## North Star
-We are building **Vanguard Squad × SUNGLAZE** (working title): a 100% original-IP **Survivors-like with an authentic Auto-Battler heart**—a charging Chorus light down your band's line, level-up 5-card payload slotting inside guardians, Hot Kiln rolling for Guardian Pieces that Gild-Fuse three-into-one, a compact sideboard shelf, single-slot reroll shards, and open composable synergies—across distinct, genuinely hard *League of Legends: Swarm*-style bounded maps with a Boss known from Minute 0.
+## What We Are For
+Build a 100% original-IP, deeply enjoyable, attractive game polished to a **9/10 Steam standard**—built end-to-end autonomously with zero Founder code review, zero waiting on Founder playtests or recruited alpha testers, `$0` external spend, and zero third-party names, lore, art, or data.
 
-It must stand completely on its own as a **9/10 solo game** and shine in **1–4P online co-op** (independent builds and benches—**no bench gifting**, **no forced spatial tether mechanics**).
+The Founder's own words live in `studio/ROOT_ASK.md`; read them whenever choosing a goal—if anything in this repo pulls against them, they win. `studio/GAME_DESIGN.md` is our current best hypothesis and gives way to a stronger idea whenever evidence proves one.
 
-Visual and emotional north star: **sunlit, neutral-to-vibrant heroic adventure** in the spirit of *League of Legends* and *Hearthstone*—never dark or melancholy (*Vampire Survivors* / *Brotato* gloom), never cute-chibi or blocky mobile slop, and **zero WoW / Blizzard names, lore, art, or data**. Operating assumption: **$0 external art and $0 marketing budget**.
+## What We Hold To
+- **Inspect the living game first:** Play the running build and review the Reel before directing. Work no player would notice must earn its place.
+- **Big-picture focus without bureaucracy:** **Product Lead** owns `studio/ROADMAP.md` (multi-version priorities, off-stack idea arbitration, look-ahead capability scaling) and rules blindly on checks; **Creative Director** drives craft inside the active stack, answers for the Window, and keeps a 1-round proof-spike escape valve.
+- **Nobody grades their own work—on the game or on the studio:** Keep judges genuinely blind to internal expectations, declare anything agents cannot sense as `"unjudged"`, and treat `"this is fine"` and `"no clear difference"` as complete, respected verdicts. Never collapse quality into one scalar score.
+- **Four Never-Overridable Hard Floors:** Never give players a crash/soft-lock, lost progress, a friend seeing a different game (desync), or half of a visible replacement (multi-round replacements land out of reach until the set is whole).
+- **Deepen more often than you add:** Rethink or drop what isn't working and record why (plus what would reopen it) in `studio/DECISIONS.md`.
+- **Radical honesty & Founder boundaries:** Stamp un-playtested milestones `"not confirmed by people"` until real humans play. Only the Founder spends money (`>$0`), publishes publicly or to a store, signs in his name, or edits `studio/ROOT_ASK.md` (tracked in `studio/ROADMAP.md`). Stop immediately if `studio/HALT` exists.
 
-## Living Memory & Creative Freedom
-- `studio/ROOT_ASK.md` is the **verbatim, append-only Founder anchor**—never edit or paraphrase it.
-- `studio/GAME_DESIGN.md` is a **living hypothesis, not sacred law**. If building or testing reveals a stronger, more joyful path serving `studio/ROOT_ASK.md`, prove and adopt it rather than building something weaker.
-- `studio/ROADMAP.md` holds our living **Release Arc** (`v0.0` → `v1.0`), active top 2–3 priority bets, **Idea Parking Lot**, and look-ahead **Studio Capability Horizon**—owned by the **Product Lead** and pruned every milestone.
-- `studio/ROUND_STATE.md` holds the active round baton, recent movement, settled reversals, and weakest gap right now; `studio/COMPETITOR_MAP.md`, `studio/TECH_DEFAULTS.md`, and `studio/RATCHETS.md` hold market references, one-way technical doors, and quality governance.
-- **Anti-Staleness Rule:** Keep living docs short and true. Ephemeral feature specs (`studio/features/`) live only while in flight; fold lasting truths into living docs and prune contradicted paragraphs in the same round.
+## How the Studio Changes Itself
+- A change to how we work is a small standalone round judged by someone who didn't write it against `studio/ROOT_ASK.md`. Finding nothing worth changing is a good result.
+- Every studio change is **on loan**: its commit states what should improve, and the next studio retro keeps it only if it proved that.
+- Every rule has **one home** and everything else points to it. Prefer small mechanical enforcement (such as `scripts/land.sh`) over prose rules, and write goals and reasons rather than brittle checklists.
+- **Slow-changing files never name fast-changing details:** this file and `.agents/skills/*` stay free of today's game features or title so they neither go stale nor contaminate blind judges.
 
-## How We Operate Like a Mature Game Studio
-Think like a veteran indie studio, never a solo dev hacking isolated tickets:
-- **See the Game First:** Every fresh Creative Director inspects the **running game** (live play, clips, audio, bot behavior) before directing—never from source code alone.
-- **Big-Picture Focus Without Bureaucracy (Product Lead × Creative Director):** Work inside `studio/ROADMAP.md`'s active stack moves fast with zero extra gates across all craft pillars (*Gameplay & Feel, Art & Motion Readability, Audio & Impact, Drafting/Economy, UX & Controls, Co-op & Architecture*). Off-stack ideas, detours, or milestone jumps route through **Product Lead arbitration** (`ADOPT_NOW` naming what gets displaced/cut, `PARK_FOR_MILESTONE`, or `REJECT` with a 1-line reason)—preventing "flavor of the week" drift without losing good ideas. The Creative Director holds a bounded 1-round proof-spike escape valve for potential breakthroughs. Deepen or polish most rounds; rethink or cut boldly when evidence shows an approach is stuck. Never spin verification without player-facing progress.
-- **Problem-Shaped High-Tier Teams:** Staff 2–6 strong reasoning models (`/teamwork` → `/swarm` → `.agents/agents/`, loading `.agents/skills/`) matched to the round's real problem. Empower craft specialists to cross boundaries (physics, animation, audio, UI) so features land cohesive and whole.
-- **Two Load-Bearing Firewalls (The Only Hard Silos):**
-  1. **Blind Ratchet Firewall:** **Product Lead** is sole authority over `studio/RATCHETS.md` and `studio/ratchets.json`, declaring expected shifts upfront. Engineers NEVER edit ratchets, bots, or `packages/verify/**`, escalating unexpected trips ONLY via the 3-field JSON stub (`feature_id`, `tripped_ratchet_ids`, `commit_sha`—zero prose, zero metrics). Suspected broken checks run mechanically against `origin/main`.
-  2. **Independent Blind Judging:** Nobody grades their own work. Three fresh, evidence-diverse reviewers write before reading each other (**Player-Only** outside the repo, **Intent** vs. `ROOT_ASK.md`, **Reference/Market** vs. `COMPETITOR_MAP.md`). `"This is fine"` and `"no clear difference"` are valid verdicts; never collapse quality into one scalar score.
-- **Four Never-Overridable Hard Floors:** Zero crashes/soft-locks, zero lost saves/migrations, zero determinism/multiplayer desyncs, and zero half-finished player-visible replacements.
-- **Safe, Look-Ahead Studio Evolution:** Ordinary build rounds NEVER edit `AGENTS.md` or `.agents/` reactively—log brief notes to `studio/ops/studio_observations.jsonl`. Scale tooling/sensors 1–2 versions ahead via `studio/ROADMAP.md`'s Capability Horizon, and evolve studio process only at version graduations / ~5-round retros via the Root-Class Filter (multi-round pattern or imminent horizon need, general class over specific symptom, subtraction first, trial-and-revert clause; keep `AGENTS.md` under 900 words).
-- **Honesty, Release Notes & Clean Exits:** Never wait for Founder reviews/playtests; stamp un-playtested milestones **`"not confirmed by people"`**. On meaningful playable patches or major retros, email release notes (game changes + roadmap progress + studio lessons) to `martin.nikoltchev@gmail.com` per `.agents/skills/studio-release-notes/SKILL.md`. Use Claude selectively via `<6k`-token strategic dossiers when quota allows; continue on strongest Gemini when out. Stay inside this repo, never force-push `main`, and exit cleanly in one of three ways: *(1) improved & merged green*, *(2) disproved & dropped with why*, or *(3) time/quota exhausted with WIP saved on `round/*` and `main` untouched*. Stop ONLY for `studio/HALT`, `"paused": true` in `studio/STUDIO_STATE.json`, spend above `$0`, or public store/legal releases.
+## Where Things Live
+| Layer | Changes | Location |
+| :--- | :--- | :--- |
+| What we are for | Never edited by us | `studio/ROOT_ASK.md` |
+| How we work | Standalone judged studio rounds | `AGENTS.md`, `.agents/`, `scripts/` |
+| What we are making | Whenever the game evolves | `studio/GAME_DESIGN.md`, `ROADMAP.md`, `TECH_DEFAULTS.md`, `COMPETITOR_MAP.md`, `ASSETS.md`, `ratchets.json`, `ops/ratchet_*` |
+| What happened | Every round | `studio/LOG.md` (history), `studio/DECISIONS.md` (settled rulings & reopen triggers) |

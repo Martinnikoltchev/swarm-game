@@ -1,40 +1,54 @@
-# Studio Roadmap & Idea Arbitration (Living Big Picture)
+# Studio Roadmap & Idea Arbitration
 
-> Owned by **Product Lead**. Our single strategic map from bare prototype to Steam launch—defined by **player-facing exit truths**, never ticket checklists or fake dates. Keep concise (~600 words max) and prune shipped versions.
+> Owned by **Product Lead**. A version graduates when fresh outsiders who didn't set the goal agree its player question is answered as well as an autonomous studio can answer it—not when a feature checklist is ticked. Questions stay open across later versions because new work can spoil an earlier win. Mark un-playtested versions `"not confirmed by people"`; commercial Steam release (`v1.0`) waits for the Founder.
 
 ## 1. Release Arc (`v0.0` → `v1.0` Steam)
 
-- **`v0.0` [Active] — Studio Boot (`ROUND-000`):** Fresh cloud VM boots on a strong model; blind judge isolation, 3-field ratchet firewall, 24h silence alarm, and release notes all proven live.
-- **`v0.1` [Next] — Stage 0 (Deterministic Core):** Self-playing, self-recording TypeScript `sim-core` (`math-det`, bit-exact replays, headless clip capture) compiles and runs green.
-- **`v0.2` [Planned] — Stage 1 (Combat Feel):** Plain shapes + rough audio prove **Charging Chorus Light**, **Hero Cracks** lose state + instant restart, and **Heavy shatter-swing interrupts** feel alive (Idle-Hero & No-Band canaries lose; Chorus Strike beats the game without it).
-- **`v0.3` [Planned] — Stage 2A (Auto-Battler Loop):** Level-Up 5-card Payload Slotting (live preview), **Hot Kilns** (Crisis Reheat, Guardian Pieces, Gild-Fusing, compact sideboard shelf, Gold rolling), Map 1 device + Minute-0 Boss, and empirical economy proof (Kiln-Tier Scaling vs. Surge Interest; Single-Slot Shards).
-- **`v0.4` [Planned] — Stage 2B (SUNGLAZE Motion Proof):** One 10-second real-engine clip (rigid-jointed glazed guardians, visible cores, dark terracotta contrast, crimson telegraphs, shattering, Gild-Fusing, ceramic audio, 4-squad readability) passes blind comparison against shipped rivals *before* scaling content.
-- **`v0.5` [Planned] — Stage 3 (Complete Solo Map 1 / Friends Alpha):** Full SUNGLAZE art, portraits, 2–3 line-redefining Heroes, ~12–15 starter guardians, late/crisis meta-upgrades, difficulty tiers, controller/Steam Deck UI. *(First solo build for real human playtests.)*
-- **`v0.6` [Planned] — Stage 4 (2P–4P Online Co-op):** Unified WebSocket lockstep netcode, shared Level-Up & Kiln pauses, slow-friend spectator countdown, Strike-to-Revive, friend dimming, newest-player upgrade parity, web playtest links.
-- **`v0.7` [Planned] — Steam Demo / Next Fest:** Maps 2–3 + bosses, ~20–25 guardians via curated pools, 4–5 Heroes, cold-stranger onboarding, Steam Deck perf pass. *(Needs human playtests + Founder store signoff.)*
-- **`v0.8–v0.9` [Planned] — Commercial Hardening & Packaging:** Map 4, full Boss roster, Electron + Steamworks, telemetry-backed balance, AI-disclosure & license audit, launch QA.
-- **`v1.0` [Planned] — Steam Launch** (mobile evaluated after Steam traction).
+| Version | Mode | The Player Question (Graduation Bar) | Current Guess at How |
+| :--- | :--- | :--- | :--- |
+| **`v0.0` [Active]** | Finding | Can an unattended cloud session build, capture, blindly judge, land via `scripts/land.sh`, and report cleanly? | Prove runner/model tier, agent sensory limits, real blindness, 3-field ratchet firewall, silence alarm, and email delivery (see below). |
+| **`v0.1` [Next]** | Making | Can we deterministically run, replay, film, and inspect any session from commit one? | Pure deterministic TypeScript `packages/sim-core` (`math-det`), exact replays, clip/Reel capture, minimal web runner, `scripts/check.sh`. |
+| **`v0.2`** | Finding | Is leading a band and waiting for the Charging Chorus Light genuinely exciting in plain shapes + rough audio—beating the same game without it? | Hero Cracks lose state + instant restart, 2 contrasting bands, Swarmers/Throwers/Heavies (shatter-swing interrupts), Idle-Hero & No-Band canaries. Alongside it: an early rigid-jointed look/motion spike. |
+| **`v0.3`** | Finding | Does building the band create real tactical decisions and make runs compellingly replayable? | Level-Up 5-card Payload Slotting (live preview), Hot Kilns (Crisis Reheat, Guardian Pieces, Gild-Fusing, compact sideboard, Gold rolling), Map 1 device + Minute-0 Boss, empirical economy proof (Kiln-Tier Scaling vs. Surge Interest; Single-Slot Shards). |
+| **`v0.4`** | Finding | Would a skeptical player stop scrolling for ten real-engine seconds of this game? | One 10-second SUNGLAZE real-engine motion clip (rigid-jointed glazed guardians, open cores, dark terracotta contrast, crimson telegraphs, shattering, Gild-Fusing, ceramic audio, 4-squad readability) judged blind against shipped rivals *before* scaling content. |
+| **`v0.5`** | Making | Does a complete solo Map 1 hold up start-to-finish with distinct builds, real difficulty, and zero rough seams? | Full SUNGLAZE art, Hearthstone-caliber portraits, ceramic soundscape, 2–3 line-redefining Heroes, ~12–15 starter guardians, late/crisis meta-upgrades, difficulty tiers, controller/Steam Deck UI. |
+| **`v0.6`** | Making | Does 2–4P online co-op feel snappy, readable, and worth another run with friends? | Unified WebSocket lockstep netcode, shared Level-Up & Kiln pauses, slow-friend spectator countdown, Strike-to-Revive, 5-tier friend dimming, newest-player upgrade parity. |
+| **`v0.7`** | Making | Does the multi-map demo slice deliver genuine build variety and clear cold-launch onboarding? | Maps 2–3 with unique devices & bosses, ~20–25 guardians via curated active pools, 4–5 Heroes, first-launch teaching, Steam Deck performance pass. |
+| **`v0.8`** | Making | Is there full commercial depth across maps, bosses, and Steam packaging with nothing dragging? | Map 4, full boss roster, Electron + Steamworks integration, balance sweeps, `studio/ASSETS.md` license & AI-disclosure audit. |
+| **`v0.9`** | Finishing | **Nothing new goes in.** If ten strangers bought this cold on Steam, who would bounce and why? | Cold-launch full-run critiques, long-horizon Reel comparisons, eliminating every worst remaining friction point. |
+| **`v1.0`** | Release | Ready for Founder signoff and commercial Steam launch? | Founder reviews Window/release notes and presses the store button (mobile evaluated only after Steam traction). |
 
 ## 2. Active Version Priority Stack (Top Bets Only)
 
-Work inside this stack moves fast with zero extra signoff; off-stack ideas enter Section 3 first.
+Work inside this stack proceeds with zero extra arbitration; off-stack ideas enter Section 3 first.
 
-1. **Prove cloud loop (`v0.0` / `ROUND-000`):** Verify `AGENTS.md`/`.agents/` discovery, `scripts/setup-env.sh`, strong model tier, non-interactive `/teamwork` vs. `/swarm` fallback, blind isolation, 3-field ratchet firewall, silence alarm email, and release-note delivery.
-2. **Open `v0.1` (`Stage 0`):** Stand up pure deterministic `packages/sim-core` + `math-det` lint bans + bit-exact replay & clip capture harness.
+1. **Open the doors (`v0.0` / `ROUND-000`):** On a tiny harmless change (`packages/sim-core/smoke.test.mjs`), prove and record in `studio/TECH_DEFAULTS.md`: active cloud model tier and subagent delegation/sandbox boundaries (`.agents/agents/*` vs. `teamwork` subagent); what agents can actually **see, hear, and play** (marking anything else `"unjudged"`); whether a blind judge stays genuinely blind under shared workspace; whether `scripts/land.sh`, the 3-field stub firewall, and `origin/main` baseline repro hold mechanically; whether release-note delivery (`gmail mutate send`, `send-self`, or `gh release create` + draft) and the 24h silence alarm fire cleanly; and rough quota cost per round.
+2. **Immediately open `v0.1`:** Stand up `packages/sim-core`, `math-det` lint bans, bit-exact replay + Reel clip capture, and `scripts/check.sh`.
 
-## 3. Idea Intake & Parking Lot
+## 3. Ideas Waiting (Product Lead Arbitration Queue)
 
-Any specialist, judge, or retro drops off-stack ideas here (1–2 lines) rather than hijacking the active round. **Product Lead** arbitrates as `ADOPT_NOW` (naming what is displaced/cut), `PARK_FOR_MILESTONE`, or `REJECT` (1-line lesson in `studio/ROUND_STATE.md`).
+Any specialist, judge, or retro drops off-stack ideas here (1–2 lines) rather than derailing today's round. **Product Lead** arbitrates as `ADOPT_NOW` (explicitly naming what is displaced/cut), `PARK_FOR_MILESTONE`, or `REJECT` (recorded with reopen condition in `studio/DECISIONS.md`).
 
 - **Pending Arbitration:** *(Empty)*
-- **Parked (`v0.2` fallback):** Aim-rally band movement test—only if 360° autonomy feels detached in Stage 1 clips.
+- **Parked (`v0.2` fallback):** Aim-rally band movement test—only if 360° autonomy feels detached in `v0.2` clips.
 - **Parked (`v0.5`):** Diver / flanking enemy role once Swarmers, Throwers, and Heavies sing on Map 1.
-- **Parked (`v0.7`):** Curated active run pools as roster passes ~16–20 guardians so unlocks never dilute Gild-Fusing odds.
+- **Parked (`v0.7`):** Curated active run pools as roster passes ~16–20 guardians so permanent unlocks never dilute Gild-Fusing odds.
 
-## 4. Studio Capability Horizon (1–2 Versions Ahead)
+## 4. Studio Capability Horizon (Prepare 1–2 Versions Ahead)
 
-Prepare tooling and general sensors just before a milestone needs them—never premature factories, never mid-sprint scrambling:
+Steered by Product Lead and built by **Instrument Keeper** right before a milestone needs it—never premature empty factories, never mid-sprint scrambling:
 
-- **Ahead of `v0.2`:** Headless replay-to-clip renderer, rough WebAudio SFX harness, Idle-Hero & No-Band canary bots.
-- **Ahead of `v0.4`:** Rigid-jointed 2.5D pipeline (`bpy`/Three.js), EU/UK commercial AI-tool license check, automated contrast & 4-squad overdraw checks.
-- **Ahead of `v0.6`:** Multi-client lockstep soak harness (jitter, reconnect, shared-pause sync, relay bandwidth cost model).
+- **Before `v0.2`:** Replay-to-clip & Reel capture, rough WebAudio SFX harness, Idle-Hero & No-Band canary bots, and an initial rigid-jointed 2.5D pipeline test with license check (`studio/ASSETS.md`).
+- **Before `v0.4`:** Automated daylight telegraph contrast & 4-squad VFX overdraw checks, plus rival store-page/clip reference capture for the Window.
+- **Before `v0.6`:** Multi-client lockstep soak harness (packet jitter, reconnect, shared-pause sync, relay bandwidth cost model).
+
+## 5. Only the Founder Can Do
+
+Ask early enough for lead times; **nothing else stops or waits for these.**
+
+| Needed For | What Only the Founder Can Do | Status |
+| :--- | :--- | :--- |
+| Now (`v0.0`) | Confirm one unattended release-note email (or GitHub Release notification) and silence-alarm test arrived. | Pending `ROUND-000` |
+| Online Co-op (`v0.6+`) | Approve any paid relay hosting if traffic outgrows `$0` free tiers (otherwise stay strictly `$0`). | Not yet needed |
+| Store Page (once `v0.4–v0.5` look is proven) | Finalize commercial title; set up Steamworks partner account, ID/bank/tax (~30-day review + 21-day store wait), fee, and approve AI disclosure from `studio/ASSETS.md`. | Not yet needed |
+| Commercial Release (`v1.0`) | Press the public Steam release button. | Not yet needed |

@@ -1,6 +1,6 @@
 # Root Ask — Verbatim Founder Intent (Append-Only)
 
-> **Rule:** Never edit, compress, paraphrase, or delete entries in this file. Append new Founder guidance verbatim with an ISO date header. Read this file every 3rd sprint and before any edit to `STANDING_INTENT.md` or major direction pivot to ensure broad goals never quietly decay into narrow checklists.
+> **Rule:** Never edit, compress, paraphrase, or delete entries in this file. Append new Founder guidance verbatim with an ISO date header. Read it whenever you choose a goal.
 
 ---
 
@@ -33,3 +33,13 @@
 >
 > Direct note on the second review's Hero-Strike proposal:
 > One thing I am unsure on is the "you do a strike your units follow, that feels impractical for a swarm game where you may have a hig AoE that clears an area you want your units to keep doing their own think like they would in a swarm game rather than focusing where the AoE just cleared.
+
+---
+
+## Entry 4 — Roadmap Arbitration, Self-Building Autonomy & Zero Human Alpha Testing (2026-12-31)
+
+> Please give me a rough understanding of what to expect in the next few versions, how many versions till the game is polished enough to go to steam, additionally I am worried that our boot and is missing the big picture, that a strong project lead would have (e.g. how do we keep a prioritized roadmap and avoid just getting distracted with the thing of the weak, new ideas are good but need prioritization and potential signoff / arbitration from the product lead whose job it is to keep us on track and scale the studio towards our best goal
+>
+> I like it please make the updates keeping in mind we want scalability, working towards our broad goals, non-checklists, avoid brittleness, etc and other things we've mentioned will make our studio scale towards our broad goals, avoid transient text and get the docs in a state we are ready to run with them
+>
+> Also just skimming I don't like the suggesting of letting players alpha test, keep the studio self building, I am not going to as a human play it when you need me to or get testers.

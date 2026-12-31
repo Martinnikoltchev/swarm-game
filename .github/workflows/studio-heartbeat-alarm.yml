@@ -1,4 +1,4 @@
-name: Studio 24h Silence Alarm
+name: Studio 24h Silence & 7d Drift Alarm
 
 on:
   schedule:
@@ -22,11 +22,12 @@ jobs:
       - name: Checkout repository metadata
         uses: actions/checkout@v4
         with:
-          fetch-depth: 50
+          fetch-depth: 0
 
-      - name: Check halt state and recent real commits
+      - name: Check halt state, recent commits, and 7-day game progress
         env:
           MAX_SILENCE_HOURS: ${{ inputs.max_silence_hours || '28' }}
+          MAX_GAME_DAYS: '7'
         run: |
           set -euo pipefail
 
@@ -36,17 +37,9 @@ jobs:
             exit 0
           fi
 
-          if [ -f "studio/STUDIO_STATE.json" ]; then
-            PAUSED=$(jq -r '.paused // false' studio/STUDIO_STATE.json 2>/dev/null || echo "false")
-            if [ "$PAUSED" = "true" ]; then
-              echo "studio/STUDIO_STATE.json paused=true — alarm suppressed."
-              exit 0
-            fi
-          fi
-
-          # 2. Fetch main and active round/* branches (never studio/active-lease!)
-          git fetch --no-tags --depth=50 origin '+refs/heads/main:refs/remotes/origin/main'
-          git fetch --no-tags --depth=50 origin '+refs/heads/round/*:refs/remotes/origin/round/*' 2>/dev/null || true
+          # 2. Fetch main and active round/* branches
+          git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
+          git fetch --no-tags origin '+refs/heads/round/*:refs/remotes/origin/round/*' 2>/dev/null || true
 
           REFS=$(git for-each-ref --format='%(refname)' refs/remotes/origin/main refs/remotes/origin/round/)
           if [ -z "$REFS" ]; then
@@ -62,7 +55,7 @@ jobs:
               [ -z "$SHA" ] && continue
               if echo "$AUTHOR" | grep -qi 'github-actions\[bot\]'; then continue; fi
               if echo "$SUBJECT" | grep -qi '\[skip-heartbeat\]'; then continue; fi
-              CHANGED_FILES=$(git diff-tree --no-commit-id --name-only -r --root "$SHA" | wc -l | tr -d ' ')
+              CHANGED_FILES=$(git diff-tree -m --first-parent --no-commit-id --name-only -r --root "$SHA" | wc -l | tr -d ' ')
               if [ "$CHANGED_FILES" -eq 0 ]; then continue; fi
 
               if [ "$EPOCH" -gt "$LATEST_EPOCH" ]; then
@@ -86,9 +79,9 @@ jobs:
           echo "Newest real commit: $LATEST_INFO"
           echo "Commit age: ${AGE_HOURS}h (${AGE_SECONDS}s) | Threshold: ${MAX_SILENCE_HOURS}h"
 
-          if [ -f "studio/ROUND_STATE.md" ]; then
-            echo "--- studio/ROUND_STATE.md ---"
-            head -n 30 studio/ROUND_STATE.md
+          if [ -f "studio/LOG.md" ]; then
+            echo "--- Recent studio/LOG.md ---"
+            tail -n 10 studio/LOG.md
           fi
 
           if [ "$AGE_SECONDS" -gt "$MAX_SECONDS" ] || [ "$MAX_SILENCE_HOURS" -eq 0 ]; then
@@ -96,4 +89,15 @@ jobs:
             exit 1
           fi
 
-          echo "Heartbeat healthy — autonomous studio is landing real work."
+          # 4. Alive is not the same as shipping game progress: verify game code/assets (outside studio/meta paths) changed on main within MAX_GAME_DAYS
+          GAME_EPOCH=$(git log -1 --format='%ct' refs/remotes/origin/main -- . ':!studio' ':!.agents' ':!.github' ':!AGENTS.md' ':!scripts' ':!.gitignore' || true)
+          if [ -z "$GAME_EPOCH" ]; then
+            GAME_EPOCH=$(git log --format='%ct' refs/remotes/origin/main | tail -1)
+          fi
+          GAME_DAYS=$(( (NOW_EPOCH - GAME_EPOCH) / 86400 ))
+          if [ "$GAME_DAYS" -ge "$MAX_GAME_DAYS" ]; then
+            echo "::error::STUDIO DRIFT ALARM: Sessions are running, but game code/assets on main have not changed in ${GAME_DAYS} days (threshold ${MAX_GAME_DAYS} days)."
+            exit 1
+          fi
+
+          echo "Heartbeat healthy — studio is alive and game files on main last changed ${GAME_DAYS} days ago."

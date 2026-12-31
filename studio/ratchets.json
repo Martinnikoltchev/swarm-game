@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "owner": "product_design",
+  "owner": "product_lead",
   "hard_floors_never_overridable": [
     {
       "id": "hard_floor.zero_crashes_or_softlocks",
@@ -19,10 +19,10 @@
     },
     {
       "id": "hard_floor.zero_half_migrated_player_surfaces",
-      "why_it_exists": "Players must never see mixed half-updated art epochs, missing textures, fallback primitives, or unwired audio/copy/controls.",
+      "why_it_exists": "Players never meet new art, sound, words, or controls mixed with the old ones they replace. Multi-round replacements land out of players' reach until the set is whole.",
       "what_makes_it_obsolete": "Never obsolete."
     }
   ],
   "earned_ratchets": [],
-  "notes": "No premature pre-play numeric thresholds. Diagnostics graduate into earned_ratchets only after planted-fault calibration and Product/Creative validation."
+  "notes": "No invented pre-play numeric thresholds. How a diagnostic earns blocking status and gets reviewed lives in .agents/skills/studio-judging/SKILL.md."
 }

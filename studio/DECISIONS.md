@@ -1,0 +1,12 @@
+# Settled Decisions & Reopen Conditions
+
+> Edit entries one at a time; never rewrite the whole list. Record what we settled, why, and what evidence would reopen it so future sessions neither thrash nor stay trapped in outdated assumptions.
+
+- **Sunlit heroic visual tone (working title SUNGLAZE):** Neutral-to-vibrant daylight craft in the spirit of *Hearthstone* and *League of Legends*—never dark/melancholy (*Vampire Survivors* / *Brotato*), never cute-chibi or blocky, and zero WoW/Blizzard names, lore, art, or data. *Founder's taste & bright line; only the Founder reopens it.*
+- **100% self-building studio (no human alpha testing or Founder playtest gates):** Keep one evolving game with zero waiting on the Founder to play, review code, or recruit external alpha testers, and zero in-game feel-flag UI buttons. Always stamp un-playtested milestones `"not confirmed by people"` until humans eventually play. *Founder's call; only the Founder reopens it.*
+- **Zero external spend during development (`$0` cap):** Zero paid art, zero paid marketing, zero paid hosting without explicit Founder approval. *Founder's call; only the Founder reopens it.*
+- **360° squad autonomy with Charging Chorus Light (no forced AoE target-dogpiling):** Pulling guardians onto ground already cleared by the Hero's AoE wastes swings and collapses flanks. *Founder raised it; reopen a limited aim-rally variant only if `v0.2` clips show the band feels detached in play.*
+- **Two-beat progression (Level-Up Payloads + Hot Kilns) over anywhere-shop or flat trait ladders:** Constant mid-combat shop pauses drain momentum, and rigid trait ladders lock builds onto rails. *Reopen if `v0.3` testing shows Kiln pauses feel too rare to create compelling spend-vs-save tension.*
+- **Clean independent 1–4P co-op (no bench gifting, no forced spatial tethers):** Simpler to balance and preserves independent buildcrafting. *Founder's call; only the Founder reopens it.*
+- **Evidence-diverse blind judges (no contrarian personas):** Roleplayed contrarians invent plausible-sounding objections that harm good designs. *Founder's call; only the Founder reopens it.*
+- **No invented pre-play numeric blocking bands:** Checks start as advisory diagnostics and earn blocking status in `studio/ratchets.json` only after catching planted faults and aligning with blind evaluation (remaining tagged unconfirmed by humans until played). *Prevents Goodharting guessed spreadsheet numbers while still locking in real quality gains.*

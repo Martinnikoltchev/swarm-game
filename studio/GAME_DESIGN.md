@@ -22,7 +22,7 @@ Solo stands completely on its own as a tense action-strategy game. Co-op has **n
 Steering a Hero while an unrelated pet pack auto-plays nearby splits the game in two. Conversely, forcing the whole band to charge onto whatever spot your Hero's strike hit breaks 360° swarm survival: when a Hero's high-AoE blow clears one pocket, dragging guardians onto empty ground wastes swings and leaves your rear flank open.
 
 ### The Core Loop in Combat
-1. **Start With Two Guardians & 360° Perimeter Coverage:** Runs begin with **two guardians** (so one bad hit never leaves you helpless, and line order matters from Second 1). Guardians maintain 360° autonomous role coverage around your Hero's movement—no fiddly RTS unit micromanagement—while your Hero carries a crisp, lightweight tempo presence so moving and kiting always feels responsive (*your Band remains the overwhelming source of your damage*). *(Stage 1 can optionally test an aimed-rally variant if guardians ever feel too passive spatially.)*
+1. **Start With Two Guardians & 360° Perimeter Coverage:** Runs begin with **two guardians** (so one bad hit never leaves you helpless, and line order matters from Second 1). Guardians maintain 360° autonomous role coverage around your Hero's movement—no fiddly RTS unit micromanagement—while your Hero carries a crisp, lightweight tempo presence so moving and kiting always feels responsive (*your Band remains the overwhelming source of your damage*). *(`v0.2` can optionally test an aimed-rally variant if guardians ever feel too passive spatially.)*
 2. **Wait for the Light — The Charging Chorus Strike (Replaces a Plain Cooldown):**
    - A visible **golden-white charge light runs down your band's line (`1 → 2 → 3…`)** as you fight, starting fully lit at the beginning of a run and restarting after each strike.
    - Pressing **Strike** fires your Hero's blow **plus every guardian the light has reached**, escalating everyone's impact the more guardians join in!
@@ -46,7 +46,7 @@ Instead of flat TFT trait ladders (`2/4/6`), synergies emerge directly from **Gu
   1. **Idle Hero + Strong Band MUST Lose** — standing still gets your Hero flanked and broken regardless of band strength.
   2. **Skilled Hero + No Band MUST Lose** — dodging alone cannot clear escalating Surges or Boss checks without building the band.
 - **Guardian Shatter-and-Reform:** Rather than 20 noisy HP bars, guardians **visibly crack** under pressure and **shatter into glowing glazed shards** at zero durability—leaving an unmistakable hole in your perimeter. Broken guardians reform slowly on their own (~1 minute), or **all at once when a Kiln rings**. Merged guardians are never permanently lost.
-- **How You Lose — Hero Ceramic Cracks (In Stage 1 From Day 1):**
+- **How You Lose — Hero Ceramic Cracks (In `v0.2` From Day 1):**
   - Your Hero takes a **small, clear number of discrete hits shown as visible ceramic cracks**, mended **only at a hot Kiln**.
   - In Co-op, **landing a Chorus Strike where a downed friend fell snaps them back up** with a couple of hits left (once per Kiln cycle); the run ends when every Hero is down.
   - After a loss, show clearly **what broke and how close you came**, and restart within seconds.
@@ -76,8 +76,8 @@ Splitting **fast Level-Up Payload Slotting** from **big Hot Kiln Guardian Rollin
   - **3rd Piece:** **Gild-Fuses her whole in molten gold**, visually ascending her outline/crest and transforming her signature behavior!
 - **Zero-Friction Full-Band Pivots:** Kilns keep offering unowned guardians; replacing someone in a full band **refunds that guardian's Gold** and **transfers all her held payloads** cleanly onto the newcomer (even if temporarily over slot count!), or moves her to your compact Sideboard Shelf so pivoting never feels punishing.
 
-### Currencies & Economy (Tested Honestly in Stage 2)
-1. **Gold (In-Run Kiln Wallet):** Shared full pickup in co-op, spent individually at Hot Kilns to buy Guardian Pieces and roll the 5-card Kiln tray. Keep Gold tight enough that finishing your chase 3-piece golden guardian is thrilling, not guaranteed. *(Stage 2 tests whether **Kiln-Tier Scaling** alone creates strong save-vs-spend tension across ~3–4 Kilns, or whether **Surge/Kiln Interest** sharpens saving even further—keeping whichever creates richer decisions.)*
+### Currencies & Economy (Tested Honestly in `v0.3`)
+1. **Gold (In-Run Kiln Wallet):** Shared full pickup in co-op, spent individually at Hot Kilns to buy Guardian Pieces and roll the 5-card Kiln tray. Keep Gold tight enough that finishing your chase 3-piece golden guardian is thrilling, not guaranteed. *(`v0.3` tests whether **Kiln-Tier Scaling** alone creates strong save-vs-spend tension across ~3–4 Kilns, or whether **Surge/Kiln Interest** sharpens saving even further—keeping whichever creates richer decisions.)*
 2. **Single-Slot Reroll Shard (Layered After Gold Sings):** Earned strictly from **combat risk** (Elites, dangerous map events). Rerolls **ONE specific card slot** at a Kiln (or Level-Up) while preserving the other 4 untouched—a surgical decision Gold cannot buy.
 3. **Meta-Currency (Out-of-Run):** Permanent progression & unlocks between runs.
 
@@ -95,6 +95,7 @@ Splitting **fast Level-Up Payload Slotting** from **big Hot Kiln Guardian Rollin
   *(Add Divers / flanking specialists once the core 3 roles prove sharp.)* Limit stuns/CC that stop the horde from ever hitting back.
 - **Bounded Maps, 1 Device Each & Known Boss From Minute 0:** Handcrafted *League Swarm*-style bounded citadels (~15 min combat → ~18 min solo / ~20 min 4P including pauses) with edge-in flowfield waves, 1 memorable map device each (*Tidal Restoration Basin*, *Aqueduct Flood-Sluices*, *Armor-Cracking Firing Hearths*, *Resonant Stone Pillars*), and a **Boss known from Minute 0** so you draft and save intentionally.
 - **Alive Minute 1 & Smart Permanent Upgrades:**
+  - **Hard from the start, worth coming back to:** Run 1 gets roughly halfway and unlocks meaningful progression; beating a map takes several runs through both player skill and permanent power—never ten easy, sleepy opening minutes.
   - Teach first: *drag the horde, strike, wait for the light, guardians break and return, walk to drops, slot something into a guardian*. Let Kiln rolling and the sideboard arrive right when they first matter (the first Kiln lets everyone buy something they immediately feel!).
   - **Permanent upgrades stay few and focus on late-run power, crisis resilience, or unlocks**—avoiding flat always-on early stat bloat that makes Run 20's opening sleepy. Higher difficulty tiers raise Minute 1's heat directly.
   - **Co-op Parity:** Parties can play any Map/Tier the Host has unlocked; **active permanent upgrades in a co-op room match the newest player's level** (so veterans don't trivialize a friend's early runs while everyone keeps full Meta-Currency and personal unlocks), and the curated run pool draws cleanly from combined unlocks without bloating pool size.
@@ -112,18 +113,12 @@ Splitting **fast Level-Up Payload Slotting** from **big Hot Kiln Guardian Rollin
 - **Gold Reserved Strictly for Merges:** Zero mundane gold trim. Molten gold marks 3-piece **Gild-Fused** completion only, shown via **gilded outlines, posture, and crests**—not screen-blocking unit size.
 - **Strict 5-Tier Co-op Visual Hierarchy:** **1. My Hero** (easiest thing on screen to find, with readable ceramic cracks) → **2. My Band** (with crisp charging Chorus light) → **3. Friends' Bands** (dialed-back opacity/brightness) → **4. Distinct Enemy Families** (matte dark silhouettes + top-layer crimson danger rings) → **5. Floor** (low-noise terracotta, zero friendly puddles).
 - **Hearthstone Craft Priority:** Invest $0 polish in **crisp card portraits**, **punchy hit-stop, shatter bursts & Kiln bell shockwaves**, and **tactile ceramic sound** (ascending Chorus chimes as the light travels, ceramic crack/shatter cues, roaring Kiln chord on Gild-Fusing).
-- **AI License & 10-Second Motion Clip Gate:** Check EU/UK and commercial terms for every AI art/audio tool used (and disclose honestly on Steam if AI assets ship). Before scaling content, build **one 10-second real-engine motion clip** (walking, charging light, striking, shattering, Gild-Fusing, sound, 4-squad fight) and judge it blind against shipped games—never judge art from static stills.
+- **AI License & 10-Second Motion Clip Gate:** Check EU/UK and commercial terms for every AI art/audio tool used (recording every asset in `studio/ASSETS.md`, and disclosing honestly on Steam if AI assets ship). Before scaling content, build **one 10-second real-engine motion clip** (walking, charging light, striking, shattering, Gild-Fusing, sound, 4-squad fight) and judge it blind against shipped games—never judge art from static stills.
 
 ---
 
-## 6. Phased Build Order (Finding Costliest Mistakes First)
+## 6. Still Open (Empirical Questions)
 
-> Live version status, active priority stack, idea arbitration, and look-ahead studio scaling live in `studio/ROADMAP.md`.
-
-1. **Stage 0 — Bare Deterministic Core:** Self-playing, self-recording TypeScript `sim-core` (`math-det`, seeded PRNG, bit-exact replays, short clip capture) from commit one.
-2. **Stage 1 — Is Leading a Band Fun?:** One Hero (with **Hero Cracks** lose state + instant restart!), two contrasting ready-made 2–3 guardian bands, Swarmers + Throwers + Heavies (with shatter-swing interrupt), plain shapes + rough sound and hit feedback. **No draft and no money yet.** Proves the **Charging Chorus Light** creates real timing tension, two bands feel genuinely different, Idle-Hero & No-Band checks both fail, and Chorus Strike beats the same game without it.
-3. **Stage 2 — Does Building the Band Make It Better? + 10-Second Motion Clip:** Add **Level-Up 5-Card Payload Slotting** (with live strike preview), **Hot Kilns** (with Crisis Reheat, Guardian Pieces, Gild-Fusing, compact Sideboard Shelf, and Gold rolling), testing **Kiln-Tier Scaling vs. Surge Interest** and then layering **Single-Slot Reroll Shards** on one hard map with 1 device and 1 known boss. In parallel, build and blind-judge the **10-Second SUNGLAZE Motion Clip**.
-4. **Stage 3 — Complete Solo Map 1:** Full SUNGLAZE art, portraits, ceramic audio, lean starter pool, line-redefining Heroes, late/crisis-focused Meta-Upgrades, and escalating difficulty tiers.
-5. **Stage 4 — 2P–4P Online Co-op & Map Expansion:** Unified WebSocket lockstep netcode (Web + Steam), shared Level-Up & Hot Kiln pauses, slow-friend spectator countdown, Strike-to-Revive, friend dimming, newest-player Co-op upgrade parity, then Maps 2–4 & curated active pools.
+> Build order, studio modes (`Finding` / `Making` / `Finishing`), version exit questions, and idea arbitration live in `studio/ROADMAP.md`.
 
 *Explicitly open to empirical testing (never locked in spreadsheets upfront):* 360° perimeter Chorus vs. aimed-rally band movement; Kiln-Tier Scaling alone vs. Surge/Kiln Interest; exact Kiln heat/Crisis Reheat cadence; Sideboard Shelf size (2 vs 3 slots); Single-Slot Shard drop cadence; Hero light-auto presence vs. pure band-as-weapon.
