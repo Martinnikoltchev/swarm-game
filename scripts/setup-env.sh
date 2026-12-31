@@ -23,11 +23,13 @@ if [ -z "$(git config user.email || true)" ]; then
   git config user.email "studio-bot@users.noreply.github.com"
 fi
 
-# 3. Wire GitHub CLI credential helper if authenticated (non-fatal if local-only)
+# 3. Wire GitHub CLI credential helper to active gh binary (avoid /usr/bin/gh vs /opt/antigravity/bin/gh mismatch)
 if command -v gh >/dev/null 2>&1; then
-  if gh auth status >/dev/null 2>&1; then
-    gh auth setup-git >/dev/null 2>&1 || true
-    echo "[setup-env] GitHub CLI authenticated and git credential helper configured."
+  GH_BIN="$(command -v gh)"
+  if "$GH_BIN" auth status >/dev/null 2>&1; then
+    git config --local credential.https://github.com.helper ""
+    git config --local --add credential.https://github.com.helper "!$GH_BIN auth git-credential"
+    echo "[setup-env] GitHub CLI ($GH_BIN) authenticated and repo-local git credential helper configured."
   else
     echo "[setup-env] Note: gh not authenticated in this shell (relying on preconfigured git remote)."
   fi
