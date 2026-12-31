@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SUNGLAZE — v0.1 Courtyard Slice</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23753d28'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%233e938a' stroke='%23f6f1e6' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23f6f1e6'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hud" aria-label="Match Status">
+        <div class="hud-group">
+          <span class="title-mark">SUNGLAZE</span>
+          <div class="cracks-row" aria-label="Hero Ceramic Integrity">
+            <span class="hud-label">Integrity</span>
+            <div id="crack-pips" class="crack-pips"></div>
+          </div>
+        </div>
+        <div class="hud-group chorus-group" aria-label="Chorus Light Charge">
+          <span id="chorus-label" class="hud-label">Chorus Ready</span>
+          <div class="chorus-track">
+            <div id="chorus-fill" class="chorus-fill"></div>
+            <div class="chorus-divider"></div>
+          </div>
+        </div>
+        <div class="hud-group stats-group">
+          <span class="stat"><strong id="stat-time">0:00</strong></span>
+          <span class="stat"><span class="hud-label">Broken</span> <strong id="stat-kills">0</strong></span>
+          <span class="stat"><span class="hud-label">Shards</span> <strong id="stat-drops">0</strong></span>
+        </div>
+      </header>
+
+      <section class="stage-wrap">
+        <div class="canvas-frame">
+          <canvas id="game-canvas" width="1080" height="680" aria-label="SUNGLAZE courtyard arena"></canvas>
+          <div id="lost-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lost-title">
+            <div class="overlay-card">
+              <h1 id="lost-title">Hero Shattered</h1>
+              <p id="lost-summary" class="overlay-copy"></p>
+              <button id="restart-btn" class="primary-btn" type="button">Play Again (R / Start)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="controls-bar">
+        <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> / <kbd class="pad-cap">L-Stick</kbd> Move</span>
+        <span><kbd>Space</kbd> / <kbd>Click</kbd> / <kbd class="pad-cap">Pad A</kbd> Chorus Strike</span>
+        <span><kbd>R</kbd> / <kbd class="pad-cap">Pad Start</kbd> Restart</span>
+      </footer>
+    </main>
+    <script type="module" src="./dist/main.js"></script>
+  </body>
+</html>

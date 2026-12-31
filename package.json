@@ -1,0 +1,15 @@
+{
+  "name": "sunglaze-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint:det": "node packages/sim-core/scripts/lint-det.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test packages/sim-core/test/*.test.ts",
+    "replay:verify": "node packages/sim-core/scripts/verify-replay.mjs",
+    "serve": "node packages/web/serve.mjs"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}
