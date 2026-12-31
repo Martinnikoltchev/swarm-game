@@ -22,8 +22,8 @@
 
 Work inside this stack proceeds with zero extra arbitration; off-stack ideas enter Section 3 first.
 
-1. **Open the doors (`v0.0` / `ROUND-000`):** On a tiny harmless change (`packages/sim-core/smoke.test.mjs`), prove and record in `studio/TECH_DEFAULTS.md`: active cloud model tier and subagent delegation/sandbox boundaries (`.agents/agents/*` vs. `teamwork` subagent); what agents can actually **see, hear, and play** (marking anything else `"unjudged"`); whether a blind judge stays genuinely blind under shared workspace; whether `scripts/land.sh`, the 3-field stub firewall, and `origin/main` baseline repro hold mechanically; whether release-note delivery (`gmail mutate send`, `send-self`, or `gh release create` + draft) and the 24h silence alarm fire cleanly; and rough quota cost per round.
-2. **Immediately open `v0.1`:** Stand up `packages/sim-core`, `math-det` lint bans, bit-exact replay + Reel clip capture, and `scripts/check.sh`.
+1. **Finish cloud-only `v0.0` checks & immediately open `v0.1` (`ROUND-001`):** `ROUND-000` already proved `scripts/land.sh` (write firewall + `ROOT_ASK.md` lock), 3-field schema, blind outside-repo vision judging, `packages/sim-core/smoke.test.mjs`, silence alarm dispatch, and interactive Gmail delivery. On the first scheduled Cloud Automation wake-up (`ROUND-001`), log the two cloud-schedule-only facts in `studio/TECH_DEFAULTS.md` (active `Pro` model + `.agents/environment.json` auto-boot, and `AGY_UNATTENDED` email behavior via `send-self` vs. `gh release create` + draft), graduate `v0.0` → **`v0.1`**, and stand up the bare deterministic TypeScript `packages/sim-core` (`math-det`, lint bans, bit-exact replays, minimal web runner, and `scripts/check.sh`).
+2. **Prepare `v0.2` instruments one step ahead:** Once `v0.1` `sim-core` compiles and passes deterministic replays, Instrument Keeper stands up headless clip/Reel capture, rough WebAudio capture (to probe whether audio can move off `"unjudged"`), and Idle-Hero / No-Band canary bots.
 
 ## 3. Ideas Waiting (Product Lead Arbitration Queue)
 
@@ -48,7 +48,7 @@ Ask early enough for lead times; **nothing else stops or waits for these.**
 
 | Needed For | What Only the Founder Can Do | Status |
 | :--- | :--- | :--- |
-| Now (`v0.0`) | Confirm one unattended release-note email (or GitHub Release notification) and silence-alarm test arrived. | Pending `ROUND-000` |
+| Now (`v0.0`) | Confirm the `ROUND-000` boot email and silence-alarm test email arrived (plus one unattended run email after activating the schedule). | Test emails sent (`ROUND-000`); awaiting cloud schedule activation |
 | Online Co-op (`v0.6+`) | Approve any paid relay hosting if traffic outgrows `$0` free tiers (otherwise stay strictly `$0`). | Not yet needed |
 | Store Page (once `v0.4–v0.5` look is proven) | Finalize commercial title; set up Steamworks partner account, ID/bank/tax (~30-day review + 21-day store wait), fee, and approve AI disclosure from `studio/ASSETS.md`. | Not yet needed |
 | Commercial Release (`v1.0`) | Press the public Steam release button. | Not yet needed |
