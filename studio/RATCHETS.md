@@ -57,6 +57,18 @@ We track every way we can lose a player—**at the first 10-second clip, in the 
    The **automated QA harness** attaches raw run + holdout numbers and **strips branch commit messages and new comments** so zero biasing prose can leak through.
 3. **Fresh Unbiased Product Ruling:** A fresh Product agent (zero access to the implementer's thread) rules strictly from `FEAT-NNN.md` + raw test output: `KEEP_RATCHET`, `REVISE_RATCHET` (landed in Product's own reviewed commit citing why the old check is obsolete, logged to `studio/ops/ratchet_overrides.jsonl`), or `RETIRE_RATCHET`. **Fail-closed default:** on silence or ambiguity, the ratchet stands.
 4. **Suspected Broken Checks (Mechanical Baseline Reproduction):** If a check appears broken, run it mechanically against **`origin/main`** (without the feature). Fails on `origin/main` → confirmed harness bug (QA fixes without loosening any threshold); passes on `origin/main` → genuine ratchet trip.
-5. **Periodic Audits (Every 5 Rounds):**
+5. **Periodic Audits (Every ~5 Rounds):**
    - **Override Drift Audit:** Fresh eyes inspect `studio/ops/ratchet_overrides.jsonl` + `git log -p studio/ratchets.json` together to catch slow loosening of the same quality bar.
    - **Reverse-Intent Audit:** A fresh agent *outside the repo* sees only the running game + recent visible changes and infers what the creator cares about—surfacing both **lost intent** and **invented intent**.
+
+---
+
+## 4. Scaling Testing & Studio Sensors Without Bloat
+
+As the game grows from a bare sim into 4 maps, 25+ guardians, audio, and 4P co-op, verification must scale *coverage* without slowing every round or accumulating brittle one-off checks:
+
+- **Two-Speed Verification Cadence:**
+  - *Per-Round Fast Gate (minutes):* The 4 Hard Floors, fast headless deterministic Replay Vault, targeted tests for touched systems, and quick visual/clip checks for player-visible changes.
+  - *Major-Milestone Deep Suite (milestone transitions / ~every 5 rounds):* Full cross-engine browser replays (Node + Chromium/WebKit/Gecko), wide behavioral bot sweeps across maps and co-op counts, full-roster visual cohesion contact sheet, 4P overdraw/perf benchmarks, and the 3-judge + Reverse-Intent + Override-Drift audits.
+- **Class-Before-Instance Rule:** When a bug or blind spot slips past us, save the compact regression replay—then ask: *"What general blindness allowed this entire class of failure?"* Prefer upgrading a **general sensor** (e.g., universal stuck-entity detection, telegraph contrast measurement, audio clipping/silence detection, content-schema completeness) over piling up narrow one-unit assertions.
+- **Pull-Based Capability Scaling:** Build heavier sensors ONLY when the active stage genuinely needs them (contact-sheet & audio-mix checks as Stage 2–3 art/sound lands; multi-client jitter/reconnect & relay-bandwidth measurement at Stage 4 co-op)—never build empty test factories ahead of need, and retire any check that stops catching real defects.

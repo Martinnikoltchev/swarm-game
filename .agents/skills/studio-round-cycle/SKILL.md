@@ -38,4 +38,14 @@ Use this playbook whenever starting or orchestrating an autonomous studio round.
   1. **Improved & Merged:** Hard floors pass, blind reviews synthesized, merged cleanly to `main` (zero force-push), `studio/ROUND_STATE.md` updated (including `"not confirmed by people"` until human-playtested), lease deleted.
   2. **Hypothesis Disproved & Dropped:** Reverted cleanly, 2-line lesson added to `Tried, Dropped & Settled Reversals` so future runs learn from it, `main` stays green, lease deleted.
   3. **Time / Quota Exhausted:** Clean WIP commit saved on `round/*`, `studio/ROUND_STATE.md` records resume-or-abandon guidance, `main` untouched, lease deleted.
-- Periodically (roughly every 5 landed rounds), trigger a **Reverse-Intent Audit** (fresh agent outside repo infers creator priorities from gameplay + recent visible changes) and an **Override Drift Audit** across `studio/ops/ratchet_overrides.jsonl`.
+- Periodically (roughly every 5 landed rounds or at a Milestone Horizon transition), run a **Major-Round Studio Retro** alongside the **Reverse-Intent Audit** (fresh agent outside repo) and **Override Drift Audit** (`studio/ops/ratchet_overrides.jsonl`).
+
+## 6. Major-Round Studio Retro & Safe Self-Upgrades
+- **Ordinary build rounds NEVER edit `AGENTS.md`, `.agents/skills/`, or `.agents/agents/` reactively.** Instead, jot a 1-line note in `studio/ops/studio_observations.jsonl` whenever something worked unusually well, slipped past our sensors, or caused process drag.
+- At major checkpoints (~5 landed rounds or Milestone transition), a fresh retro (strongest model—ideally Claude via `<6k`-token dossier when quota allows) inspects the **multi-round pattern** across `studio_observations.jsonl`, recent judge reports, `ratchet_overrides.jsonl`, and the Reverse-Intent Audit.
+- **The 4-Question Root-Class Filter:** Any proposed change to studio rules, roles, or testing must clear all four:
+  1. **Pattern, Not Noise:** Surfaced across multiple rounds or independent signals—never one isolated reviewer.
+  2. **General Class, Not Specific Symptom:** Fixes a general blindness or structural bottleneck rather than adding a narrow rule for one past bug.
+  3. **Subtraction First:** Prefer upgrading a general sensor, sharpening existing wording, or **deleting/retiring** a rule that stopped earning its keep over adding new process (`AGENTS.md` stays strictly under 900 words).
+  4. **Trial & Revert Clause:** Record upfront what signal in ~5 rounds will tell us whether the upgrade made the game better or just made the studio heavier—and revert/retire it cleanly if it didn't clearly help.
+- When a meaningful playable patch or major retro completes, send crisp release notes (new game changes + studio lessons learned) to `martin.nikoltchev@gmail.com` using `.agents/skills/studio-release-notes/SKILL.md`.
