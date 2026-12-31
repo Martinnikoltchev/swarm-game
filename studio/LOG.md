@@ -4,3 +4,4 @@
 
 | Round | Opened (UTC) | Branch | Trying | Ended | What a player would notice | What judges / bots said | What got in the way | Next |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| ROUND-000 | 2026-12-31T18:58:09Z | round/r000-studio-boot | Prove studio boot, land.sh firewall, blind/sensory checks, silence alarm, and email delivery | open | — | — | — | — |
