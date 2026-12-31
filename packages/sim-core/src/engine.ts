@@ -997,7 +997,7 @@ export function createReplayLog(
     state = stepSim(state, normalizedInputs[i]!);
     if (checkpointInterval > 0 && (i + 1) % checkpointInterval === 0) {
       checkpoints.push({
-        tick: state.tick,
+        tick: i + 1,
         stateHash: computeStateHash(state),
       });
     }

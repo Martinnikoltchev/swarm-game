@@ -25,7 +25,7 @@ const server = http.createServer((req, res) => {
   if (relPath === '/') relPath = '/index.html';
 
   const filePath = path.resolve(DIST_DIR, `.${relPath}`);
-  if (!filePath.startsWith(DIST_DIR)) {
+  if (filePath !== DIST_DIR && !filePath.startsWith(DIST_DIR + path.sep)) {
     res.writeHead(403, { 'Content-Type': 'text/plain' });
     res.end('Forbidden');
     return;

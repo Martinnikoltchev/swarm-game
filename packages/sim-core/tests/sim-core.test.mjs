@@ -226,3 +226,22 @@ test('Chorus Strike fires lit guardians, resets charge, pause freezes ticks, res
   assert.equal(render.telegraphs.length, 2);
   assert.equal(render.chorus.readyFull, true);
 });
+
+test('checkpointed replay remains valid across pause, unpause, and mid-replay restart', () => {
+  const inputs = Array.from({ length: 160 }, (_, i) => ({
+    players: [
+      {
+        moveX: i < 80 ? 1 : -0.6,
+        moveY: i < 80 ? -0.4 : 0.6,
+        strike: i === 5 || i === 120,
+        togglePause: i === 30 || i === 55,
+        restart: i === 95,
+      },
+    ],
+  }));
+  const replay = createReplayLog(99991, inputs, 20);
+  const res = runReplay(replay);
+  assert.equal(res.ok, true, res.error);
+  assert.equal(res.finalHash, replay.finalHash);
+  assert.equal(res.checkpointMismatches.length, 0);
+});
