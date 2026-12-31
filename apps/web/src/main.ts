@@ -113,6 +113,17 @@ function updateHud(): void {
   elPauseOverlay.hidden = !isPaused;
   btnPause.textContent = isPaused ? 'Resume' : 'Pause';
 
+  if (isPaused) {
+    elStatus.textContent = 'PAUSED';
+    elStatus.className = 'stat-v status-badge paused';
+  } else {
+    elStatus.textContent = statusLabel;
+    elStatus.className = 'stat-v status-badge';
+    if (mode === 'recording') elStatus.classList.add('rec');
+    if (mode === 'replaying') elStatus.classList.add('replay');
+    if (mode === 'error') elStatus.classList.add('err');
+  }
+
   btnRecord.classList.toggle('recording', mode === 'recording');
   btnRecord.textContent = mode === 'recording' ? 'Stop Rec' : 'Record';
   btnPlayReplay.disabled = savedReplay === null || mode === 'recording' || mode === 'replaying';

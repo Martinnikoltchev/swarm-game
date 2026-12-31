@@ -138,11 +138,11 @@ export class SunlitArenaRenderer {
       ctx.fill();
     }
 
-    // Darker kiln-baked terracotta floor (keeps bright units & crimson rings razor-clear)
+    // Warm kiln-baked terracotta floor (bright enough for dark enemies near edges, rich enough for crimson rings)
     const floorGrad = ctx.createLinearGradient(-halfW, -halfH, halfW, halfH);
-    floorGrad.addColorStop(0, '#7f4c36');
-    floorGrad.addColorStop(0.55, '#6e3f2d');
-    floorGrad.addColorStop(1, '#5b3324');
+    floorGrad.addColorStop(0, '#8e573e');
+    floorGrad.addColorStop(0.55, '#7c4934');
+    floorGrad.addColorStop(1, '#683b29');
     ctx.fillStyle = floorGrad;
     ctx.beginPath();
     ctx.roundRect(-halfW, -halfH, halfW * 2, halfH * 2, 10);
@@ -154,12 +154,12 @@ export class SunlitArenaRenderer {
     ctx.roundRect(-halfW, -halfH, halfW * 2, halfH * 2, 10);
     ctx.clip();
 
-    ctx.fillStyle = 'rgba(42, 20, 12, 0.24)';
-    ctx.fillRect(-halfW, -halfH, halfW * 2, 14);
-    ctx.fillRect(-halfW, -halfH, 14, halfH * 2);
+    ctx.fillStyle = 'rgba(42, 20, 12, 0.20)';
+    ctx.fillRect(-halfW, -halfH, halfW * 2, 12);
+    ctx.fillRect(-halfW, -halfH, 12, halfH * 2);
 
     // Low-noise rectangular terracotta courtyard tiles
-    ctx.strokeStyle = 'rgba(54, 28, 18, 0.30)';
+    ctx.strokeStyle = 'rgba(54, 28, 18, 0.28)';
     ctx.lineWidth = 1.4;
     const tileW = 80;
     const tileH = 64;
@@ -176,20 +176,20 @@ export class SunlitArenaRenderer {
       ctx.stroke();
     }
 
-    // Quiet sunlit kiln dial inlay in courtyard center
-    ctx.strokeStyle = 'rgba(225, 198, 162, 0.14)';
-    ctx.lineWidth = 3;
+    // Quiet sunlit kiln diamond medallion (distinct from circular strike AoE language)
+    ctx.strokeStyle = 'rgba(240, 214, 178, 0.16)';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(0, 0, 128, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, 196, 0, Math.PI * 2);
+    ctx.moveTo(0, -110);
+    ctx.lineTo(136, 0);
+    ctx.lineTo(0, 110);
+    ctx.lineTo(-136, 0);
+    ctx.closePath();
     ctx.stroke();
 
     // Subtle warm sunlight shaft gradient from top-left
     const sunWash = ctx.createRadialGradient(-halfW * 0.55, -halfH * 0.65, 20, -halfW * 0.3, -halfH * 0.3, halfW * 1.3);
-    sunWash.addColorStop(0, 'rgba(255, 238, 196, 0.14)');
+    sunWash.addColorStop(0, 'rgba(255, 238, 196, 0.16)');
     sunWash.addColorStop(1, 'rgba(255, 238, 196, 0)');
     ctx.fillStyle = sunWash;
     ctx.fillRect(-halfW, -halfH, halfW * 2, halfH * 2);
@@ -211,15 +211,15 @@ export class SunlitArenaRenderer {
       ctx.beginPath();
       ctx.arc(t.x, t.y, 10, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = t.phase === 'cooldown' ? 'rgba(225, 65, 86, 0.55)' : '#ff465e';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = t.phase === 'cooldown' ? 'rgba(255, 84, 104, 0.72)' : '#ff465e';
+      ctx.lineWidth = 2.2;
       ctx.stroke();
 
       if (t.phase === 'cooldown') {
         ctx.save();
-        ctx.setLineDash([6, 8]);
-        ctx.strokeStyle = 'rgba(225, 42, 68, 0.28)';
-        ctx.lineWidth = 1.6;
+        ctx.setLineDash([7, 7]);
+        ctx.strokeStyle = 'rgba(255, 76, 98, 0.50)';
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(t.x, t.y, t.radius, 0, Math.PI * 2);
         ctx.stroke();
