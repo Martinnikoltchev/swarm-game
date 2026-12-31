@@ -31,5 +31,5 @@ Aim for the punchy, scannable executive polish of our prior *Azeroth Swarm* rele
    - *What worked well* in our process/testing over the recent rounds.
    - *What general blindness or insufficiency* surfaced across multiple signals (not one-off symptom patches).
    - *Any studio or testing upgrade added—or retired/deleted*—along with its trial hypothesis so the Founder sees the studio getting sharper without growing heavier.
-5. **Controls / Quick-Start & Next Milestone Horizon:**
-   - Short up-to-date controls block once playable, plus 1–2 crisp sentences on what is weakest right now and what the studio is tackling next.
+5. **Controls / Quick-Start & Roadmap Position:**
+   - Short up-to-date controls block once playable, plus where this build sits on `studio/ROADMAP.md` (`v0.0` → `v1.0`), what is weakest right now, and the next active priority bet.

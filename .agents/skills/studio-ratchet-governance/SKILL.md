@@ -8,7 +8,7 @@ description: How Product/Design and Engineering enforce the Leak-Proof Blind Rat
 Quality needs both an **Engine** (fast creative iteration) and a **Lock** (never silently going blind to a quality dimension we already learned to see). This protocol keeps ratchets honest without letting implementers game checks OR letting stale checks freeze good design pivots.
 
 ## 1. Clear Authority & Hard Floors
-- **Product / Feature Designer** is the sole authority over `studio/RATCHETS.md` and `studio/ratchets.json`.
+- **Product Lead** is the sole authority over `studio/RATCHETS.md` and `studio/ratchets.json`.
 - **Implementing engineers** may never edit `studio/RATCHETS.md`, `studio/ratchets.json`, bots, or measurement harnesses (`packages/verify/**`).
 - **Four Never-Overridable Hard Floors** block every commit and are never eligible for revision:
   1. Zero crashes or soft-locks.

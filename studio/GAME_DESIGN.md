@@ -118,6 +118,8 @@ Splitting **fast Level-Up Payload Slotting** from **big Hot Kiln Guardian Rollin
 
 ## 6. Phased Build Order (Finding Costliest Mistakes First)
 
+> Live version status, active priority stack, idea arbitration, and look-ahead studio scaling live in `studio/ROADMAP.md`.
+
 1. **Stage 0 — Bare Deterministic Core:** Self-playing, self-recording TypeScript `sim-core` (`math-det`, seeded PRNG, bit-exact replays, short clip capture) from commit one.
 2. **Stage 1 — Is Leading a Band Fun?:** One Hero (with **Hero Cracks** lose state + instant restart!), two contrasting ready-made 2–3 guardian bands, Swarmers + Throwers + Heavies (with shatter-swing interrupt), plain shapes + rough sound and hit feedback. **No draft and no money yet.** Proves the **Charging Chorus Light** creates real timing tension, two bands feel genuinely different, Idle-Hero & No-Band checks both fail, and Chorus Strike beats the same game without it.
 3. **Stage 2 — Does Building the Band Make It Better? + 10-Second Motion Clip:** Add **Level-Up 5-Card Payload Slotting** (with live strike preview), **Hot Kilns** (with Crisis Reheat, Guardian Pieces, Gild-Fusing, compact Sideboard Shelf, and Gold rolling), testing **Kiln-Tier Scaling vs. Surge Interest** and then layering **Single-Slot Reroll Shards** on one hard map with 1 device and 1 known boss. In parallel, build and blind-judge the **10-Second SUNGLAZE Motion Clip**.

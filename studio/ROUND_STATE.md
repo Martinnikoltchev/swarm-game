@@ -1,19 +1,16 @@
 # Studio Round State (Single Living Baton)
 
-## Current Milestone Horizon
-- **Horizon:** Prove end-to-end cloud studio autonomy via trivial `ROUND-000`, then immediately enter **Stage 0 → Stage 1** (*prove in plain shapes + rough sound—with Hero Cracks lose state and instant restart—that leading a 2–3 guardian band with the **Charging Chorus Light** and Heavy shatter-swing interrupts feels unmistakably alive, before adding drafting or money*).
-- **Exit Question:** Does a fresh cloud run execute cleanly unattended on high-tier models with working blind isolation, alarm email, and release notes—and once Stage 1 runs, does waiting for the light create genuine timing tension while Idle-Hero and No-Band canaries both lose?
-
-## Current / Next Round
+## Active Version & Round
+- **Active Version:** `v0.0` → immediately opening `v0.1` (`Stage 0`) — see `studio/ROADMAP.md` for full Release Arc, Priority Stack, Idea Arbitration Queue, and Capability Horizon.
 - **Round:** `ROUND-000` (Studio Autonomy & Model-Tier Smoke Test)
 - **Focus:** `finish`
-- **What we are trying & why:** Before building Stage 0, verify on a tiny harmless deliverable (`packages/sim-core/smoke.test.mjs`) that: (1) fresh cloud VMs auto-load `AGENTS.md`, discover `.agents/skills/` and `.agents/agents/`, and run `scripts/setup-env.sh`; (2) Cloud Scheduled Automation boots on a high-tier model and runs cleanly non-interactively via `/teamwork` (or cleanly locks `/swarm` fallback if `/teamwork` prompts or leaves the repo); (3) blind Player-Only judge isolation stays clean; (4) the 3-field Blind Ratchet Firewall + `origin/main` baseline repro work mechanically; (5) the 24h GitHub Silence Alarm emails `Martinnikoltchev` on forced failure; and (6) release-note delivery to `martin.nikoltchev@gmail.com` works via `gmail` (or cleanly falls back to GitHub Release + draft if `AGY_UNATTENDED` blocks direct send).
+- **What we are trying & why:** Before building `v0.1` (`Stage 0`), verify on a tiny harmless deliverable (`packages/sim-core/smoke.test.mjs`) that: (1) fresh cloud VMs auto-load `AGENTS.md`, discover `.agents/skills/` and `.agents/agents/`, and run `scripts/setup-env.sh`; (2) Cloud Scheduled Automation boots on a high-tier model and runs cleanly non-interactively via `/teamwork` (or cleanly locks `/swarm` fallback if `/teamwork` prompts or leaves the repo); (3) blind Player-Only judge isolation stays clean; (4) the 3-field Blind Ratchet Firewall + `origin/main` baseline repro work mechanically; (5) the 24h GitHub Silence Alarm emails `Martinnikoltchev` on forced failure; and (6) release-note delivery to `martin.nikoltchev@gmail.com` works via `gmail` (or cleanly falls back to GitHub Release + draft if `AGY_UNATTENDED` blocks direct send).
 - **Status:** `ready_for_round_000_smoke_test`
 
 ## Last Movement
-- **Timestamp (UTC):** `2026-12-31T14:02:00Z`
-- **Human Confirmation Status:** `not confirmed by people` (finalized design & studio architecture live on GitHub; zero playable game code yet)
-- **Last Milestone:** Synthesized external game-design audit into `studio/GAME_DESIGN.md` (adopting Charging Chorus Light, Level-Up Payload Slotting with live preview, Hot Kilns with Crisis Reheat & Guardian Pieces, Hero Cracks, and Heavy interrupts, while keeping 360° non-dogpile autonomy, a compact sideboard shelf, and Stage-2 interest/Single-Slot Shard validation).
+- **Timestamp (UTC):** `2026-12-31T16:45:00Z`
+- **Human Confirmation Status:** `not confirmed by people` (initial design, roadmap, and autonomous studio architecture live on `main`; zero playable game code yet)
+- **Last Milestone:** Initialized clean-room studio repository on `main` (`AGENTS.md`, `studio/ROOT_ASK.md`, `studio/GAME_DESIGN.md`, `studio/ROADMAP.md`, `studio/RATCHETS.md`, `studio/COMPETITOR_MAP.md`, `studio/TECH_DEFAULTS.md`, `.agents/` roles & skills, and 24h silence alarm).
 
 ## Tried, Dropped & Settled Reversals
 - **Dark gothic/noir visual directions:** Dropped—too gloomy/melancholy; sunlit League/Hearthstone adventure (*SUNGLAZE*) is locked.
