@@ -32,7 +32,7 @@
 
 - **Desktop Packaging:** **Electron** (pinned version + isolated Steam platform interface + overlay smoke test per release) over Tauri.
 - **Two-Tier Simulation:** Use a **fast abstract economy/draft sim** for broad pool/interest/merge sweeps, and the **full spatial `sim-core`** for hundreds of full runs, behavioral bot matrices, and exact regression replays.
-- **Replays as Universal Asset:** Versioned by `sim_protocol_hash`, powering regression tests, desync triage, performance benchmarks, and 10-second motion/blind A/B clips—captured silently under the hood (zero F9 button UI).
+- **Replays as Universal Asset:** Versioned by `sim_protocol_hash`, powering regression tests, desync triage, performance benchmarks, and 10-second motion/blind A/B clips—captured silently under the hood with no in-game reporting UI clutter.
 - **Performance Targets:** Steam Deck, integrated-GPU laptop, and mid-range phone later; watch **4-player VFX overdraw** more closely than raw sprite count.
 - **AI Asset License Hygiene:** Check EU/UK and commercial terms for any AI art/audio tool before shipping its output, and make Steam AI disclosure honestly based on final shipped assets.
 
@@ -41,7 +41,7 @@
 ## 3. Primary-Verified Antigravity Platform Realities (Checked 2026-12-31)
 
 - **Root `AGENTS.md` Auto-Loads:** Antigravity Remote Agents automatically load repo-root `AGENTS.md` on every session (no frontmatter needed; keep compact and rubric-free).
-- **Cloud Scheduled Automations (`antigravity.google.com`):** Run in the cloud even when the Founder's laptop is closed/offline; each scheduled run boots a **fresh, stateless cloud VM** cloned from the attached GitHub repo. New automations start **Paused** and auto-deny unapproved tools until a guided `Run Now` test pass / `Always proceed (Turbo)` permission setup completes.
+- **Cloud Scheduled Automations (`antigravity.google.com`):** Run in the cloud even when the Founder's laptop is closed/offline; each scheduled run boots a **fresh, stateless cloud VM** cloned from the attached GitHub repo. Remote Agents already default to `Always proceed (Turbo)`; new Cloud Automations start **Paused** until verified via `Run Now` and toggled on.
 - **VM Bootstrap:** Commit `.agents/environment.json` (`{"install": "bash scripts/setup-env.sh"}`) so every fresh cloud VM installs dependencies reproducibly.
 - **Local VM Limits:** Remote devbox VMs have `git`, `node v22`, `pnpm 12`, `python3`, `jq`, `gcloud`, and `/opt/antigravity/bin/gh`, but NO `agy` CLI, NO `crontab`, NO active `systemctl --user`, and hibernate when idle. Continuity therefore lives at the **Antigravity Cloud Scheduled Automation** layer + **GitHub Actions daily 24h Silence Alarm** (running ~15s/day so free GitHub minutes never exhaust; all heavy checks run on the VM!).
 - **Multi-Agent Runner Order:** Test `/teamwork` on a trivial round first (explicitly instructing: *no questions, skip interview and approval, work inside this repo folder*). If `/teamwork` blocks or isn't supported in Web Automations, immediately fall back to `/swarm` (killing workers at round close), then ordinary subagents.

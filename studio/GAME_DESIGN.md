@@ -1,6 +1,6 @@
 # SUNGLAZE *(Working Title)* — Living Game Design Document
 
-**Mode:** M1 — *Vanguard Squad* (Redesigned) · **Aesthetic:** *SUNGLAZE* (Sunlit Mediterranean Kiln-Craft; League/Hearthstone neutral-vibrant mood — NOT dark/melancholy, NOT cute/blocky, ZERO WoW) · **Platforms:** Steam/PC primary (controller-first + Steam Deck), zero-install Web playtests, Mobile later as a port · **Budget:** **\$0 external art & \$0 marketing** · **Status:** Living Baseline (2026-12-31 — *not confirmed by people*)
+**Archetype:** *Vanguard Squad* (Survivors-like × Auto-Battler) · **Aesthetic:** *SUNGLAZE* (Sunlit Mediterranean Kiln-Craft; League/Hearthstone neutral-vibrant mood — NOT dark/melancholy, NOT cute/blocky, ZERO WoW) · **Platforms:** Steam/PC primary (controller-first + Steam Deck), zero-install Web playtests, Mobile later as a port · **Budget:** **$0 external art & $0 marketing** · **Status:** Living Baseline (2026-12-31 — *not confirmed by people*)
 
 > Every choice below carries its *reason*. Where playtesting hasn't happened yet, we state shape and intent—never fake hard-coded numbers. If real play or testing disproves a reason, change the design and update this document in the same change.
 
@@ -16,10 +16,8 @@ Solo stands completely on its own as a tense action-strategy game. Co-op has **n
 
 ## 1. Core Fantasy & Hero↔Squad Coupling
 
-### The Swarm Tension (Honoring Both Critique and Founder Pushback)
-Early M1 drafts risked bolting two unrelated games together: a Hero dodging like *League of Legends: Swarm* while an independent pet pack played nearby. That diagnosis is right—Hero choice must shape what you draft, and Hero combat must actively drive your band.
-
-A suggested fix had the entire band charge onto whatever target your Hero struck and stay focused there until you walked away. **We explicitly reject forced target-dogpiling (agreeing with the Founder's pushback).** In a 360° swarm game, a Hero's high-AoE strike often clears the exact pocket it hits; dragging all guardians onto dead air wastes swings and collapses your perimeter against incoming flanks.
+### Why Hero and Band Couple Without Forced Target-Dogpiling
+Steering a Hero while an unrelated pet pack auto-plays nearby splits the game in two: Hero choice stops shaping what you draft, and combat feels disconnected. At the same time, forcing guardians to charge onto whatever spot your Hero's strike hit breaks 360° swarm combat—when a Hero's high-AoE strike vaporizes a pocket, dragging guardians onto empty ground wastes swings and collapses your rear flank.
 
 ### The Synthesis: 360° Autonomy + **Chorus Strike** (Resonance Cascade)
 Guardians never abandon their perimeter lanes to dogpile cleared ground. Hero and band fuse through two clean physical rules:
@@ -51,15 +49,15 @@ Rather than forcing solved `2/4/6` stat ladders, guardians carry combinatorial *
 
 - **Level-Up Pause:** Leveling up opens a crisp shared pause with **5 cards and 1 free pick**. Grab one and return to combat in two seconds—*or* spend Gold/Shards, adjust Chorus Order, and organize your bench while the screen is already open.
 - **Open Shop Anywhere On Demand:** Never force a weakened player to walk across a hostile map to a beacon just to spend their own money. Open the shop **anywhere** when you feel weak. Optional **Map Kilns / Shrines** exist purely to reward daring fights with **better offers or Shards**—never as a gate on basic shopping.
-- **Unified Solo & Co-op Pause Model:** Solo and Co-op play as the same game (no personal invulnerability domes that leave teammates outnumbered):
+- **Unified Solo & Co-op Pause Model:** Solo and Co-op share one pause model so both feel like the same game and teammates are never left outnumbered:
   - **Shared Team Level-Ups** open one clean shared pause with independent trays/benches and a gentle ready-up timer once players lock in.
   - **On-Demand Roll-Downs** allow bounded tactical pauses (with cooldowns/charges, gentle ready timers, and strict lockout during active Boss telegraphs or incoming lethal hits so pausing can never be abused as a dodge button).
 - **Hero Growth Alongside Band Growth:** Start with a small band; grant Hero upgrades at special milestones rather than diluting every draft and starving merges.
 
 ### Three Currencies (Each Passing the "Distinct Decision" Test)
 
-1. **Gold (In-Run Wallet + Meaningful TFT Interest):** Earned from surviving **sharp danger Surges** and combat drops—paid when a Surge breaks, **never** on passive wall-clock timers (and drop the punishing "going down loses interest" rule). Buys units, squad slots/tiering, and **full 5-card rerolls**. *Decision: Hold across interest breakpoints through a lethal Surge, or roll down now to survive?*
-2. **Single-Slot Reroll Shard (Founder's Original Hook):** Earned strictly from **combat risk** (Elites, Map Kilns/Shrines). Rerolls **ONE specific card slot** while keeping the other 4 untouched—something Gold cannot buy! *(Build Discipline: prove Gold + Surge Interest first until it sings alone, then layer and test Single-Slot Shards cleanly.)*
+1. **Gold (In-Run Wallet + Meaningful TFT Interest):** Earned from surviving **sharp danger Surges** and combat drops—paid when a Surge breaks, **never** on passive wall-clock timers (and never stripped when downed). Buys units, squad slots/tiering, and **full 5-card rerolls**. *Decision: Hold across interest breakpoints through a lethal Surge, or roll down now to survive?*
+2. **Single-Slot Reroll Shard:** Earned strictly from **combat risk** (Elites, Map Kilns/Shrines). Rerolls **ONE specific card slot** while keeping the other 4 untouched—something Gold cannot buy. *(Build Discipline: prove Gold + Surge Interest first until it sings alone, then layer and test Single-Slot Shards cleanly.)*
 3. **Meta-Currency (Out-of-Run):** Earned every run (win or defeat) for Hero/unit unlocks, starting powerups, and higher difficulty tiers.
 
 ### Draft Pool Discipline
@@ -77,17 +75,17 @@ Rather than forcing solved `2/4/6` stat ladders, guardians carry combinatorial *
 
 ---
 
-## 5. SUNGLAZE Visual & Audio Direction (\$0 Pipeline)
+## 5. SUNGLAZE Visual & Audio Direction ($0 Pipeline)
 
 - **Working Title:** *SUNGLAZE* (keep flexible—close to names in use).
 - **Sunlit Mediterranean Light on Darker Terracotta Floors:** Bright, inviting daylight over **darker kiln-baked terracotta and weathered limestone** so bright units pop and enemy danger rings remain **crisp crimson** (never washed-out pink on white marble).
 - **Rich Glaze Colors (White as Accent Only):** Saturated cobalt, celadon, vermilion, ochre, and plum glazes per guardian with white ceramic strictly as trim—avoiding *League*'s blue-white-gold Porcelain skin line.
-- **Invented Kiln-Craft Culture:** Original sunlit cisterns, stepped kiln terraces, and wind-towers—**no generic Greek temple columns** and **drop the overused word "kintsugi"** (in-world craft: *Gild-Fusing*).
+- **Invented Kiln-Craft Culture:** Original sunlit cisterns, stepped kiln terraces, and wind-towers—**no generic Greek temple columns** and **avoid the overused word "kintsugi"** (in-world craft: *Gild-Fusing*).
 - **Beasts & Heroic Figures FIRST, Vessels SECOND:** Weighty, dignified beasts (lions, cranes, boars, owls) mixed with humanoid wardens/artisans—never walking teapots. Every guardian exposes an **open or translucent glaze-core** glowing with its carried element (fire, tide, gale, resin, volt).
-- **Rigid Jointed Ceramic Construction (\$0 Motion Edge):** Ceramic doesn't bend organically. Building articulated rigid jointed parts (via procedural Blender `bpy` → Three.js Stylized 2.5D) avoids stretchy AI-animation uncanniness and shatters naturally into glazed shards.
+- **Rigid Jointed Ceramic Construction ($0 Motion Edge):** Ceramic doesn't bend organically. Building articulated rigid jointed parts (via procedural Blender `bpy` → Three.js Stylized 2.5D) avoids stretchy AI-animation uncanniness and shatters naturally into glazed shards.
 - **Gold Reserved Strictly for Merges:** Zero mundane gold trim. Molten gold announces ★2/★3 merges only, read via **gilded outlines, posture, and crests**—not screen-blocking unit size.
 - **Strict 5-Tier Co-op Visual Hierarchy:** **1. My Hero** (easiest thing on screen to find) → **2. My Band** → **3. Friends' Bands** (dialed-back opacity/brightness) → **4. Distinct Enemy Families** (matte dark silhouettes + top-layer crimson danger rings) → **5. Floor** (low-noise terracotta, zero friendly puddles).
-- **Hearthstone Craft Priority:** Invest \$0 polish in **crisp card portraits**, **punchy hit-stop & shatter bursts**, and **tactile ceramic sound** (tile clacks on deal, ascending Chorus notes, roaring kiln-chord on merge, glassy shatter when a unit breaks).
+- **Hearthstone Craft Priority:** Invest $0 polish in **crisp card portraits**, **punchy hit-stop & shatter bursts**, and **tactile ceramic sound** (tile clacks on deal, ascending Chorus notes, roaring kiln-chord on merge, glassy shatter when a unit breaks).
 - **AI License & 10-Second Motion Clip Gate:** Check EU/UK and commercial terms for every AI art/audio tool used (and plan honest Steam disclosure if AI assets ship). Before scaling content, build **one 10-second real-engine motion clip** (walking, striking, shattering, merging, sound, full 4-squad fight) and judge it blind against shipped games—never judge art from static concept stills.
 
 ---

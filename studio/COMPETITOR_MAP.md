@@ -49,8 +49,8 @@
 | **Backpack Battles** | PC · Async PvP | **91% all / 92% EN VP** (21K+ reviews; 640K M1) | `[H]`/`[M]` | Deep buildcrafting legs; beware opaque recipe bloat. |
 | **Temtem: Swarm** | PC · 1–3P Co-op | **77% MP** (~30–60 recent CCU; ~7h median `[L]`) | `[H]`/`[M]` | Thin solo game + co-op friction stalled active population. |
 | **Entropy Survivors** | PC · 1–4P Co-op | **79% MP** (single-digit recent CCU; ~2.6h median `[L]`) | `[H]`/`[M]` | Matchmaking-reliant co-op dies without strong solo + friend-invite pull. |
-| **Lucky Defense** | Mobile F2P · 2P Co-op | **\$47M / 4.6M DLs** first 5 mos (**82% Korea rev**) | `[M]` | Co-op merge dopamine is huge, but Korea F2P UA economics—not a \$0-UA Western blueprint. |
-| **Coop TD: Together** | Mobile F2P · 2P Co-op | **~\$1.75M–\$1.9M/mo avg in 2026** (\$26M lifetime) | `[M]` | Sustained mobile co-op merge/TD hit; requires paid F2P UA/LiveOps. |
-| **Squad Busters** | Mobile F2P (Shut down) | **~\$150M total spend** (~\$65M paid UA) vs ~\$70–80M rev | `[M]` | Massive spend cannot rescue shallow, low-agency combat & visual soup. |
-| **Clash Mini** | Mobile F2P (Killed) | Cancelled at ~\$2.3M after 2+ yrs beta | `[M]` | Over-simplifying auto-chess destroys strategic mastery and standalone UA viability. |
+| **Lucky Defense** | Mobile F2P · 2P Co-op | **$47M / 4.6M DLs** first 5 mos (**82% Korea rev**) | `[M]` | Co-op merge dopamine is huge, but Korea F2P UA economics—not a $0-UA Western blueprint. |
+| **Coop TD: Together** | Mobile F2P · 2P Co-op | **~$1.75M–$1.9M/mo avg in 2026** ($26M lifetime) | `[M]` | Sustained mobile co-op merge/TD hit; requires paid F2P UA/LiveOps. |
+| **Squad Busters** | Mobile F2P (Shut down) | **~$150M total spend** (~$65M paid UA) vs ~$70–80M rev | `[M]` | Massive spend cannot rescue shallow, low-agency combat & visual soup. |
+| **Clash Mini** | Mobile F2P (Killed) | Cancelled at ~$2.3M after 2+ yrs beta | `[M]` | Over-simplifying auto-chess destroys strategic mastery and standalone UA viability. |
 | **Oct 2026 Next Fest** | Steam Demos | 34.4% disclosed AI use vs **8% of top 25** (HTMAG) | `[M]` | Correlates with low-effort slop—*Blood of Rome* proves quality & cohesion win even with AI disclosure. |

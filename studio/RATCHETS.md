@@ -19,7 +19,7 @@ After a round builds, three fresh reviewers inspect **different evidence slices*
 
 For feel, audio, readability, and UX changes, compare `origin/main` vs. candidate **blind** as randomized `Build Alpha` vs. `Build Beta`, explicitly allowing `"no clear difference"`.
 
-### Simulating Players Like People (No Rigid 3×3 Grid)
+### Simulating Players Like People
 Vary bot behavior dynamically along independent axes—**quick hands** (sloppy dodging ↔ sharp kiting), **smart drafting** (random picks ↔ disciplined Surge interest, Chorus Order, and merge chasing), and **unlock depth** (fresh Run 1 ↔ experienced meta)—across Solo and 2P–4P co-op. Always run two structural canaries:
 - **Idle / Stand-Still Canary:** A hero who stands still (even with a strong band) MUST lose early—proving Minute 1 is alive and dodging matters.
 - **No-Band Canary:** A sharp-dodging hero who never drafts MUST lose—proving squad-building and merging matter.
@@ -43,7 +43,7 @@ We track every way we can lose a player—**at the first 10-second clip, in the 
 
 ## 3. Leak-Proof Blind Ratchet-Review Protocol
 
-**Product / Feature Designer** is the sole authority over `studio/RATCHETS.md` and `studio/ratchets.json` (no separate check-owner role). Implementing engineers can NEVER edit ratchets, bots, or `packages/verify/**`.
+**Product / Feature Designer** is the sole authority over `studio/RATCHETS.md` and `studio/ratchets.json`. Implementing engineers can NEVER edit ratchets, bots, or `packages/verify/**`.
 
 1. **Upfront Declaration:** Before coding starts, Product declares in `studio/features/FEAT-NNN.md` which existing ratchets the feature is meant to shift.
 2. **Zero-Prose, Zero-Metric Escalation:** If an unexpected ratchet trips, the implementing engineer submits **ONLY** a schema-validated 3-field stub (`studio/ops/ratchet_review_request.schema.json`, `additionalProperties: false`):
@@ -56,7 +56,7 @@ We track every way we can lose a player—**at the first 10-second clip, in the 
    ```
    The **automated QA harness** attaches raw run + holdout numbers and **strips branch commit messages and new comments** so zero biasing prose can leak through.
 3. **Fresh Unbiased Product Ruling:** A fresh Product agent (zero access to the implementer's thread) rules strictly from `FEAT-NNN.md` + raw test output: `KEEP_RATCHET`, `REVISE_RATCHET` (landed in Product's own reviewed commit citing why the old check is obsolete, logged to `studio/ops/ratchet_overrides.jsonl`), or `RETIRE_RATCHET`. **Fail-closed default:** on silence or ambiguity, the ratchet stands.
-4. **No `INFRA_BUG` Side-Channel (Baseline Reproduction):** If a check appears broken, run it mechanically against **`origin/main`** (without the feature). Fails on `origin/main` → confirmed harness bug (QA fixes without loosening any threshold); passes on `origin/main` → genuine ratchet trip.
+4. **Suspected Broken Checks (Mechanical Baseline Reproduction):** If a check appears broken, run it mechanically against **`origin/main`** (without the feature). Fails on `origin/main` → confirmed harness bug (QA fixes without loosening any threshold); passes on `origin/main` → genuine ratchet trip.
 5. **Periodic Audits (Every 5 Rounds):**
    - **Override Drift Audit:** Fresh eyes inspect `studio/ops/ratchet_overrides.jsonl` + `git log -p studio/ratchets.json` together to catch slow loosening of the same quality bar.
    - **Reverse-Intent Audit:** A fresh agent *outside the repo* sees only the running game + recent visible changes and infers what the creator cares about—surfacing both **lost intent** and **invented intent**.
