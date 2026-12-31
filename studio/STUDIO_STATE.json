@@ -1,14 +1,18 @@
 {
-  "schema_version": 1,
-  "studio_status": "awaiting_direction_lock",
+  "schema_version": 2,
+  "studio_status": "ready_for_round_000_smoke_test",
   "paused": false,
   "halt_file": "studio/HALT",
+  "lease_ref": "studio/active-lease",
   "spend_cap_usd": 0,
-  "max_waves_per_sprint": 4,
-  "max_auto_repairs_per_wave": 2,
-  "max_consecutive_zero_player_delta_waves": 2,
-  "claude_max_dossiers_per_sprint": 2,
+  "max_auto_repairs_per_round": 2,
+  "max_consecutive_zero_player_delta_rounds": 2,
+  "reverse_intent_audit_every_n_rounds": 5,
+  "override_drift_audit_every_n_rounds": 5,
+  "claude_max_dossiers_per_round": 2,
   "claude_dossier_token_cap": 6000,
-  "continuity_mode": "bounded_goal_swarm_until_playtest_1",
-  "pending_claude_review_waves": []
+  "continuity_mode": "cloud_scheduled_automation_autonomous",
+  "orchestrator_fallback_order": ["teamwork", "swarm", "subagents"],
+  "human_confirmation_status": "not confirmed by people",
+  "pending_claude_audit_rounds": []
 }

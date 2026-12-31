@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "[setup-env] Bootstrapping Autonomous Studio VM environment..."
+
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+cd "$REPO_ROOT"
+
+# 1. Verify core toolchain
+for cmd in git node pnpm python3 jq; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    echo "[setup-env] ERROR: Missing required tool '$cmd'" >&2
+    exit 1
+  fi
+done
+echo "[setup-env] Toolchain OK: node $(node -v), pnpm $(pnpm -v), git $(git --version | awk '{print $3}')"
+
+# 2. Configure repo-local git identity if unset
+if [ -z "$(git config user.name || true)" ]; then
+  git config user.name "Autonomous Studio"
+fi
+if [ -z "$(git config user.email || true)" ]; then
+  git config user.email "studio-bot@users.noreply.github.com"
+fi
+
+# 3. Wire GitHub CLI credential helper if authenticated (non-fatal if local-only)
+if command -v gh >/dev/null 2>&1; then
+  if gh auth status >/dev/null 2>&1; then
+    gh auth setup-git >/dev/null 2>&1 || true
+    echo "[setup-env] GitHub CLI authenticated and git credential helper configured."
+  else
+    echo "[setup-env] Note: gh not authenticated in this shell (relying on preconfigured git remote)."
+  fi
+fi
+
+# 4. Install workspace JS/TS dependencies when package.json exists
+if [ -f "package.json" ]; then
+  if [ -f "pnpm-lock.yaml" ]; then
+    pnpm install --frozen-lockfile
+  else
+    pnpm install
+  fi
+
+  # 5. Ensure Playwright Chromium is installed when playwright is present
+  if pnpm exec playwright --version >/dev/null 2>&1; then
+    echo "[setup-env] Ensuring Playwright Chromium browser binary is installed..."
+    pnpm exec playwright install chromium --with-deps >/dev/null 2>&1 || pnpm exec playwright install chromium
+  fi
+else
+  echo "[setup-env] No package.json yet (pre-scaffold stage) — skipping pnpm install."
+fi
+
+# 6. Prepare clean outside-repo directory for blind Player-Only evaluations
+mkdir -p /tmp/studio-blind-eval
+
+echo "[setup-env] Bootstrap complete."

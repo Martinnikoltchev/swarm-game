@@ -22,3 +22,14 @@
 > 8. I like the idea of being able to pick when to potentially roll down for powerups (e.g. when you feel like you are getting weak), does this not lend itself to a third currenct, I am not sure I aggre with the struct 2 rule, let me know what you think. and does the economic friction not come from maybe unspent rolling gold leads to income like it does in TFT?
 > 9. No need for co-op bench gifiting, I also don't think we need the visceral spacial co-op mechanic, this may make it easier to balance, we should also see if we can simulate the strength of different players, for example in playing wow swarm I was bored by the first 10 minutes because it just felt too easy. League swarm worked well because it was hard and while the first round you could half beat and unlock a bunch of things it genuinely took a few plays to fully beat it both from getting experience and more currencty to power up.
 > Don't take any of this as a checklist or me taking the reins of what you might own, this is just my thoughts as I read through this. Additionally since we are out of opus quota I asked opus to critique your work and will paste it below, don't take it as absolutely true it does not have the feedback I gave, we will need to properly merge this context, keep the bigger picture in mind, rethink where we need to etc. Where you agree with the opus response take those ideas too, but merge smoothly, also keep our context well managed so we are in a great spot to start working when we do I am worried we will lose context or my broad intents will turn into checklists rather than strong goals. Finally I did not pick which of the 4 modes, please look through all of these then suggest 3 new modes after rethinking everything, I am not personally sure.
+
+---
+
+## Entry 3 — Founder's Final Picks, Autonomous Studio Mandate & Hero-Strike Pushback (2026-12-31)
+
+> 1. My decision
+>
+> I pick M1 (Vanguard Squad) as well as the fourth aesthetic style (SUNGLAZE). My GitHub is Martinnikoltchev and we can make a new private repo. As for the development mode, don't depend on me giving feedback in the loop, so let's use teamwork. The studio is supposed to work without me, so build the right processes. I will not review or look at code.
+>
+> Direct note on the second review's Hero-Strike proposal:
+> One thing I am unsure on is the "you do a strike your units follow, that feels impractical for a swarm game where you may have a hig AoE that clears an area you want your units to keep doing their own think like they would in a swarm game rather than focusing where the AoE just cleared.

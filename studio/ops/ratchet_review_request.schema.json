@@ -1,20 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "BlindRatchetReviewRequest",
-  "description": "Strict anti-bias packet from an implementing agent to Product/Design. Prose, rationales, justifications, and proposed new thresholds are forbidden (additionalProperties: false).",
+  "title": "BlindRatchetReviewStub",
+  "description": "Strict zero-prose, zero-metric escalation stub from an implementing engineer. Automated QA harnesses attach all raw metrics from commit_sha and strip commit messages before delivery to a fresh Product agent.",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "request_id",
     "feature_id",
     "tripped_ratchet_ids",
-    "factual_metric_observation"
+    "commit_sha"
   ],
   "properties": {
-    "request_id": {
-      "type": "string",
-      "pattern": "^RRR-[0-9]{3,}$"
-    },
     "feature_id": {
       "type": "string",
       "pattern": "^FEAT-[0-9]{3,}$"
@@ -28,29 +23,9 @@
         "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$"
       }
     },
-    "factual_metric_observation": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "ratchet_id",
-          "current_bound",
-          "observed_value",
-          "sample_size",
-          "seed_range",
-          "commit_sha"
-        ],
-        "properties": {
-          "ratchet_id": { "type": "string" },
-          "current_bound": { "type": "string" },
-          "observed_value": { "type": ["number", "boolean", "string"] },
-          "sample_size": { "type": "integer", "minimum": 1 },
-          "seed_range": { "type": "string" },
-          "commit_sha": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" }
-        }
-      }
+    "commit_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{7,40}$"
     }
   }
 }

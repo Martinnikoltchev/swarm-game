@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "owner": "product_design",
+  "hard_floors_never_overridable": [
+    {
+      "id": "hard_floor.zero_crashes_or_softlocks",
+      "why_it_exists": "Players must never hit unhandled runtime crashes, hung wave spawners, or frozen rooms.",
+      "what_makes_it_obsolete": "Never obsolete."
+    },
+    {
+      "id": "hard_floor.lossless_saves_and_migrations",
+      "why_it_exists": "Player progression and unlocks must survive version upgrades, death, and disconnects intact.",
+      "what_makes_it_obsolete": "Never obsolete."
+    },
+    {
+      "id": "hard_floor.bit_exact_determinism_and_sync",
+      "why_it_exists": "Same build, seed, and inputs must produce identical state hashes across JS engines so replays and lockstep co-op never desync.",
+      "what_makes_it_obsolete": "Never obsolete."
+    },
+    {
+      "id": "hard_floor.zero_half_migrated_player_surfaces",
+      "why_it_exists": "Players must never see mixed half-updated art epochs, missing textures, fallback primitives, or unwired audio/copy/controls.",
+      "what_makes_it_obsolete": "Never obsolete."
+    }
+  ],
+  "earned_ratchets": [],
+  "notes": "No premature pre-play numeric thresholds. Diagnostics graduate into earned_ratchets only after planted-fault calibration and Product/Creative validation."
+}

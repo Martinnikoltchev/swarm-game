@@ -1,0 +1,99 @@
+name: Studio 24h Silence Alarm
+
+on:
+  schedule:
+    # Runs once daily at 15:00 UTC (~15s/run -> <8 min/month out of 2,000 free minutes)
+    - cron: '0 15 * * *'
+  workflow_dispatch:
+    inputs:
+      max_silence_hours:
+        description: 'Override silence threshold in hours (use 0 to smoke-test failure email)'
+        required: false
+        default: '28'
+
+permissions:
+  contents: read
+
+jobs:
+  heartbeat-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository metadata
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+
+      - name: Check halt state and recent real commits
+        env:
+          MAX_SILENCE_HOURS: ${{ inputs.max_silence_hours || '28' }}
+        run: |
+          set -euo pipefail
+
+          # 1. Respect intentional Founder pause
+          if [ -f "studio/HALT" ]; then
+            echo "studio/HALT present — studio intentionally paused. Alarm suppressed."
+            exit 0
+          fi
+
+          if [ -f "studio/STUDIO_STATE.json" ]; then
+            PAUSED=$(jq -r '.paused // false' studio/STUDIO_STATE.json 2>/dev/null || echo "false")
+            if [ "$PAUSED" = "true" ]; then
+              echo "studio/STUDIO_STATE.json paused=true — alarm suppressed."
+              exit 0
+            fi
+          fi
+
+          # 2. Fetch main and active round/* branches (never studio/active-lease!)
+          git fetch --no-tags --depth=50 origin '+refs/heads/main:refs/remotes/origin/main'
+          git fetch --no-tags --depth=50 origin '+refs/heads/round/*:refs/remotes/origin/round/*' 2>/dev/null || true
+
+          REFS=$(git for-each-ref --format='%(refname)' refs/remotes/origin/main refs/remotes/origin/round/)
+          if [ -z "$REFS" ]; then
+            echo "::error::No main or round/* branches found."
+            exit 1
+          fi
+
+          # 3. Find newest real commit (non-bot, non-empty, not tagged [skip-heartbeat])
+          LATEST_EPOCH=0
+          LATEST_INFO=""
+          for REF in $REFS; do
+            while IFS='|' read -r SHA EPOCH AUTHOR SUBJECT; do
+              [ -z "$SHA" ] && continue
+              if echo "$AUTHOR" | grep -qi 'github-actions\[bot\]'; then continue; fi
+              if echo "$SUBJECT" | grep -qi '\[skip-heartbeat\]'; then continue; fi
+              CHANGED_FILES=$(git diff-tree --no-commit-id --name-only -r --root "$SHA" | wc -l | tr -d ' ')
+              if [ "$CHANGED_FILES" -eq 0 ]; then continue; fi
+
+              if [ "$EPOCH" -gt "$LATEST_EPOCH" ]; then
+                LATEST_EPOCH="$EPOCH"
+                LATEST_INFO="$REF @ $SHA ($AUTHOR): $SUBJECT"
+              fi
+              break
+            done < <(git log -n 20 --format='%H|%ct|%an|%s' "$REF")
+          done
+
+          if [ "$LATEST_EPOCH" -eq 0 ]; then
+            echo "::error::No qualifying real commits found on main or round/*."
+            exit 1
+          fi
+
+          NOW_EPOCH=$(date -u +%s)
+          AGE_SECONDS=$((NOW_EPOCH - LATEST_EPOCH))
+          AGE_HOURS=$((AGE_SECONDS / 3600))
+          MAX_SECONDS=$((MAX_SILENCE_HOURS * 3600))
+
+          echo "Newest real commit: $LATEST_INFO"
+          echo "Commit age: ${AGE_HOURS}h (${AGE_SECONDS}s) | Threshold: ${MAX_SILENCE_HOURS}h"
+
+          if [ -f "studio/ROUND_STATE.md" ]; then
+            echo "--- studio/ROUND_STATE.md ---"
+            head -n 30 studio/ROUND_STATE.md
+          fi
+
+          if [ "$AGE_SECONDS" -gt "$MAX_SECONDS" ] || [ "$MAX_SILENCE_HOURS" -eq 0 ]; then
+            echo "::error::STUDIO SILENCE ALARM: No real commit in ${AGE_HOURS}h (threshold ${MAX_SILENCE_HOURS}h). Last: ${LATEST_INFO}"
+            exit 1
+          fi
+
+          echo "Heartbeat healthy — autonomous studio is landing real work."
