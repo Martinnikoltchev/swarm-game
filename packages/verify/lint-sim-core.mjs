@@ -15,14 +15,9 @@ const srcDir = path.join(candidateDir, 'packages/sim-core/src');
 
 const BANNED_RULES = [
   { name: 'exponentiation operator (**)', regex: /\*\*/ },
-  { name: 'Math.random', regex: /\bMath\s*\.\s*random\b/ },
   {
-    name: 'non-portable Math transcendental',
-    regex: /\bMath\s*\.\s*(?:sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|asinh|acosh|atanh|exp|expm1|pow|log|log2|log10|log1p|cbrt|hypot|fround)\b/,
-  },
-  {
-    name: 'computed Math property access',
-    regex: /\bMath\s*\[/,
+    name: 'disallowed Math reference (only Math.imul / Math.sqrt / Math.floor allowed)',
+    regex: /\bMath\b(?!\s*\.\s*(?:imul|sqrt|floor)\b)/,
   },
   {
     name: 'wall-clock / Date / performance',

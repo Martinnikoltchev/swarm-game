@@ -130,7 +130,9 @@ try {
     fs.cpSync(path.join(cleanBuild, 'web/dist'), frozenWeb, { recursive: true });
     const rendJs = path.join(frozenWeb, 'js/renderer.js');
     const orig = fs.readFileSync(rendJs, 'utf8');
-    fs.writeFileSync(rendJs, orig.replace('render(state) {', 'render(state) { if (this._drew) return; this._drew = true;'));
+    const mutated = orig.replace(/render\s*\(\s*state\s*\)\s*\{/, 'render(state) { if (this._drew) return; this._drew = true;');
+    assert.notEqual(mutated, orig, 'self-test fault injection did not match render() signature');
+    fs.writeFileSync(rendJs, mutated);
     expectFail('frozen canvas (unchanged PNG bytes)', 'python3', [path.join(verifyDir, 'verify-browser.py'), frozenWeb, vaultPath]);
   }
 
