@@ -9,18 +9,18 @@
 ### AutoBeast Survivors *(Melonsaur — Nearest Solo Auto-Battler Survivor)* `[H]`
 - **Sources:** Steam App `5183810` / Demo `5559980` (Demo launched Dec 4, 2026; full release 2027); dev post on `r/AutoBattler` (Nov 2026).
 - **What It Does:** **Single-player ONLY.** Active Pack Leader + auto-fighting beast pack + bosses. Leveling up pops a Market Stall with buy/reroll/freeze + **TFT-style interest**; `3-of-a-kind` merges evolve attacks; pairs of `3★` beasts fuse into new creatures keeping both tribes/elements; Sanctuary meta + Difficulty I–V. *Warning:* opening a full shop at every level-up stretches "20-minute" runs past an hour in observed play.
-- **Our Wedge:** **1–4P online co-op**, Hero↔Band **Chorus Strike** coupling, **bounded League-Swarm maps with interactive devices**, **fast 1-free-pick level-ups + on-demand roll-downs**, and sunlit kiln-craft dignity vs. cartoon beast stampedes.
+- **Our Wedge:** **1–4P online co-op**, Hero↔Band **Charging Chorus Light**, **bounded League-Swarm maps with interactive devices**, **Level-Up Payload Slotting + Hot Kiln Guardian Rolling** (avoiding 60-min shop drag), and sunlit kiln-craft dignity vs. cartoon beast stampedes.
 
 ### Blood of Rome *(Dec 8, 2026 — Proven Online Co-op Squad Survivor)* `[H]`/`[M]`
 - **Sources:** Steam App `2659460` (`$9.99`, Single-player + Online Co-op, AI Generated Content Disclosure) `[H]`; Raijin estimates (`~18.5K` copies / `~$148K` gross in 3 weeks, 1,430 peak CCU) `[M]`.
 - **Reviews:** **92% Very Positive** (~735–756 reviews as of Dec 30, 2026) `[H]`.
 - **What Players Love & Complain About:** Players love watching their Roman legion grow and commanding it in co-op. Top negative reviews complain it is **far too easy with cheap upgrades and weak strategic tension**, one formation dominates, units feel too alike, and soldiers don't coordinate cleanly on bosses `[H]`.
-- **Our Wedge:** Full **TFT 5-card tray, bench, 3-of-a-kind merges, Surge interest & Single-Slot Shards**, genuinely hard League-Swarm tension, ordered **Chorus Strike** synergies, and sunlit 2.5D craft vs. dark Roman pixels.
+- **Our Wedge:** Deep **Level-Up Payload Slotting, Hot Kiln Guardian-Piece Gild-Fusing, Sideboard & Single-Slot Shards**, genuinely hard League-Swarm tension, ordered **Charging Chorus Light** synergies, and sunlit 2.5D craft vs. dark Roman pixels.
 
 ### Centuria Arena *(Kalemodo, Dec 17, 2026 — 4P Co-op 5-Hero Squad Survivor)* `[H]`
 - **Sources:** Steam App `5647880` (released Dec 17, 2026; Online Co-op added Dec 25, 2026 via v1.4.0; rapid patches through v1.8.3 Dec 29; almost no reviews yet) `[H]`.
 - **What It Does:** Up to 4 players leading up to 5 heroes each (20 friendly bodies on screen), 12 classes → 24 subclasses, 108 augments, 30-minute runs, rejoin co-op & host skins.
-- **Our Wedge:** Punchy **~15-minute** runs, true **TFT shop/bench/merge + Surge interest economy**, **Zero-Puddle + 5-Tier Readability** engineered for 20 bodies, and cohesive sunlit IP vs. generic fantasy UI.
+- **Our Wedge:** Punchy **~15-minute** combat runs, true **Payload Slotting + Hot Kiln Guardian-Piece economy**, **Zero-Puddle + 5-Tier Readability** engineered for 20 bodies, and cohesive sunlit IP vs. generic fantasy UI.
 
 ### Undead Night Crew *(Dummy Dojo, Planned Jan 6, 2027 — 4P Co-op Crew Survivor)* `[H]`
 - **Sources:** Steam App `4081820` (Demo live; 1–4P Online Co-op + Cross-Platform Multiplayer; releasing Jan 6, 2027) `[H]`.

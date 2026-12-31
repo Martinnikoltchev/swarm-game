@@ -22,7 +22,7 @@
    - Schema-versioned local saves (`save_version: 1`) with lossless forward migrations and an opaque `local_profile_id` so Steam/Discord/cross-platform identity linking attaches later without losing progress.
    - *Web caveat:* Safari can evict unvisited site storage after 7 days; always offer clean save export/import.
 5. **Controller-First Draft & HUD Architecture**
-   - The 5-card draft, bench, Chorus Order, and roll-down UI is designed for **gamepad (Steam Deck) + keyboard focus navigation FIRST**, layering mouse and future touch on top.
+   - The Level-Up payload tray (with live strike preview), sideboard, Chorus Order, and Hot Kiln rolling UI is designed for **gamepad (Steam Deck) + keyboard focus navigation FIRST**, layering mouse and future touch on top.
 6. **Renderer Follows Art (`RenderState` Boundary)**
    - `sim-core` emits pure renderer-agnostic `RenderState` snapshots. For SUNGLAZE's rigid jointed ceramic guardians in sunlit 2.5D, our default renderer is **Three.js stylized 2.5D** (with procedural Blender `bpy` rigs or parametric rigid geometry), proven early via the **10-Second Motion Clip** before scaling content.
 

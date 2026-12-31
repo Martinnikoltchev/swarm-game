@@ -24,7 +24,7 @@ Automated scores can climb while real fun drops. Use these principles so our eva
 - When testing feel, art/motion, audio, or UI changes, capture standardized gameplay clips/runs from `origin/main` and the candidate branch, randomly label them **`Build Alpha`** and **`Build Beta`** (hiding which is newer), and ask judges which plays/reads better—or whether there is **`"no clear difference"`**.
 
 ## 4. Behavioral Player Simulation (Not Rigid Matrices)
-- Vary simulated players naturally along independent human axes: **quick hands** (sloppy dodging ↔ crisp kiting), **smart drafting** (random picks ↔ disciplined Surge interest, Chorus ordering, and merge hunting), and **unlock depth** (fresh Run 1 ↔ experienced meta) across Solo and Co-op.
+- Vary simulated players naturally along independent human axes: **quick hands** (sloppy dodging ↔ crisp kiting), **smart drafting** (random picks ↔ disciplined Kiln/Gold timing, Chorus ordering, and Gild-Fuse hunting), and **unlock depth** (fresh Run 1 ↔ experienced meta) across Solo and Co-op.
 - Always test structural sanity with:
   - **Idle-Hero Canary:** Strong band + idle Hero must lose (Minute 1 stays alive; dodging matters).
   - **No-Band Canary:** Skilled dodging Hero + no drafted band must lose (building the squad matters).

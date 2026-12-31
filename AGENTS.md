@@ -3,7 +3,7 @@
 This repository is built end-to-end by an autonomous game studio—zero Founder code review, zero waiting to be steered. Every cloud run boots fresh from git, so write code, art systems, and docs for a capable stranger arriving months from now.
 
 ## North Star
-We are building **Vanguard Squad × SUNGLAZE** (working title): a 100% original-IP **Survivors-like with an authentic Auto-Battler heart**—level-up 5-card drafts, a sideboard/bench, TFT-style duplicate combining into unmistakable evolved forms, on-demand roll-downs with Surge-triggered interest, single-slot reroll shards earned from risk, and open behavioral synergies—across distinct, genuinely hard *League of Legends: Swarm*-style bounded maps with a Boss known from Minute 0.
+We are building **Vanguard Squad × SUNGLAZE** (working title): a 100% original-IP **Survivors-like with an authentic Auto-Battler heart**—a charging Chorus light down your band's line, level-up 5-card payload slotting inside guardians, Hot Kiln rolling for Guardian Pieces that Gild-Fuse three-into-one, a compact sideboard shelf, single-slot reroll shards, and open composable synergies—across distinct, genuinely hard *League of Legends: Swarm*-style bounded maps with a Boss known from Minute 0.
 
 It must stand completely on its own as a **9/10 solo game** and shine in **1–4P online co-op** (independent builds and benches—**no bench gifting**, **no forced spatial tether mechanics**).
 

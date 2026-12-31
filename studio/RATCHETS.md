@@ -20,7 +20,7 @@ After a round builds, three fresh reviewers inspect **different evidence slices*
 For feel, audio, readability, and UX changes, compare `origin/main` vs. candidate **blind** as randomized `Build Alpha` vs. `Build Beta`, explicitly allowing `"no clear difference"`.
 
 ### Simulating Players Like People
-Vary bot behavior dynamically along independent axes—**quick hands** (sloppy dodging ↔ sharp kiting), **smart drafting** (random picks ↔ disciplined Surge interest, Chorus Order, and merge chasing), and **unlock depth** (fresh Run 1 ↔ experienced meta)—across Solo and 2P–4P co-op. Always run two structural canaries:
+Vary bot behavior dynamically along independent axes—**quick hands** (sloppy dodging ↔ sharp kiting), **smart drafting** (random picks ↔ disciplined Kiln/Gold timing, Chorus Order, and Gild-Fuse chasing), and **unlock depth** (fresh Run 1 ↔ experienced meta)—across Solo and 2P–4P co-op. Always run two structural canaries:
 - **Idle / Stand-Still Canary:** A hero who stands still (even with a strong band) MUST lose early—proving Minute 1 is alive and dodging matters.
 - **No-Band Canary:** A sharp-dodging hero who never drafts MUST lose—proving squad-building and merging matter.
 - **Draft-Impact Swap:** Swap a careful drafter for a random drafter; if outcomes barely move, the draft is decoration.
