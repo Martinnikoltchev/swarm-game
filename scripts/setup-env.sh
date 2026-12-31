@@ -27,7 +27,8 @@ fi
 if command -v gh >/dev/null 2>&1; then
   GH_BIN="$(command -v gh)"
   if "$GH_BIN" auth status >/dev/null 2>&1; then
-    git config --local credential.https://github.com.helper ""
+    git config --local --unset-all credential.https://github.com.helper || true
+    git config --local --add credential.https://github.com.helper ""
     git config --local --add credential.https://github.com.helper "!$GH_BIN auth git-credential"
     echo "[setup-env] GitHub CLI ($GH_BIN) authenticated and repo-local git credential helper configured."
   else
