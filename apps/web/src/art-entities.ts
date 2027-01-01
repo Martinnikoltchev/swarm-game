@@ -2280,9 +2280,9 @@ export function drawSculptedParapetBoss(
 
   // Broad riveted iron-furnace shoulder bastions & peaked helm crest
   const bGrad = ctx.createLinearGradient(-64, -30, 64, 34);
-  bGrad.addColorStop(0, '#634a40');
-  bGrad.addColorStop(0.45, '#2a1c17');
-  bGrad.addColorStop(1, '#100908');
+  bGrad.addColorStop(0, '#7c5d4f');
+  bGrad.addColorStop(0.45, '#3b261f');
+  bGrad.addColorStop(1, '#190f0c');
   ctx.fillStyle = bGrad;
   ctx.strokeStyle = p > 0.85 ? '#ff5768' : INK;
   ctx.lineWidth = 2.2;
@@ -2298,14 +2298,28 @@ export function drawSculptedParapetBoss(
   ctx.fill();
   ctx.stroke();
 
-  // Warm sunlit bronze shoulder bevels + ember cracks
-  ctx.strokeStyle = 'rgba(220, 178, 128, 0.45)';
+  // Warm sunlit bronze shoulder bevels, central iron crest ridge & rivets
+  ctx.strokeStyle = 'rgba(232, 192, 142, 0.52)';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(-53, -3);
   ctx.lineTo(-25, -20);
   ctx.lineTo(0, -31);
   ctx.stroke();
+  ctx.strokeStyle = '#6c5043';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  ctx.moveTo(0, -30);
+  ctx.lineTo(0, 8);
+  ctx.moveTo(-40, 12);
+  ctx.quadraticCurveTo(0, -4, 40, 12);
+  ctx.stroke();
+  ctx.fillStyle = '#c29968';
+  for (const [rx, ry] of [[-46, 8], [-34, -8], [34, -8], [46, 8]] as const) {
+    ctx.beginPath();
+    ctx.arc(rx, ry, 1.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   const glow = 0.6 + p * 0.4;
   ctx.fillStyle = `rgba(255, 76, 48, ${glow.toFixed(2)})`;

@@ -569,17 +569,23 @@ body {
 
 .line-ctrls {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  flex: 0 0 auto;
   gap: 3px;
   justify-content: flex-end;
   align-items: center;
+}
+
+.line-ctrls .btn-mini {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .btn-mini.sell {
   background: #421f18;
   border-color: #9c5240;
   color: #ffd5c2;
-  padding: 3px 5px;
+  padding: 3px 6px;
   flex: 0 0 auto;
 }
 

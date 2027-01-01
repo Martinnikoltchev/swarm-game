@@ -145,10 +145,18 @@ export class SunlitArenaRenderer {
                       ? { text: 'BREAK!', color: '#ffe5a8', scale: 1.18 }
                       : null;
       if (calloutSpec) {
+        let cy = b.y;
+        for (let iter = 0; iter < 4; iter += 1) {
+          const hit = this.callouts.some(
+            (c) => Math.abs(c.x - b.x) < 96 && Math.abs(c.y - cy) < 24,
+          );
+          if (!hit) break;
+          cy -= 24;
+        }
         this.callouts.push({
           id: b.id,
           x: b.x,
-          y: b.y,
+          y: cy,
           text: calloutSpec.text,
           color: calloutSpec.color,
           bornTick: state.tick,
