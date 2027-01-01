@@ -261,7 +261,7 @@ export const ECONOMY_RULES = {
 } as const;
 
 export function getXpThresholdForLevel(level: number): number {
-  if (level <= 1) return 9;
+  if (level <= 1) return 8;
   if (level === 2) return 12;
   if (level === 3) return 16;
   if (level === 4) return 22;

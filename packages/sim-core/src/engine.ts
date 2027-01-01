@@ -581,9 +581,9 @@ function createInitialStateInternal(seedInput: number, opts: NormalizedSimOption
     lastStrikeTick: -100,
     lastStrikeLitCount: 0,
     lossCause: null,
-    swarmerSpawnTimerTicks: 38,
-    throwerSpawnTimerTicks: 300,
-    heavySpawnTimerTicks: 195,
+    swarmerSpawnTimerTicks: 72,
+    throwerSpawnTimerTicks: 320,
+    heavySpawnTimerTicks: 220,
     level: 1,
     xp: 0,
     nextLevelXp: getXpThresholdForLevel(1),
@@ -2564,7 +2564,7 @@ export function stepSim(state: SimState, rawInput: SimInputFrame): SimState {
   next.hazards = survivingHazards;
 
   // 8. Escalating edge-in waves across 3 regular roles.
-  const maxSwarmers = elapsedSec < 15 ? 12 : elapsedSec < 45 ? 18 : elapsedSec < 95 ? 25 : 30;
+  const maxSwarmers = elapsedSec < 15 ? 10 : elapsedSec < 45 ? 18 : elapsedSec < 95 ? 25 : 30;
   const maxThrowers = elapsedSec < 18 ? 1 : elapsedSec < 45 ? 2 : 3;
   const maxHeavies = elapsedSec < 22 ? 1 : elapsedSec < 50 ? 2 : 3;
 
@@ -2579,7 +2579,7 @@ export function stepSim(state: SimState, rawInput: SimInputFrame): SimState {
 
   next.swarmerSpawnTimerTicks -= 1;
   if (next.swarmerSpawnTimerTicks <= 0) {
-    next.swarmerSpawnTimerTicks = elapsedSec < 15 ? 48 : elapsedSec < 40 ? 34 : 24;
+    next.swarmerSpawnTimerTicks = elapsedSec < 15 ? 64 : elapsedSec < 40 ? 35 : 24;
     if (swarmerCount < maxSwarmers) {
       const lead = spawnEnemy(rng, next.nextEntityId++, 'swarmer', hero.x, hero.y);
       next.enemies.push(lead);
@@ -2606,7 +2606,7 @@ export function stepSim(state: SimState, rawInput: SimInputFrame): SimState {
   }
 
   // 9. Enemy updates, body-status ticks, Boss carapace breaks, separation & collisions.
-  const swarmerSpeed = detMin(138, 86 + elapsedSec * 0.72);
+  const swarmerSpeed = detMin(138, 76 + elapsedSec * 0.85);
   const throwerSpeed = 60;
   const heavySpeed = 58;
   const bossSpeed = 64;
