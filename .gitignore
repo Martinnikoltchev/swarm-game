@@ -8,4 +8,5 @@ test-results/
 coverage/
 *.log
 .DS_Store
+# Ignored ONLY while workspace has zero dependencies (see studio/DECISIONS.md); remove & commit before adding any npm dep.
 pnpm-lock.yaml
