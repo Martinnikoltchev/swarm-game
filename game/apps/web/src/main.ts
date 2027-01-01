@@ -718,6 +718,7 @@ function rebuildLevelUpDom(rs: RenderState): void {
       btnRe.type = 'button';
       btnRe.className = 'btn-mini shard';
       btnRe.dataset['focusItem'] = `lvl-reroll-${idx}`;
+      btnRe.dataset['focusZone'] = 'rerolls';
       btnRe.dataset['lvlCard'] = String(idx);
       btnRe.innerHTML = '↻ <i class="icon-shard icon-shard-sm" aria-hidden="true"></i>1';
       btnRe.title = 'Reroll this card only (1 Shard)';
@@ -980,6 +981,13 @@ function rebuildKilnDom(rs: RenderState): void {
       card.appendChild(lockBadge);
     }
 
+    if (def.tier >= 2) {
+      const tierBadge = document.createElement('span');
+      tierBadge.className = `tier-ribbon t${def.tier}`;
+      tierBadge.textContent = `T${def.tier}`;
+      card.appendChild(tierBadge);
+    }
+
     const pCanvas = document.createElement('canvas');
     pCanvas.width = 76;
     pCanvas.height = 76;
@@ -1075,6 +1083,7 @@ function rebuildKilnDom(rs: RenderState): void {
       btnRe.type = 'button';
       btnRe.className = 'btn-mini shard';
       btnRe.dataset['focusItem'] = `kiln-reroll-${idx}`;
+      btnRe.dataset['focusZone'] = 'rerolls';
       btnRe.dataset['kilnCard'] = String(idx);
       btnRe.innerHTML = '↻ <i class="icon-shard icon-shard-sm" aria-hidden="true"></i>1';
       btnRe.title = 'Reroll this card only (1 Shard)';
@@ -1401,10 +1410,18 @@ function updateHud(rs: RenderState): void {
 /**
  * Single `getRenderState()` call per frame shared between ArenaRenderer and HUD!
  */
-function renderFrame(): void {
+let lastRenderedArenaKey = '';
+
+function renderFrame(forceArena = true): void {
   const rs = getRenderState(state);
   audio.setAmbientState(rs.phase === 'playing', rs.boss.spawned && !rs.boss.defeated);
-  renderer.render(rs);
+  const isStaticBackdropPhase =
+    rs.phase === 'kiln' || rs.phase === 'level_up' || rs.phase === 'paused';
+  const arenaKey = `${rs.phase}:${state.tick}:${canvas.width}x${canvas.height}`;
+  if (forceArena || !isStaticBackdropPhase || arenaKey !== lastRenderedArenaKey) {
+    renderer.render(rs);
+    lastRenderedArenaKey = arenaKey;
+  }
   updateHud(rs);
 }
 
@@ -1860,7 +1877,7 @@ function loop(now: number): void {
     if (state.phase === 'level_up') {
       previewTick += 1;
     }
-    renderFrame();
+    renderFrame(false);
   } else {
     sampler.pollOverlayGamepad(now);
   }

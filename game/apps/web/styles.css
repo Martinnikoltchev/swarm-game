@@ -456,8 +456,7 @@ body {
   position: absolute;
   inset: 0;
   padding: 12px;
-  background: rgba(24, 12, 7, 0.54);
-  backdrop-filter: blur(2.5px);
+  background: radial-gradient(circle at 50% 45%, rgba(24, 12, 7, 0.56), rgba(16, 8, 5, 0.72));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -469,8 +468,7 @@ body {
 }
 
 .title-overlay {
-  background: radial-gradient(circle at 50% 42%, rgba(28, 14, 8, 0.34), rgba(18, 9, 5, 0.64));
-  backdrop-filter: blur(1.5px);
+  background: radial-gradient(circle at 50% 42%, rgba(28, 14, 8, 0.34), rgba(18, 9, 5, 0.66));
 }
 
 .overlay-card {
@@ -990,6 +988,29 @@ body {
   border: 1px solid #f0b265;
   border-radius: 3px;
   padding: 1px 4px;
+}
+
+.tier-ribbon {
+  position: absolute;
+  top: 22px;
+  right: 4px;
+  font-size: 0.54rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+
+.tier-ribbon.t2 {
+  color: #e8f6ff;
+  background: #1b4d78;
+  border: 1px solid #7dc7f0;
+}
+
+.tier-ribbon.t3 {
+  color: #f9ecff;
+  background: #5c207d;
+  border: 1px solid #d591f5;
 }
 
 .draft-tile.sold-slot {

@@ -102,6 +102,9 @@ export class SunlitArenaRenderer implements ArenaRenderer {
   private shakePower = 0;
   private shakeUntilTick = -1;
   private shakeDuration = 1;
+  private camX = 0;
+  private camY = 0;
+  private camInitialized = false;
 
   public constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -128,23 +131,29 @@ export class SunlitArenaRenderer implements ArenaRenderer {
     ctx: CanvasRenderingContext2D,
     w: number,
     h: number,
-    baseCenterX: number,
-    baseCenterY: number,
+    camX: number,
+    camY: number,
     scale: number,
   ): void {
-    const key = `${w}x${h}:${scale.toFixed(3)}`;
-    if (!this.apronCanvas || this.apronKey !== key) {
+    // Render seamless limestone pattern anchored cleanly to world coordinates (zero swimming!)
+    const tileW = Math.round(84 * scale);
+    const tileH = Math.round(54 * scale);
+    const modPeriodY = tileH * 2;
+    const patKey = `${w}x${h}:${scale.toFixed(3)}`;
+    if (!this.apronCanvas || this.apronKey !== patKey) {
       const off = document.createElement('canvas');
-      off.width = Math.max(1, Math.floor(w));
-      off.height = Math.max(1, Math.floor(h));
+      off.width = Math.max(1, Math.floor(w + tileW * 2));
+      off.height = Math.max(1, Math.floor(h + modPeriodY * 2));
       const octx = off.getContext('2d');
       if (octx) {
-        drawOuterLimestoneBackdrop(octx, off.width, off.height, baseCenterX, baseCenterY, scale);
+        drawOuterLimestoneBackdrop(octx, off.width, off.height, tileW, modPeriodY, scale);
       }
       this.apronCanvas = off;
-      this.apronKey = key;
+      this.apronKey = patKey;
     }
-    ctx.drawImage(this.apronCanvas, 0, 0, w, h);
+    const modX = tileW > 0 ? ((-camX * scale) % tileW + tileW) % tileW : 0;
+    const modY = modPeriodY > 0 ? ((-camY * scale) % modPeriodY + modPeriodY) % modPeriodY : 0;
+    ctx.drawImage(this.apronCanvas, modX - tileW, modY - modPeriodY);
   }
 
   public resetCosmetics(): void {
@@ -160,6 +169,9 @@ export class SunlitArenaRenderer implements ArenaRenderer {
     this.shakePower = 0;
     this.shakeUntilTick = -1;
     this.shakeDuration = 1;
+    this.camX = 0;
+    this.camY = 0;
+    this.camInitialized = false;
     this.lastRenderTick = -1;
   }
 
@@ -545,7 +557,151 @@ export class SunlitArenaRenderer implements ArenaRenderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`KILN-WARDEN  ${Math.round(hp * 100)}%`, 0, 0.5);
+
+    // Phase armor / stagger cue right below the Boss bar (zero overlap with bar or Boss sprite!)
+    if (state.boss.staggered || state.boss.armored) {
+      const tag = state.boss.staggered ? 'EXPOSED  +35% DMG' : `ARMORED  PHASE ${state.boss.breakPhase + 1}/3`;
+      const pillW = state.boss.staggered ? 128 : 118;
+      ctx.fillStyle = state.boss.staggered ? 'rgba(92, 54, 12, 0.94)' : 'rgba(28, 22, 24, 0.88)';
+      ctx.strokeStyle = state.boss.staggered ? '#ffd45e' : '#9aa6b5';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(-pillW / 2, barH / 2 + 6, pillW, 17, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = state.boss.staggered ? '#fff2b0' : '#dce4ed';
+      ctx.font = '800 9px system-ui, sans-serif';
+      ctx.fillText(tag, 0, barH / 2 + 15);
+    }
     ctx.restore();
+  }
+
+  private drawOffscreenCues(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    state: RenderState,
+    originX: number,
+    originY: number,
+    scale: number,
+  ): void {
+    if (state.phase !== 'playing') return;
+    const minX = 56;
+    const maxX = w - 56;
+    const minY = state.boss.spawned && !state.boss.defeated ? 114 : 96;
+    const maxY = h - 88;
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+
+    const drawChevronPill = (
+      tx: number,
+      ty: number,
+      label: string,
+      fill: string,
+      stroke: string,
+      textColor: string,
+      pulse: boolean,
+    ): void => {
+      const sx = originX + tx * scale;
+      const sy = originY + ty * scale;
+      if (sx >= 34 && sx <= w - 34 && sy >= 54 && sy <= h - 34) return;
+
+      const dx = sx - cx;
+      const dy = sy - cy;
+      const ang = Math.atan2(dy, dx);
+      const tX = dx !== 0 ? (dx > 0 ? (maxX - cx) / dx : (minX - cx) / dx) : 9999;
+      const tY = dy !== 0 ? (dy > 0 ? (maxY - cy) / dy : (minY - cy) / dy) : 9999;
+      const t = Math.min(tX, tY);
+      const px = Math.max(minX, Math.min(maxX, cx + dx * t));
+      const py = Math.max(minY, Math.min(maxY, cy + dy * t));
+      const distMeters = Math.max(1, Math.round(Math.hypot(tx - state.hero.x, ty - state.hero.y) / 32));
+      const scalePulse = pulse ? 1 + Math.sin(state.tick * 0.2) * 0.08 : 1;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(scalePulse, scalePulse);
+
+      const fullLabel = `${label} ${distMeters}m`;
+      ctx.font = '800 9.5px system-ui, sans-serif';
+      const pw = Math.max(66, Math.ceil(ctx.measureText(fullLabel).width) + 16);
+
+      // Directional arrow head placed cleanly outside the pill edge at any angle
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      const ax = ca * (pw * 0.5 + 2);
+      const ay = sa * 13;
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(ang);
+      ctx.fillStyle = stroke;
+      ctx.strokeStyle = '#1c0f09';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(11, 0);
+      ctx.lineTo(-2, -7);
+      ctx.lineTo(1, 0);
+      ctx.lineTo(-2, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-pw / 2, -11, pw, 22, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fullLabel, 0, 0.5);
+      ctx.restore();
+    };
+
+    // 1. Hot Kilns (or >=85% warm amber pre-heat beacon): up to 2 nearest off-screen kilns
+    if (state.economy.kilnHot || state.economy.kilnHeat01 >= 0.85) {
+      const sorted = [...state.kilns].sort(
+        (a, b) =>
+          Math.hypot(a.x - state.hero.x, a.y - state.hero.y) -
+          Math.hypot(b.x - state.hero.x, b.y - state.hero.y),
+      );
+      let shown = 0;
+      const urgent = state.economy.kilnHot && (state.economy.needsRepair || state.economy.canAffordPiece);
+      for (const k of sorted) {
+        if (shown >= 2) break;
+        const sx = originX + k.x * scale;
+        const sy = originY + k.y * scale;
+        if (sx >= 34 && sx <= w - 34 && sy >= 54 && sy <= h - 34) continue;
+        drawChevronPill(
+          k.x,
+          k.y,
+          state.economy.kilnHot ? 'KILN' : 'WARM',
+          state.economy.kilnHot ? 'rgba(66, 32, 16, 0.94)' : 'rgba(42, 28, 18, 0.86)',
+          state.economy.kilnHot ? '#f5b04f' : '#c99352',
+          '#fff3db',
+          urgent,
+        );
+        shown += 1;
+      }
+    }
+
+    // 2. Active Boss edge cue
+    if (state.boss.spawned && !state.boss.defeated) {
+      const bossEntity = state.enemies.find((e) => e.role === 'boss');
+      if (bossEntity) {
+        drawChevronPill(
+          bossEntity.x,
+          bossEntity.y,
+          'WARDEN',
+          'rgba(86, 16, 26, 0.95)',
+          '#ff4762',
+          '#ffeef2',
+          true,
+        );
+      }
+    }
   }
 
   public render(state: RenderState): void {
@@ -555,33 +711,62 @@ export class SunlitArenaRenderer implements ArenaRenderer {
     const h = this.cssHeight;
     ctx.clearRect(0, 0, w, h);
 
-    // Responsive camera framing keeping gatehouse horns & parapet clear of top HUD across 16:10 & 16:9
-    const visibleW = state.arena.halfWidth * 2 + 240;
-    const visibleH = state.arena.halfHeight * 2 + 300;
-    const scale = Math.min(w / visibleW, h / visibleH) * 1.02;
-    const shake = this.getShakeOffset(state.tick);
-    const centerX = w * 0.5 + shake.x * scale;
-    const centerY = h * 0.555 + shake.y * scale;
-
-    // Seamless full-viewport sunlit Mediterranean sandstone courtyard apron (cached offscreen, zero brown side stripes!)
-    this.drawCachedOuterApron(ctx, w, h, w * 0.5, h * 0.555, scale);
-
-    ctx.save();
-    ctx.translate(centerX, centerY);
-    ctx.scale(scale, scale);
-
     const halfW = state.arena.halfWidth;
     const halfH = state.arena.halfHeight;
 
-    // Cached 2x crisp sunlit Mediterranean courtyard, aqueduct canals, bridges, olive trees
+    // Constant crisp vertical sightline scale across 16:10 & 16:9 (~1184x740 world visible at 1280x800)
+    const scale = Math.min(w / 1160, h / 740);
+    const halfViewW = (w * 0.5) / scale;
+    const halfViewH = (h * 0.5) / scale;
+
+    // Camera target tracks Hero smoothly; snaps on initial load, reset, or large jump (> 400px)
+    const marginX = 115;
+    const marginTop = 165;
+    const marginBottom = 115;
+    const minCamX = Math.min(0, -(halfW + marginX - halfViewW));
+    const maxCamX = Math.max(0, halfW + marginX - halfViewW);
+    const minCamY = Math.min(0, -(halfH + marginTop - halfViewH));
+    const maxCamY = Math.max(0, halfH + marginBottom - halfViewH);
+    const targetCamX = Math.max(minCamX, Math.min(maxCamX, state.hero.x));
+    const targetCamY = Math.max(minCamY, Math.min(maxCamY, state.hero.y));
+
+    if (!this.camInitialized || state.tick <= 1 || Math.hypot(targetCamX - this.camX, targetCamY - this.camY) > 400) {
+      this.camX = targetCamX;
+      this.camY = targetCamY;
+      this.camInitialized = true;
+    } else {
+      this.camX += (targetCamX - this.camX) * 0.14;
+      this.camY += (targetCamY - this.camY) * 0.14;
+    }
+
+    const shake = this.getShakeOffset(state.tick);
+    const originX = w * 0.5 - (this.camX - shake.x) * scale;
+    const originY = h * 0.5 - (this.camY - shake.y) * scale;
+
+    // Seamless full-viewport sunlit Mediterranean sandstone courtyard apron (world-anchored!)
+    this.drawCachedOuterApron(ctx, w, h, this.camX - shake.x, this.camY - shake.y, scale);
+
+    ctx.save();
+    ctx.translate(originX, originY);
+    ctx.scale(scale, scale);
+
+    // Sub-rect blit of cached 2200x1400 courtyard so SwiftShader rasterizes only visible pixels!
     const baked = this.getCourtyard(halfW, halfH);
-    ctx.drawImage(
-      baked.canvas,
-      -(baked.halfW + baked.padX),
-      -(baked.halfH + baked.padTop),
-      baked.halfW * 2 + baked.padX * 2,
-      baked.halfH * 2 + baked.padTop + baked.padBottom,
-    );
+    const bakeOriginX = baked.halfW + baked.padX;
+    const bakeOriginY = baked.halfH + baked.padTop;
+    const viewMinX = this.camX - halfViewW - 24;
+    const viewMinY = this.camY - halfViewH - 24;
+    const viewMaxX = this.camX + halfViewW + 24;
+    const viewMaxY = this.camY + halfViewH + 24;
+    const sx = Math.max(0, Math.floor(viewMinX + bakeOriginX));
+    const sy = Math.max(0, Math.floor(viewMinY + bakeOriginY));
+    const sxEnd = Math.min(baked.canvas.width, Math.ceil(viewMaxX + bakeOriginX));
+    const syEnd = Math.min(baked.canvas.height, Math.ceil(viewMaxY + bakeOriginY));
+    const sw = sxEnd - sx;
+    const sh = syEnd - sy;
+    if (sw > 0 && sh > 0) {
+      ctx.drawImage(baked.canvas, sx, sy, sw, sh, sx - bakeOriginX, sy - bakeOriginY, sw, sh);
+    }
 
     // Dancing morning water shimmer inside surrounding turquoise aqueduct canals
     drawAnimatedCanalShimmer(ctx, halfW, halfH, state.tick);
@@ -674,6 +859,7 @@ export class SunlitArenaRenderer implements ArenaRenderer {
     if (state.boss.spawned && !state.boss.defeated) {
       this.drawScreenSpaceBossBar(ctx, w, state);
     }
+    this.drawOffscreenCues(ctx, w, h, state, originX, originY, scale);
   }
 
   public renderPreview(
@@ -958,7 +1144,7 @@ export class SunlitArenaRenderer implements ArenaRenderer {
       const p = e.windupProgress01;
       const aimAngle = Math.atan2(e.facingY, e.facingX);
       const halfArc = e.role === 'boss' ? 0.85 : 0.72;
-      const range = e.role === 'boss' ? 195 : 175;
+      const range = e.role === 'boss' ? 215 : 175;
 
       ctx.save();
       ctx.translate(e.x, e.y);

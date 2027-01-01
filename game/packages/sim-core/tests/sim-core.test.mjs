@@ -1,12 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ARENA_KILNS,
+  ARENA_PILLARS,
   COMBAT_CONSTANTS,
   DET_PI,
   ECONOMY_RULES,
   ELEMENTAL_COMBO_TABLE,
+  GUARDIAN_CATALOG,
+  GUARDIAN_ORDER,
   PAYLOAD_CATALOG,
   SAVE_VERSION,
+  SIM_ARENA_HALF_HEIGHT,
+  SIM_ARENA_HALF_WIDTH,
   SIM_PROTOCOL_HASH,
   SIM_PROTOCOL_MANIFEST,
   SIM_PROTOCOL_VERSION,
@@ -35,6 +41,7 @@ import {
   exportSaveJson,
   getKilnRollCost,
   getRenderState,
+  getXpThresholdForLevel,
   hashFloat64,
   hashToHex,
   importSaveJson,
@@ -100,7 +107,7 @@ function cmdFrame(draftCmd, extra = {}) {
 function makeEnemy(id, role, x, y, overrides = {}) {
   const radius =
     role === 'boss' ? 40 : role === 'heavy' ? 25 : role === 'thrower' ? 15 : 12;
-  const maxHp = role === 'boss' ? 110 : role === 'heavy' ? 16 : role === 'thrower' ? 4 : 2;
+  const maxHp = role === 'boss' ? 720 : role === 'heavy' ? 16 : role === 'thrower' ? 4 : 2;
   return {
     id,
     role,
@@ -116,7 +123,7 @@ function makeEnemy(id, role, x, y, overrides = {}) {
     intent: 'move',
     actionCooldownTicks: 60,
     windupTicks: 0,
-    windupMaxTicks: role === 'boss' ? 132 : role === 'heavy' ? 144 : role === 'thrower' ? 30 : 0,
+    windupMaxTicks: role === 'boss' ? 118 : role === 'heavy' ? 144 : role === 'thrower' ? 30 : 0,
     recoverTicks: 0,
     targetPlayerId: 0,
     targetGuardianId: null,
@@ -162,8 +169,8 @@ test('math-det transcendentals, angle normalization, detSortBy & hashFloat64', (
   assert.equal(hashToHex(hashFloat64(2166136261, -0)), hashToHex(hashFloat64(2166136261, 0)));
 });
 
-test('v5 auto-computed SIM_PROTOCOL_HASH reacts to ANY balance edit & catalog exposes all 3 elemental pairs', () => {
-  assert.equal(SIM_PROTOCOL_VERSION, 5);
+test('v6 auto-computed SIM_PROTOCOL_HASH reacts to ANY balance edit & catalog exposes all 3 elemental pairs', () => {
+  assert.equal(SIM_PROTOCOL_VERSION, 6);
   assert.match(SIM_PROTOCOL_HASH, /^[0-9a-f]{8}$/);
   assert.equal(SIM_PROTOCOL_HASH, computeCanonicalProtocolHash(SIM_PROTOCOL_MANIFEST));
 
@@ -1388,7 +1395,7 @@ test('canary: Skilled-Hero + No Band MUST lose cleanly', () => {
     chorusMode: 'chorus',
     startingGuardians: 0,
   });
-  for (let t = 0; t < 60 * 120 && state.phase !== 'lost'; t += 1) {
+  for (let t = 0; t < 60 * 210 && state.phase !== 'lost'; t += 1) {
     if (state.phase === 'level_up') {
       state = stepSim(state, cmdFrame({ type: 'level_pick', cardIndex: 0, target: { kind: 'hero' } }));
       continue;
@@ -1427,5 +1434,117 @@ test('canary: Skilled-Hero + No Band MUST lose cleanly', () => {
       players: [{ moveX: ax / len, moveY: ay / len, strike: t % 18 === 0, togglePause: false, restart: false }],
     });
   }
-  assert.equal(state.phase, 'lost', 'No-Band Hero survived 120s');
+  assert.equal(state.phase, 'lost', 'No-Band Hero survived 210s');
 });
+
+test('v0.3 scrolling 2200x1400 arena has 4 kilns, 4 pillars & L1 XP=22 curve', () => {
+  assert.equal(SIM_ARENA_HALF_WIDTH, 1100);
+  assert.equal(SIM_ARENA_HALF_HEIGHT, 700);
+  assert.equal(ARENA_KILNS.length, 4);
+  assert.equal(ARENA_PILLARS.length, 4);
+  assert.equal(ECONOMY_RULES.defaultBossArrivalSec, 300);
+  assert.equal(COMBAT_CONSTANTS.bossMaxHp, 580);
+  assert.equal(getXpThresholdForLevel(1), 22);
+  const init = createInitialState(1234, { startAtTitle: false });
+  assert.equal(init.kilns.length, 4);
+  assert.equal(init.pillars.length, 4);
+});
+
+test('v0.3 12-guardian Tier 1/2/3 Kiln gating and strictly distinct 5-card offers', () => {
+  assert.equal(GUARDIAN_ORDER.length, 12);
+  for (const kind of GUARDIAN_ORDER) {
+    assert.ok([1, 2, 3].includes(GUARDIAN_CATALOG[kind].tier));
+  }
+  const base = createInitialState(55501, { bandId: 'vanguard', startingGuardians: 2 });
+  const raw = JSON.parse(serializeState(base));
+  raw.phase = 'kiln';
+  raw.kilnTier = 1;
+  raw.players[0].gold = 999;
+  raw.players[0].pendingKiln = {
+    tier: 1,
+    cards: [
+      { kind: 'lion', pieces: 1, cost: 6, sold: false, lockedFromPrev: false },
+      { kind: 'crane', pieces: 1, cost: 6, sold: false, lockedFromPrev: false },
+      { kind: 'boar', pieces: 1, cost: 6, sold: false, lockedFromPrev: false },
+      { kind: 'owl', pieces: 1, cost: 6, sold: false, lockedFromPrev: false },
+      { kind: 'ibis', pieces: 1, cost: 6, sold: false, lockedFromPrev: false },
+    ],
+    locked: false,
+    rollCost: 2,
+    stipendBase: 1,
+    interestBonus: 0,
+    kilnId: 1,
+  };
+  let t1State = deserializeState(JSON.stringify(raw));
+  for (let r = 0; r < 10; r += 1) {
+    t1State = stepSim(t1State, cmdFrame({ type: 'kiln_roll' }));
+    const cards = t1State.players[0].pendingKiln.cards;
+    assert.equal(new Set(cards.map((c) => c.kind)).size, 5, 'Tier 1 roll must contain 5 distinct kinds');
+    assert.ok(cards.every((c) => GUARDIAN_CATALOG[c.kind].tier === 1), 'Tier 1 roll must only deal Tier 1 beasts');
+  }
+
+  raw.kilnTier = 3;
+  raw.players[0].pendingKiln.tier = 3;
+  raw.players[0].pendingKiln.rollCost = 1;
+  let t3State = deserializeState(JSON.stringify(raw));
+  let sawT2 = false;
+  let sawT3 = false;
+  for (let r = 0; r < 24; r += 1) {
+    t3State = stepSim(t3State, cmdFrame({ type: 'kiln_roll' }));
+    const cards = t3State.players[0].pendingKiln.cards;
+    assert.equal(new Set(cards.map((c) => c.kind)).size, 5, 'Tier 3 roll must contain 5 distinct kinds');
+    for (const c of cards) {
+      if (GUARDIAN_CATALOG[c.kind].tier === 2) sawT2 = true;
+      if (GUARDIAN_CATALOG[c.kind].tier === 3) sawT3 = true;
+    }
+  }
+  assert.equal(sawT2, true, 'Tier 3 rolls must include Tier 2 guardians');
+  assert.equal(sawT3, true, 'Tier 3 rolls must include Tier 3 guardians');
+});
+
+test('v0.3 Boss carapace armor (0.75x) vs stagger (1.35x) & Phase 1/2 break summons', () => {
+  const mkBossState = (intent, breakPhase, hp) => {
+    const base = createInitialState(8810, { bandId: 'vanguard', startingGuardians: 2 });
+    const raw = JSON.parse(serializeState(base));
+    raw.bossSpawned = true;
+    raw.enemies = [
+      makeEnemy(9001, 'boss', 60, 0, {
+        intent,
+        bossBreakPhase: breakPhase,
+        hp,
+        maxHp: 580,
+        recoverTicks: intent === 'stagger' ? 60 : 0,
+      }),
+    ];
+    raw.players[0].hero.x = 0;
+    raw.players[0].hero.y = 0;
+    raw.players[0].hero.payloads = ['breaker_wedge'];
+    raw.players[0].guardians = raw.players[0].guardians.slice(0, 1);
+    raw.players[0].guardians[0].x = -20;
+    raw.players[0].guardians[0].y = 0;
+    raw.players[0].guardians[0].autoCooldownTicks = 999;
+    raw.players[0].chorusCharge = 1;
+    raw.players[0].chorusLitCount = 1;
+    return deserializeState(JSON.stringify(raw));
+  };
+
+  const armoredAfter = stepSim(mkBossState('move', 0, 580), {
+    players: [{ moveX: 0, moveY: 0, strike: true, togglePause: false, restart: false }],
+  });
+  const staggeredAfter = stepSim(mkBossState('stagger', 0, 580), {
+    players: [{ moveX: 0, moveY: 0, strike: true, togglePause: false, restart: false }],
+  });
+  const armoredDmg = 580 - armoredAfter.enemies.find((e) => e.role === 'boss').hp;
+  const staggeredDmg = 580 - staggeredAfter.enemies.find((e) => e.role === 'boss').hp;
+  assert.ok(staggeredDmg > armoredDmg, `Expected staggeredDmg (${staggeredDmg}) > armoredDmg (${armoredDmg})`);
+
+  // Crossing 66% triggers Phase 1 break + reinforcement summons!
+  const breakState = stepSim(mkBossState('move', 0, 386), {
+    players: [{ moveX: 0, moveY: 0, strike: true, togglePause: false, restart: false }],
+  });
+  const bossAfterBreak = breakState.enemies.find((e) => e.role === 'boss');
+  assert.equal(bossAfterBreak.bossBreakPhase, 1);
+  assert.equal(bossAfterBreak.intent, 'stagger');
+  assert.ok(breakState.enemies.length >= 5, 'Phase 1 break must summon reinforcement wave');
+});
+

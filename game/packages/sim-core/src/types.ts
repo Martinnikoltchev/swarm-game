@@ -6,9 +6,33 @@ export type ChorusMode = 'chorus' | 'flat_cooldown';
 
 export type EconomyMode = 'kiln_tier' | 'surge_interest';
 
-export type GuardianKind = 'lion' | 'crane' | 'boar' | 'owl' | 'ibis' | 'tortoise';
+export type GuardianKind =
+  | 'lion'
+  | 'crane'
+  | 'boar'
+  | 'owl'
+  | 'ibis'
+  | 'tortoise'
+  | 'ram'
+  | 'falcon'
+  | 'cobra'
+  | 'stag'
+  | 'bull'
+  | 'griffin';
 
-export type GuardianGlaze = 'cobalt' | 'celadon' | 'ochre' | 'plum' | 'indigo' | 'jade';
+export type GuardianGlaze =
+  | 'cobalt'
+  | 'celadon'
+  | 'ochre'
+  | 'plum'
+  | 'indigo'
+  | 'jade'
+  | 'slate'
+  | 'cerulean'
+  | 'teal'
+  | 'sage'
+  | 'sapphire'
+  | 'violet';
 
 export type GuardianFormationRole = 'vanguard' | 'flanker' | 'support';
 
@@ -774,6 +798,9 @@ export interface RenderState {
     spawned: boolean;
     defeated: boolean;
     hpRatio: number;
+    armored: boolean;
+    staggered: boolean;
+    breakPhase: number;
   };
   kilns: Array<{
     id: number;

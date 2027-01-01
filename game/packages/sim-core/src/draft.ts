@@ -185,10 +185,10 @@ function buildOfferCard(
 }
 
 /**
- * Deals Tier-aware Hot Kiln offers:
- * - Tier 1: standard 1-piece (6g) cards
- * - Tier 2: guaranteed >=1 Forged 2-Piece Bundle (10g) + 35% odds on other eligible slots
- * - Tier 3+: guaranteed >=2 Forged 2-Piece Bundles (10g) + 55% odds + 1g cheaper rerolls
+ * Deals Tier-aware, non-duplicate Hot Kiln offers:
+ * - Tier 1: 6 Tier-1 core guardians only (6g)
+ * - Tier 2: unlocks 4 Tier-2 beasts (~38% slot weight) + guaranteed >=1 Forged 2-Piece Bundle (10g)
+ * - Tier 3+: unlocks 2 Tier-3 apex beasts (~22% slot weight) + ~40% Tier-2 + guaranteed >=2 Bundles + 1g rolls
  */
 export function dealKilnOffers(
   rng: { state: number },
@@ -198,20 +198,48 @@ export function dealKilnOffers(
   exclude: readonly GuardianKind[] = [],
 ): KilnOfferCard[] {
   const owned = getOwnedPiecesMap(player);
-  const eligible = GUARDIAN_ORDER.filter((k) => (owned.get(k) ?? 0) < 3 && !exclude.includes(k));
-  const fallback = GUARDIAN_ORDER.filter((k) => (owned.get(k) ?? 0) < 3);
+  const maxAllowedTier = kilnTier >= 3 ? 3 : kilnTier === 2 ? 2 : 1;
+  const tierAllowed = GUARDIAN_ORDER.filter((k) => GUARDIAN_CATALOG[k].tier <= maxAllowedTier);
+  const eligible = tierAllowed.filter((k) => (owned.get(k) ?? 0) < 3 && !exclude.includes(k));
+  const fallback = tierAllowed.filter((k) => (owned.get(k) ?? 0) < 3);
+  const allUnmaxed = GUARDIAN_ORDER.filter((k) => (owned.get(k) ?? 0) < 3);
   const pool =
-    eligible.length > 0 ? eligible : fallback.length > 0 ? fallback : [...GUARDIAN_ORDER];
+    eligible.length > 0
+      ? eligible
+      : fallback.length > 0
+        ? fallback
+        : allUnmaxed.length > 0
+          ? allUnmaxed
+          : [...GUARDIAN_ORDER];
 
   const pickedKinds: GuardianKind[] = [];
-  const counts = new Map<GuardianKind, number>();
+  const pickedSet = new Set<GuardianKind>();
   for (let i = 0; i < count; i += 1) {
-    const eligibleSlot = pool.filter((k) => (counts.get(k) ?? 0) < 2);
-    const from = eligibleSlot.length > 0 ? eligibleSlot : pool;
+    // Strictly avoid duplicate guardian kinds whenever enough distinct kinds remain in pool
+    const distinctPool = pool.filter((k) => !pickedSet.has(k));
+    const available = distinctPool.length > 0 ? distinctPool : pool;
+
+    let from = available;
+    if (kilnTier >= 2) {
+      const roll = nextRngFloat(rng);
+      const t3 = available.filter((k) => GUARDIAN_CATALOG[k].tier === 3);
+      const t2 = available.filter((k) => GUARDIAN_CATALOG[k].tier === 2);
+      const t1 = available.filter((k) => GUARDIAN_CATALOG[k].tier === 1);
+      if (kilnTier >= 3) {
+        if (roll < 0.22 && t3.length > 0) from = t3;
+        else if (roll < 0.62 && t2.length > 0) from = t2;
+        else if (t1.length > 0) from = t1;
+      } else if (roll < 0.38 && t2.length > 0) {
+        from = t2;
+      } else if (t1.length > 0) {
+        from = t1;
+      }
+    }
+
     const idx = detFloor(nextRngFloat(rng) * from.length) % from.length;
     const picked = from[idx]!;
     pickedKinds.push(picked);
-    counts.set(picked, (counts.get(picked) ?? 0) + 1);
+    pickedSet.add(picked);
   }
 
   const minBundles = count >= 5 ? (kilnTier >= 3 ? 2 : kilnTier === 2 ? 1 : 0) : 0;

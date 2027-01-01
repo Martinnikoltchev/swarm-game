@@ -45,6 +45,12 @@ const VALID_GLAZES = new Set<GuardianGlaze>([
   'plum',
   'indigo',
   'jade',
+  'slate',
+  'cerulean',
+  'teal',
+  'sage',
+  'sapphire',
+  'violet',
 ]);
 const VALID_SHAPES = new Set<GuardianAttackShape>([
   'cleave',

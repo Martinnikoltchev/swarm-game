@@ -67,6 +67,48 @@ export const GLAZE_PALETTE: Record<
     highlight: '#94eba9',
     rim: '#d8ffe0',
   },
+  slate: {
+    body: '#4b657d',
+    shade: '#2e4152',
+    deep: '#1a2630',
+    highlight: '#9ab6cf',
+    rim: '#dce8f2',
+  },
+  cerulean: {
+    body: '#1f8fd1',
+    shade: '#125a85',
+    deep: '#0a354f',
+    highlight: '#82cff7',
+    rim: '#d8f2ff',
+  },
+  teal: {
+    body: '#178a8c',
+    shade: '#0d5658',
+    deep: '#073233',
+    highlight: '#6cd8da',
+    rim: '#d4fafa',
+  },
+  sage: {
+    body: '#5c8f32',
+    shade: '#385c1b',
+    deep: '#20360f',
+    highlight: '#a6d97c',
+    rim: '#e4f7d4',
+  },
+  sapphire: {
+    body: '#2c399e',
+    shade: '#1a2366',
+    deep: '#0e143d',
+    highlight: '#8593ed',
+    rim: '#dfe3ff',
+  },
+  violet: {
+    body: '#8034a8',
+    shade: '#4f1e6b',
+    deep: '#2d103d',
+    highlight: '#cf8bf2',
+    rim: '#f2dbff',
+  },
 };
 
 function drawCeramicHighlightArc(
@@ -919,6 +961,498 @@ function drawBeastSculpt(
     ctx.arc(r * 0.16, -r * 0.7, r * 0.055, 0, Math.PI * 2);
     ctx.fill();
     drawCeramicHighlightArc(ctx, -r * 0.1, -r * 0.14, r * 0.18, r * 0.3, pal.rim);
+  } else if (kind === 'ram') {
+    // Ram: sturdy lowered slate shoulders, split hooves, sweeping ammonite ivory spiral horns!
+    if (!forPortrait) {
+      ctx.fillStyle = pal.deep;
+      ctx.strokeStyle = contour;
+      ctx.lineWidth = contourW;
+      for (const [fx, fy] of [[-0.58, 0.56], [0.22, 0.62], [0.6, 0.52]] as const) {
+        ctx.beginPath();
+        ctx.roundRect(fx * r - r * 0.14, fy * r - r * 0.22, r * 0.28, r * 0.36, 3);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    // Broad sculpted wool-ribbed torso
+    ctx.fillStyle = gilded ? '#ffcb2e' : grad;
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = contourW;
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.08, r * 0.08, r * 0.88, r * 0.62, -0.05, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Carved wool collar ridges with sunlit rim + deep ceramic groove
+    for (const wx of [-0.42, -0.14, 0.14] as const) {
+      ctx.strokeStyle = pal.deep;
+      ctx.lineWidth = 2.0;
+      ctx.globalAlpha = 0.52;
+      ctx.beginPath();
+      ctx.arc(wx * r + 1.4, r * 0.06, r * 0.31, Math.PI * 0.62, Math.PI * 1.38);
+      ctx.stroke();
+      ctx.strokeStyle = pal.rim;
+      ctx.lineWidth = 1.4;
+      ctx.globalAlpha = 0.68;
+      ctx.beginPath();
+      ctx.arc(wx * r, r * 0.04, r * 0.31, Math.PI * 0.62, Math.PI * 1.38);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // Lowered noble battering head
+    ctx.fillStyle = gilded ? '#ffcb2e' : pal.body;
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = contourW;
+    ctx.beginPath();
+    ctx.ellipse(r * 0.64 + lunge * 0.18, -r * 0.16, r * 0.42, r * 0.34, 0.24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Swept curling ammonite ivory horns
+    for (const [hy, sc] of [[-0.28, 0.84], [-0.14, 1.0]] as const) {
+      ctx.strokeStyle = contour;
+      ctx.lineWidth = r * 0.3 * sc;
+      ctx.beginPath();
+      ctx.arc(r * 0.38 + lunge * 0.12, hy * r, r * 0.42 * sc, -Math.PI * 0.9, Math.PI * 0.68);
+      ctx.stroke();
+      ctx.strokeStyle = gilded ? '#fff3ae' : '#f2ead9';
+      ctx.lineWidth = r * 0.19 * sc;
+      ctx.beginPath();
+      ctx.arc(r * 0.38 + lunge * 0.12, hy * r, r * 0.42 * sc, -Math.PI * 0.9, Math.PI * 0.68);
+      ctx.stroke();
+    }
+    // Fierce horizontal-slit eye
+    ctx.fillStyle = '#ffd56b';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.78 + lunge * 0.18, -r * 0.2, r * 0.11, r * 0.065, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.fillRect(r * 0.73 + lunge * 0.18, -r * 0.22, r * 0.1, r * 0.035);
+    drawCeramicHighlightArc(ctx, -r * 0.22, -r * 0.34, r * 0.42, r * 0.18, pal.rim);
+  } else if (kind === 'falcon') {
+    // Falcon: razor diving raptor wings, royal ivory hooked beak, brow warcrest, tapered tail fan!
+    const flap = breathe * 1.1;
+    // Tapered fanned tail feathers behind
+    ctx.fillStyle = pal.deep;
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = contourW;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.3, r * 0.28);
+    ctx.lineTo(-r * 1.12, r * 0.86);
+    ctx.lineTo(-r * 0.66, r * 0.92);
+    ctx.lineTo(-r * 0.1, r * 0.42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Swept pointed primary diving wings
+    for (const side of [-1, 1] as const) {
+      ctx.save();
+      ctx.rotate(side * (-0.2 + flap * 0.65));
+      ctx.fillStyle = gilded ? '#ffcb2e' : grad;
+      ctx.strokeStyle = contour;
+      ctx.lineWidth = contourW;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.22);
+      ctx.lineTo(side * r * 1.38, -r * 0.86);
+      ctx.lineTo(side * r * 0.96, r * 0.18);
+      ctx.lineTo(side * r * 0.48, r * 0.36);
+      ctx.lineTo(0, r * 0.14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Feather glint ribs
+      ctx.strokeStyle = pal.rim;
+      ctx.lineWidth = 1.2;
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath();
+      ctx.moveTo(side * r * 0.22, -r * 0.12);
+      ctx.lineTo(side * r * 1.14, -r * 0.66);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+    // Sleek armored torso
+    ctx.fillStyle = gilded ? '#ffcb2e' : pal.body;
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = contourW;
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.08, r * 0.46, r * 0.64, 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Sculpted pale chest diamond shield
+    ctx.fillStyle = pal.rim;
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.12, -r * 0.24);
+    ctx.lineTo(r * 0.34, r * 0.1);
+    ctx.lineTo(r * 0.06, r * 0.44);
+    ctx.lineTo(-r * 0.14, r * 0.08);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // Fierce raptor head + swept brow crest
+    ctx.fillStyle = pal.highlight;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.28, -r * 0.58);
+    ctx.lineTo(-r * 0.02, -r * 0.96);
+    ctx.lineTo(r * 0.34, -r * 0.72 + lunge * 0.05);
+    ctx.lineTo(r * 0.22, -r * 0.38);
+    ctx.lineTo(-r * 0.18, -r * 0.34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Razor hooked ivory beak
+    ctx.fillStyle = '#faf0d6';
+    ctx.beginPath();
+    ctx.moveTo(r * 0.28, -r * 0.72);
+    ctx.lineTo(r * 0.76 + lunge * 0.18, -r * 0.56);
+    ctx.lineTo(r * 0.54 + lunge * 0.15, -r * 0.32);
+    ctx.lineTo(r * 0.22, -r * 0.48);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.02, -r * 0.7);
+    ctx.lineTo(r * 0.26, -r * 0.64);
+    ctx.lineTo(r * 0.14, -r * 0.54);
+    ctx.closePath();
+    ctx.fill();
+    drawCeramicHighlightArc(ctx, -r * 0.16, -r * 0.1, r * 0.18, r * 0.3, pal.rim);
+  } else if (kind === 'cobra') {
+    // Cobra: coiled upright glazed serpent, dramatic flared royal hood with inlaid cream chevron eyespots!
+    const sway = Math.sin(tick * 0.11) * (forPortrait ? 0.02 : 0.06);
+    // Coiled stone-glazed base rings
+    ctx.fillStyle = pal.deep;
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = contourW;
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.04, r * 0.58, r * 0.88, r * 0.34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.shade;
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.38, r * 0.66, r * 0.28, -0.06, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.save();
+    ctx.rotate(sway);
+    // Flared ceramic royal hood
+    ctx.fillStyle = gilded ? '#ffcb2e' : grad;
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = contourW;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.26, r * 0.36);
+    ctx.quadraticCurveTo(-r * 0.96, -r * 0.1, -r * 0.78, -r * 0.66);
+    ctx.quadraticCurveTo(0, -r * 1.04, r * 0.74, -r * 0.66);
+    ctx.quadraticCurveTo(r * 0.92, -r * 0.1, r * 0.28, r * 0.36);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Inlaid cream hood chevron ribs & bold dark eyespot accents
+    ctx.globalAlpha = 0.88;
+    for (const side of [-1, 1] as const) {
+      ctx.fillStyle = pal.deep;
+      ctx.beginPath();
+      ctx.arc(side * r * 0.42, -r * 0.34, r * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = gilded ? '#fff3ae' : pal.rim;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(side * r * 0.42, -r * 0.34, r * 0.18, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(side * r * 0.14, r * 0.22);
+      ctx.quadraticCurveTo(side * r * 0.56, r * 0.02, side * r * 0.58, -r * 0.14);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // Upright sculpted serpent neck & triangular fang-head
+    ctx.fillStyle = pal.highlight;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.22, r * 0.34);
+    ctx.quadraticCurveTo(-r * 0.18, -r * 0.38, 0, -r * 0.78);
+    ctx.quadraticCurveTo(r * 0.46, -r * 0.74, r * 0.58 + lunge * 0.2, -r * 0.46);
+    ctx.quadraticCurveTo(r * 0.26, -r * 0.2, r * 0.2, r * 0.34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Subtle forked vermilion tongue
+    ctx.strokeStyle = '#cf3b32';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.52 + lunge * 0.2, -r * 0.42);
+    ctx.lineTo(r * 0.8 + lunge * 0.25, -r * 0.38);
+    ctx.lineTo(r * 0.92 + lunge * 0.25, -r * 0.46);
+    ctx.moveTo(r * 0.8 + lunge * 0.25, -r * 0.38);
+    ctx.lineTo(r * 0.92 + lunge * 0.25, -r * 0.31);
+    ctx.stroke();
+    // Twin ivory fangs & bold outlined amber eye
+    ctx.fillStyle = '#fff8ea';
+    ctx.beginPath();
+    ctx.moveTo(r * 0.36 + lunge * 0.2, -r * 0.44);
+    ctx.lineTo(r * 0.44 + lunge * 0.2, -r * 0.24);
+    ctx.lineTo(r * 0.28 + lunge * 0.2, -r * 0.38);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffe173';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.ellipse(r * 0.16, -r * 0.56, r * 0.12, r * 0.075, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.fillRect(r * 0.145, -r * 0.625, r * 0.036, r * 0.12);
+    drawCeramicHighlightArc(ctx, -r * 0.34, -r * 0.52, r * 0.26, r * 0.14, pal.rim);
+    ctx.restore();
+  } else if (kind === 'stag') {
+    // Stag: tall noble branching ivory antlers, sculpted sage torso & pale bib!
+    if (!forPortrait) {
+      ctx.fillStyle = pal.deep;
+      ctx.strokeStyle = contour;
+      ctx.lineWidth = contourW;
+      for (const [fx, fy] of [[-0.44, 0.58], [0.28, 0.58]] as const) {
+        ctx.beginPath();
+        ctx.roundRect(fx * r - r * 0.1, fy * r - r * 0.3, r * 0.2, r * 0.5, 3);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    // Proud chest & torso
+    ctx.fillStyle = gilded ? '#ffcb2e' : grad;
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = contourW;
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.04, r * 0.2, r * 0.66, r * 0.48, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Rising graceful neck
+    ctx.beginPath();
+    ctx.moveTo(r * 0.04, -r * 0.08);
+    ctx.lineTo(r * 0.16, -r * 0.58);
+    ctx.lineTo(r * 0.48, -r * 0.5);
+    ctx.lineTo(r * 0.38, r * 0.12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Cream glaze throat bib
+    ctx.fillStyle = pal.rim;
+    ctx.globalAlpha = 0.6;
+    ctx.beginPath();
+    ctx.ellipse(r * 0.36, -r * 0.02, r * 0.14, r * 0.3, 0.18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // Branching royal ivory antlers (unmistakable silhouette!)
+    for (const side of [-1, 1] as const) {
+      const bx = r * (0.14 + side * 0.08);
+      ctx.strokeStyle = contour;
+      ctx.lineWidth = r * 0.22;
+      ctx.beginPath();
+      ctx.moveTo(bx, -r * 0.58);
+      ctx.lineTo(bx + side * r * 0.46, -r * 0.92);
+      ctx.lineTo(bx + side * r * 0.72, -r * 1.18);
+      ctx.moveTo(bx + side * r * 0.36, -r * 0.84);
+      ctx.lineTo(bx + side * r * 0.22, -r * 1.2);
+      ctx.moveTo(bx + side * r * 0.52, -r * 0.96);
+      ctx.lineTo(bx + side * r * 0.94, -r * 0.82);
+      ctx.stroke();
+      ctx.strokeStyle = gilded ? '#fff6bd' : '#f4ecd8';
+      ctx.lineWidth = r * 0.11;
+      ctx.beginPath();
+      ctx.moveTo(bx, -r * 0.58);
+      ctx.lineTo(bx + side * r * 0.46, -r * 0.92);
+      ctx.lineTo(bx + side * r * 0.72, -r * 1.18);
+      ctx.moveTo(bx + side * r * 0.36, -r * 0.84);
+      ctx.lineTo(bx + side * r * 0.22, -r * 1.2);
+      ctx.moveTo(bx + side * r * 0.52, -r * 0.96);
+      ctx.lineTo(bx + side * r * 0.94, -r * 0.82);
+      ctx.stroke();
+    }
+    // Sculpted angular stag head
+    ctx.fillStyle = pal.highlight;
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = contourW;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.08, -r * 0.62);
+    ctx.lineTo(r * 0.36, -r * 0.74);
+    ctx.lineTo(r * 0.86 + lunge * 0.14, -r * 0.44);
+    ctx.lineTo(r * 0.74 + lunge * 0.12, -r * 0.26);
+    ctx.lineTo(r * 0.18, -r * 0.38);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(r * 0.44, -r * 0.5, r * 0.065, 0, Math.PI * 2);
+    ctx.fill();
+    drawCeramicHighlightArc(ctx, -r * 0.2, r * 0.02, r * 0.32, r * 0.18, pal.rim);
+  } else if (kind === 'bull') {
+    // Bull: massive armored sapphire shoulders, sweeping forward crescent ivory horns, bronze nose ring!
+    if (!forPortrait) {
+      ctx.fillStyle = pal.deep;
+      ctx.strokeStyle = contour;
+      ctx.lineWidth = contourW;
+      for (const [fx, fy] of [[-0.64, 0.56], [0.1, 0.66], [0.6, 0.54]] as const) {
+        ctx.beginPath();
+        ctx.roundRect(fx * r - r * 0.17, fy * r - r * 0.22, r * 0.34, r * 0.4, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    // Massive angular carapace chest & broad humped shoulders
+    ctx.fillStyle = gilded ? '#ffcb2e' : grad;
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = contourW;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.98, r * 0.36);
+    ctx.lineTo(-r * 0.88, -r * 0.42);
+    ctx.lineTo(-r * 0.24, -r * 0.92);
+    ctx.lineTo(r * 0.48, -r * 0.88);
+    ctx.lineTo(r * 0.96, -r * 0.12);
+    ctx.lineTo(r * 0.88, r * 0.38);
+    ctx.quadraticCurveTo(0, r * 0.62, -r * 0.98, r * 0.36);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Carved shoulder armor ridge plates
+    ctx.strokeStyle = pal.rim;
+    ctx.lineWidth = 1.8;
+    ctx.globalAlpha = 0.68;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.64, -r * 0.26);
+    ctx.lineTo(-r * 0.14, -r * 0.72);
+    ctx.lineTo(r * 0.46, -r * 0.68);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    // Broad horned bull head + heavy brow crest
+    ctx.fillStyle = gilded ? '#ffcb2e' : pal.body;
+    ctx.beginPath();
+    ctx.roundRect(r * 0.04 + lunge * 0.2, -r * 0.44, r * 0.84, r * 0.78, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.deep;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.12 + lunge * 0.2, -r * 0.38);
+    ctx.lineTo(r * 0.84 + lunge * 0.2, -r * 0.34);
+    ctx.lineTo(r * 0.74 + lunge * 0.2, -r * 0.16);
+    ctx.lineTo(r * 0.18 + lunge * 0.2, -r * 0.18);
+    ctx.closePath();
+    ctx.fill();
+    // Twin wide forward-curved crescent ivory horns
+    for (const side of [-1, 1] as const) {
+      ctx.fillStyle = gilded ? '#fff3ae' : '#f2ead8';
+      ctx.strokeStyle = contour;
+      ctx.lineWidth = contourW * 0.9;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.32 + lunge * 0.12, side * r * 0.26 - r * 0.16);
+      ctx.quadraticCurveTo(
+        r * 0.82 + lunge * 0.18,
+        side * r * 0.86 - r * 0.24,
+        r * 1.18 + lunge * 0.22,
+        side * r * 0.34 - r * 0.36,
+      );
+      ctx.quadraticCurveTo(
+        r * 0.72 + lunge * 0.14,
+        side * r * 0.52 - r * 0.22,
+        r * 0.46 + lunge * 0.12,
+        side * r * 0.18 - r * 0.08,
+      );
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Weathered bronze nose ring (never molten gold!)
+    ctx.strokeStyle = gilded ? '#fff2a6' : '#c9975e';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(r * 0.84 + lunge * 0.2, r * 0.16, r * 0.15, -Math.PI * 0.25, Math.PI * 1.2);
+    ctx.stroke();
+    // Narrow blazing eyes
+    ctx.fillStyle = '#d4e2ff';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.62 + lunge * 0.2, -r * 0.16, r * 0.11, r * 0.06, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+    drawCeramicHighlightArc(ctx, -r * 0.18, -r * 0.44, r * 0.42, r * 0.2, pal.rim);
+  } else if (kind === 'griffin') {
+    // Griffin: layered apex violet raptor wings, proud leonine chest, sharp eagle beak & tufted ears!
+    const flap = breathe * 0.9;
+    for (const side of [-1, 1] as const) {
+      ctx.save();
+      ctx.rotate(side * (-0.28 + flap * 0.5));
+      ctx.fillStyle = pal.deep;
+      ctx.strokeStyle = contour;
+      ctx.lineWidth = contourW;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.3);
+      ctx.lineTo(side * r * 1.44, -r * 0.98);
+      ctx.lineTo(side * r * 1.24, -r * 0.18);
+      ctx.lineTo(side * r * 0.96, r * 0.44);
+      ctx.lineTo(side * r * 0.44, r * 0.36);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = gilded ? '#ffcb2e' : grad;
+      ctx.beginPath();
+      ctx.moveTo(side * r * 0.1, -r * 0.28);
+      ctx.lineTo(side * r * 1.2, -r * 0.8);
+      ctx.lineTo(side * r * 0.86, r * 0.12);
+      ctx.lineTo(side * r * 0.36, r * 0.16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    // Broad heroic lion torso
+    ctx.fillStyle = gilded ? '#ffcb2e' : grad;
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = contourW;
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.14, r * 0.58, r * 0.62, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Feathered pale ruff collar
+    ctx.fillStyle = pal.rim;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.44, -r * 0.22);
+    ctx.lineTo(-r * 0.22, r * 0.18);
+    ctx.lineTo(0, -r * 0.02);
+    ctx.lineTo(r * 0.22, r * 0.18);
+    ctx.lineTo(r * 0.46, -r * 0.22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Regal eagle head + swept tufted ears
+    ctx.fillStyle = pal.highlight;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.34, -r * 0.54);
+    ctx.lineTo(-r * 0.52, -r * 1.02);
+    ctx.lineTo(-r * 0.08, -r * 0.8);
+    ctx.lineTo(r * 0.34, -r * 0.78);
+    ctx.lineTo(r * 0.3, -r * 0.36);
+    ctx.lineTo(-r * 0.2, -r * 0.34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Bold ivory eagle beak
+    ctx.fillStyle = '#faf0d6';
+    ctx.beginPath();
+    ctx.moveTo(r * 0.3, -r * 0.74);
+    ctx.lineTo(r * 0.86 + lunge * 0.18, -r * 0.56);
+    ctx.lineTo(r * 0.62 + lunge * 0.14, -r * 0.28);
+    ctx.lineTo(r * 0.24, -r * 0.44);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffe588';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.14, -r * 0.62, r * 0.095, r * 0.055, -0.22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(r * 0.16, -r * 0.62, r * 0.036, 0, Math.PI * 2);
+    ctx.fill();
+    drawCeramicHighlightArc(ctx, -r * 0.14, -r * 0.46, r * 0.28, r * 0.16, pal.rim);
   } else {
     // Tortoise: stout domed hexagonal scute shell + flipper stance + noble head!
     const paddle = Math.sin(tick * 0.08) * 0.1;

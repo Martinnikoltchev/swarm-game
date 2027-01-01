@@ -425,7 +425,7 @@ export function bakeArenaCourtyard(halfW: number, halfH: number): BakedCourtyard
   const padBottom = 165;
   const worldW = halfW * 2 + padX * 2;
   const worldH = halfH * 2 + padTop + padBottom;
-  const scale = 1.5;
+  const scale = 1.0;
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(worldW * scale);
@@ -599,50 +599,225 @@ export function bakeArenaCourtyard(halfW: number, halfH: number): BakedCourtyard
     }
   }
 
-  // 6. Central Inlaid Sandstone-and-Cobalt Compass Medallion (recessed flush — zero clutter!)
+  // 6. Sunlit Mediterranean Citadel Interior Architecture (flush inlays — zero collision clutter!)
   ctx.save();
-  ctx.fillStyle = 'rgba(232, 200, 152, 0.12)';
+
+  // 6a. Inner Sanctuary Cream-Sandstone Border & Turquoise Mosaic Channel framing central combat court
+  const innerW = 470;
+  const innerH = 290;
+  ctx.fillStyle = 'rgba(232, 206, 162, 0.16)';
   ctx.beginPath();
-  ctx.arc(0, 0, 128, 0, Math.PI * 2);
+  ctx.roundRect(-innerW, -innerH, innerW * 2, innerH * 2, 28);
   ctx.fill();
 
-  ctx.strokeStyle = 'rgba(248, 224, 184, 0.3)';
-  ctx.lineWidth = 2.6;
+  // Double inlaid stone curb framing the inner sanctuary
+  ctx.strokeStyle = 'rgba(244, 224, 186, 0.42)';
+  ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.arc(0, 0, 128, 0, Math.PI * 2);
+  ctx.roundRect(-innerW, -innerH, innerW * 2, innerH * 2, 28);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(54, 30, 18, 0.34)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(-innerW - 7, -innerH - 7, (innerW + 7) * 2, (innerH + 7) * 2, 32);
   ctx.stroke();
 
-  // Subtle inlaid turquoise-cobalt mosaic ticks ringing compass rim
-  ctx.strokeStyle = 'rgba(42, 128, 148, 0.26)';
-  ctx.lineWidth = 4.5;
-  ctx.setLineDash([8, 14]);
+  // Recessed turquoise-glazed mosaic rill bordering the inner sanctuary (brings v0.2's teal-vs-terracotta pop right into center frame!)
+  ctx.strokeStyle = 'rgba(34, 134, 142, 0.56)';
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.roundRect(-innerW + 14, -innerH + 14, (innerW - 14) * 2, (innerH - 14) * 2, 22);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(130, 214, 212, 0.38)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([16, 18]);
+  ctx.beginPath();
+  ctx.roundRect(-innerW + 14, -innerH + 14, (innerW - 14) * 2, (innerH - 14) * 2, 22);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(246, 228, 194, 0.38)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-innerW + 22, -innerH + 22, (innerW - 22) * 2, (innerH - 22) * 2, 18);
+  ctx.stroke();
+
+  // 6b. Cardinal & Diagonal Sunlit Sandstone Cross-Promenades + Turquoise Water Rills linking center, 4 Pillars, 4 Kilns & Gatehouse
+  const drawRillSegment = (x0: number, y0: number, x1: number, y1: number, width: number): void => {
+    ctx.lineCap = 'round';
+    // Stone curb bed
+    ctx.strokeStyle = 'rgba(232, 206, 162, 0.32)';
+    ctx.lineWidth = width + 16;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+    // Recessed edge shadow
+    ctx.strokeStyle = 'rgba(42, 22, 12, 0.34)';
+    ctx.lineWidth = width + 4;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+    // Turquoise ceramic water channel
+    ctx.strokeStyle = 'rgba(38, 146, 152, 0.62)';
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+    // Sunlit ripple crest
+    ctx.strokeStyle = 'rgba(156, 232, 226, 0.36)';
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([12, 14]);
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineCap = 'butt';
+  };
+
+  // Wide sandstone promenades to North Gatehouse, South/East/West walls
+  drawRillSegment(0, -halfH + 26, 0, -138, 12);
+  drawRillSegment(0, 138, 0, halfH - 18, 12);
+  drawRillSegment(-halfW + 18, 0, -138, 0, 12);
+  drawRillSegment(138, 0, halfW - 18, 0, 12);
+
+  // Diagonal cream stone causeways linking central plaza -> 4 Pillars -> 4 Kiln terraces
+  ctx.strokeStyle = 'rgba(232, 206, 164, 0.24)';
+  ctx.lineWidth = 30;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+    ctx.moveTo(sx * 92, sy * 92);
+    ctx.lineTo(sx * 240, sy * 150);
+    ctx.lineTo(sx * 520, sy * 310);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(54, 28, 16, 0.28)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+    ctx.moveTo(sx * 92, sy * 92);
+    ctx.lineTo(sx * 240, sy * 150);
+    ctx.lineTo(sx * 520, sy * 310);
+  }
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+
+  // 6c. Central Sunburst Limestone & Turquoise Compass Medallion
+  ctx.fillStyle = 'rgba(240, 214, 170, 0.22)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 132, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(40, 140, 148, 0.56)';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.arc(0, 0, 126, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(248, 228, 192, 0.48)';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.arc(0, 0, 133, 0, Math.PI * 2);
+  ctx.stroke();
   ctx.beginPath();
   ctx.arc(0, 0, 118, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.setLineDash([]);
 
-  ctx.strokeStyle = 'rgba(245, 222, 186, 0.2)';
-  ctx.lineWidth = 2;
+  // Inlaid cream mosaic star inside compass rim
+  ctx.fillStyle = 'rgba(244, 224, 186, 0.14)';
+  ctx.strokeStyle = 'rgba(248, 228, 194, 0.34)';
+  ctx.lineWidth = 2.2;
   for (const rot of [0, Math.PI / 4]) {
     ctx.save();
     ctx.rotate(rot);
-    ctx.strokeRect(-76, -76, 152, 152);
+    ctx.fillRect(-74, -74, 148, 148);
+    ctx.strokeRect(-74, -74, 148, 148);
+    ctx.restore();
+  }
+  ctx.fillStyle = 'rgba(40, 140, 148, 0.32)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(248, 232, 198, 0.46)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // 6d. Quadrant Landmarks: Recessed Turquoise Basin Rings around the 4 Kilns & 4 Pillar Plinths
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+    // Pillar mosaic collar
+    const px = sx * 240;
+    const py = sy * 150;
+    ctx.fillStyle = 'rgba(240, 214, 170, 0.22)';
+    ctx.beginPath();
+    ctx.arc(px, py, 56, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(40, 140, 148, 0.44)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(px, py, 48, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Kiln court terrace apron (makes reaching each quadrant feel like entering a real hearth plaza!)
+    const kx = sx * 520;
+    const ky = sy * 310;
+    ctx.fillStyle = 'rgba(232, 200, 152, 0.22)';
+    ctx.beginPath();
+    ctx.arc(kx, ky, 92, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(246, 226, 190, 0.42)';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.arc(kx, ky, 92, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(40, 138, 146, 0.48)';
+    ctx.lineWidth = 7;
+    ctx.setLineDash([14, 12]);
+    ctx.beginPath();
+    ctx.arc(kx, ky, 76, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(186, 112, 62, 0.36)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(kx, ky, 60, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // 6e. Flush corner glazed ceramic reflecting diamonds in outer quadrants (guides spatial orientation!)
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+    const cx0 = sx * 830;
+    const cy0 = sy * 515;
+    ctx.save();
+    ctx.translate(cx0, cy0);
+    ctx.fillStyle = 'rgba(238, 214, 174, 0.24)';
+    ctx.strokeStyle = 'rgba(54, 28, 16, 0.32)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-86, -64, 172, 128, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(38, 142, 148, 0.52)';
+    ctx.strokeStyle = 'rgba(244, 226, 192, 0.45)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(-72, -50, 144, 100, 10);
+    ctx.fill();
+    ctx.stroke();
+    // Subtle corner lotus tile diamond
+    ctx.fillStyle = 'rgba(244, 224, 186, 0.26)';
+    ctx.beginPath();
+    ctx.moveTo(0, -28);
+    ctx.lineTo(36, 0);
+    ctx.lineTo(0, 28);
+    ctx.lineTo(-36, 0);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
   }
 
-  // Cardinal carved stone water-channel runes toward Pillars & Gatehouse
-  ctx.strokeStyle = 'rgba(54, 26, 15, 0.24)';
-  ctx.lineWidth = 3.2;
-  ctx.beginPath();
-  ctx.moveTo(-170, 0);
-  ctx.lineTo(-128, 0);
-  ctx.moveTo(128, 0);
-  ctx.lineTo(170, 0);
-  ctx.moveTo(0, -halfH);
-  ctx.lineTo(0, -128);
-  ctx.moveTo(0, 128);
-  ctx.lineTo(0, halfH);
-  ctx.stroke();
   ctx.restore();
 
   // 7. 2.5D Vertical North Inner Wall Face (gives unmistakable sunken courtyard depth!)
@@ -840,11 +1015,15 @@ export function drawAnimatedCanalShimmer(
   const canalMid = 26;
   const ix = halfW + wall + 4 + canalMid;
   const iy = halfH + wall + 4 + canalMid;
+  const sideCount = Math.max(6, Math.round((halfH * 2) / 140));
+  const horizCount = Math.max(7, Math.round((halfW * 2) / 160));
+  const sideStep = (halfH * 2 - 108) / sideCount;
+  const horizStep = (halfW * 2 - 92) / horizCount;
   ctx.save();
   ctx.lineCap = 'round';
   // Left & right lengthwise flowing curved ripples
-  for (let i = 0; i < 6; i += 1) {
-    const sy = -halfH + 54 + ((i * 108 + tick * 0.42) % (halfH * 2 - 108));
+  for (let i = 0; i < sideCount; i += 1) {
+    const sy = -halfH + 54 + ((i * sideStep + tick * 0.42) % (halfH * 2 - 108));
     if (Math.abs(sy) < 58) continue;
     const wave = Math.sin(tick * 0.05 + i * 1.3) * 4;
     ctx.strokeStyle = 'rgba(220, 255, 252, 0.26)';
@@ -857,8 +1036,8 @@ export function drawAnimatedCanalShimmer(
     ctx.stroke();
   }
   // Top & bottom lengthwise gentle caustic arcs
-  for (let i = 0; i < 7; i += 1) {
-    const sx = -halfW + 46 + ((i * 136 + tick * 0.48) % (halfW * 2 - 92));
+  for (let i = 0; i < horizCount; i += 1) {
+    const sx = -halfW + 46 + ((i * horizStep + tick * 0.48) % (halfW * 2 - 92));
     const wave = Math.sin(tick * 0.045 + i * 1.7) * 3.5;
     ctx.strokeStyle = 'rgba(220, 255, 252, 0.24)';
     ctx.lineWidth = 1.5;
@@ -884,8 +1063,10 @@ export function drawSunlitDustMotes(
   halfH: number,
   tick: number,
 ): void {
+  const moteCount = Math.min(28, Math.max(14, Math.round((halfW * halfH) / 42000)));
+  const petalCount = Math.min(14, Math.max(7, Math.round((halfW * halfH) / 85000)));
   ctx.save();
-  for (let i = 0; i < 14; i += 1) {
+  for (let i = 0; i < moteCount; i += 1) {
     const seedX = detHash(i * 197 + 5) * 2 - 1;
     const seedY = detHash(i * 317 + 19) * 2 - 1;
     const speed = 0.008 + detHash(i * 421 + 3) * 0.009;
@@ -900,7 +1081,7 @@ export function drawSunlitDustMotes(
     ctx.fill();
   }
   // Gentle drifting olive petals crossing outer sunlit breezes
-  for (let i = 0; i < 7; i += 1) {
+  for (let i = 0; i < petalCount; i += 1) {
     const base = detHash(i * 521 + 11) * 2 - 1;
     const x = ((base * (halfW + 80) + tick * (0.45 + (i % 2) * 0.22)) % (halfW * 2 + 160) + (halfW * 2 + 160)) % (halfW * 2 + 160) - halfW - 80;
     const y = -halfH + 40 + detHash(i * 613 + 7) * (halfH * 1.75) + Math.sin(tick * 0.02 + i * 2.1) * 18;
