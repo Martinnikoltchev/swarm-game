@@ -11,7 +11,7 @@ import path from 'node:path';
  */
 const repoRoot = process.cwd();
 const verifyDir = path.join(repoRoot, 'packages/verify');
-const vaultPath = path.join(verifyDir, 'holdouts/v02-replay-vault.json');
+const vaultPath = path.join(verifyDir, 'holdouts/v03-replay-vault.json');
 
 const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'sg-selftest-'));
 try {
@@ -207,7 +207,7 @@ try {
   // 8. Mixed protocolVersion <-> protocolHash binding rejected by verify-replay-vault.mjs
   {
     const mixedVault = structuredClone(vault);
-    mixedVault.vaultVersion = 1; // v02 hash paired with v1 version!
+    mixedVault.vaultVersion = 2; // v03 hash paired with v2 version!
     const p = path.join(tmpBase, 'vault-mixed-version.json');
     fs.writeFileSync(p, JSON.stringify(mixedVault));
     expectFail(
@@ -227,7 +227,7 @@ try {
     fs.copyFileSync(path.join(repoRoot, 'studio/ROOT_ASK.md'), path.join(badProtoCand, 'studio/ROOT_ASK.md'));
     const protoFile = path.join(badProtoCand, 'packages/sim-core/src/protocol.ts');
     const protoOrig = fs.readFileSync(protoFile, 'utf8');
-    fs.writeFileSync(protoFile, replaceExact(protoOrig, 'state=v2', 'state=rogue', 'unknown protocolHash'));
+    fs.writeFileSync(protoFile, replaceExact(protoOrig, 'state=v3', 'state=rogue', 'unknown protocolHash'));
     expectFail(
       'unknown protocolHash in check.sh',
       'bash',
