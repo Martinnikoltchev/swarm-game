@@ -1,13 +1,14 @@
 /**
- * Procedural offscreen sunlit Mediterranean kiln-craft courtyard textures.
+ * Full-bleed procedural sunlit Mediterranean kiln-craft courtyard textures.
  * 100% original TypeScript Canvas 2D ($0, zero external or AI-generated assets).
- * All texture variation uses deterministic integer hashing so every frame is reproducible.
+ *
+ * Design goals:
+ * - Zero dead outer tan margins: aqueduct water canals, stone arch bridges, terracotta
+ *   barrel-tile eaves, olive/cypress canopies, and amphorae bleed edge-to-edge.
+ * - Warm sunlit golden-sienna terracotta flagstones (brighter & livelier than dark chocolate
+ *   brown, yet comfortably recessed so bright ceramic beasts & crimson hazards POP cleanly).
+ * - Invented kiln-craft architecture: no Greek columns, no "kintsugi", zero molten gold in terrain.
  */
-
-export interface CourtyardCacheKey {
-  halfW: number;
-  halfH: number;
-}
 
 export interface BakedCourtyard {
   canvas: HTMLCanvasElement;
@@ -40,59 +41,242 @@ function mixRgb(
   return `rgb(${clampByte(r + dr)}, ${clampByte(g + dg)}, ${clampByte(b + db)})`;
 }
 
-function drawOliveCluster(
+function drawOliveTree(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  seed: number,
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Soft sunlit canopy shadow cast south-east across limestone terrace
+  ctx.fillStyle = 'rgba(38, 28, 16, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(9, 10, radius * 1.15, radius * 0.88, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const clusters = 7;
+  for (let i = 0; i < clusters; i += 1) {
+    const a = (i / clusters) * Math.PI * 2 + detHash(seed + i * 19) * 0.5;
+    const dist = i === 0 ? 0 : radius * (0.34 + detHash(seed + i * 29) * 0.22);
+    const lx = Math.cos(a) * dist;
+    const ly = Math.sin(a) * dist * 0.88;
+    const lr = radius * (i === 0 ? 0.58 : 0.44 + detHash(seed + i * 43) * 0.14);
+
+    // Underside dark leaf shadow
+    ctx.fillStyle = '#334d2c';
+    ctx.beginPath();
+    ctx.arc(lx + 2, ly + 2.5, lr, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sunlit olive-sage foliage dome
+    const g = ctx.createRadialGradient(lx - lr * 0.35, ly - lr * 0.38, lr * 0.1, lx, ly, lr);
+    g.addColorStop(0, '#a6bf82');
+    g.addColorStop(0.55, '#698a52');
+    g.addColorStop(1, '#3d5932');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(lx, ly, lr * 0.94, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#263820';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+  }
+
+  // Individual upper sunlit olive-leaf dabs
+  for (let i = 0; i < 10; i += 1) {
+    const a = detHash(seed + i * 71) * Math.PI * 2;
+    const d = detHash(seed + i * 83) * radius * 0.62;
+    ctx.save();
+    ctx.translate(Math.cos(a) * d - radius * 0.18, Math.sin(a) * d - radius * 0.18);
+    ctx.rotate(a);
+    ctx.fillStyle = i % 2 === 0 ? '#c4d69c' : '#8cab6e';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 4.8, 2.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawTerracottaRoofBand(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  seed: number,
-  scale: number,
+  w: number,
+  h: number,
+  vertical: boolean,
 ): void {
   ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-
-  // Soft basin leaf shadow
-  ctx.fillStyle = 'rgba(22, 34, 20, 0.28)';
+  const baseGrad = ctx.createLinearGradient(x, y, vertical ? x + w : x, vertical ? y : y + h);
+  baseGrad.addColorStop(0, '#d27c50');
+  baseGrad.addColorStop(0.55, '#a85332');
+  baseGrad.addColorStop(1, '#6f321d');
+  ctx.fillStyle = baseGrad;
+  ctx.strokeStyle = '#331a10';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.ellipse(2, 3, 12, 10, 0, 0, Math.PI * 2);
+  ctx.roundRect(x, y, w, h, 4);
   ctx.fill();
+  ctx.stroke();
 
-  const count = 9;
-  for (let i = 0; i < count; i += 1) {
-    const a = (i / count) * Math.PI * 2 + detHash(seed + i * 17) * 0.45;
-    const dist = 3.5 + detHash(seed + i * 31) * 5.2;
-    const lx = Math.cos(a) * dist;
-    const ly = Math.sin(a) * dist;
-    const shade = detHash(seed + i * 47);
+  // Barrel-tile ridge ribs
+  const spacing = 14;
+  if (vertical) {
+    for (let ry = y + 6; ry < y + h - 4; ry += spacing) {
+      ctx.fillStyle = 'rgba(255, 214, 174, 0.22)';
+      ctx.fillRect(x + 2, ry, w - 4, 4);
+      ctx.fillStyle = 'rgba(42, 16, 8, 0.28)';
+      ctx.fillRect(x + 2, ry + 7, w - 4, 3.2);
+    }
+  } else {
+    for (let rx = x + 6; rx < x + w - 4; rx += spacing) {
+      ctx.fillStyle = 'rgba(255, 214, 174, 0.22)';
+      ctx.fillRect(rx, y + 2, 4, h - 4);
+      ctx.fillStyle = 'rgba(42, 16, 8, 0.28)';
+      ctx.fillRect(rx + 7, y + 2, 3.2, h - 4);
+    }
+  }
+  // Sunlit cream edge fascia
+  ctx.strokeStyle = 'rgba(255, 240, 214, 0.55)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x + 2, y + 2);
+  ctx.lineTo(vertical ? x + 2 : x + w - 2, vertical ? y + h - 2 : y + 2);
+  ctx.stroke();
+  ctx.restore();
+}
 
-    ctx.save();
-    ctx.translate(lx, ly);
-    ctx.rotate(a);
-    ctx.fillStyle =
-      shade > 0.65 ? '#7ea06a' : shade > 0.32 ? '#61824f' : '#4a683b';
-    ctx.strokeStyle = '#2d4024';
-    ctx.lineWidth = 0.9;
+function drawAmphoraCluster(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  const pots = [
+    { ox: -7, oy: 2, r: 7.5, c: '#c87246' },
+    { ox: 6, oy: -4, r: 6.2, c: '#b05b34' },
+    { ox: 5, oy: 7, r: 5.5, c: '#2f7a88' }, // subtle turquoise glazed jar accent!
+  ];
+  for (const p of pots) {
+    ctx.fillStyle = 'rgba(30, 16, 10, 0.34)';
     ctx.beginPath();
-    ctx.ellipse(3, 0, 5.8, 2.7, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + p.ox + 2.5, y + p.oy + 3.5, p.r, p.r * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const g = ctx.createRadialGradient(x + p.ox - 2, y + p.oy - 2, 1, x + p.ox, y + p.oy, p.r);
+    g.addColorStop(0, '#f0d8be');
+    g.addColorStop(0.28, p.c);
+    g.addColorStop(1, '#3b2116');
+    ctx.fillStyle = g;
+    ctx.strokeStyle = '#24130b';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(x + p.ox, y + p.oy, p.r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Sunlit midrib glint
-    ctx.strokeStyle = 'rgba(228, 240, 204, 0.55)';
-    ctx.lineWidth = 0.7;
+    // Open dark rim mouth
+    ctx.fillStyle = '#2b1812';
     ctx.beginPath();
-    ctx.moveTo(0, -0.4);
-    ctx.lineTo(5.8, -0.2);
-    ctx.stroke();
-    ctx.restore();
+    ctx.arc(x + p.ox, y + p.oy - 1, p.r * 0.36, 0, Math.PI * 2);
+    ctx.fill();
   }
+}
 
-  // Tiny center sunlit buds (no gold — olive ochre-cream)
-  ctx.fillStyle = '#dde5c5';
+function drawAqueductWaterFrame(
+  ctx: CanvasRenderingContext2D,
+  halfW: number,
+  halfH: number,
+  wall: number,
+): void {
+  const canalW = 44;
+  const ix = halfW + wall + 4;
+  const iy = halfH + wall + 4;
+
+  // Outer carved sandstone basin frame
+  ctx.fillStyle = '#d8c29e';
+  ctx.strokeStyle = '#3c2517';
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(0, 0, 2.1, 0, Math.PI * 2);
+  ctx.roundRect(-ix - canalW - 10, -iy - canalW - 10, (ix + canalW + 10) * 2, (iy + canalW + 10) * 2, 18);
   ctx.fill();
+  ctx.stroke();
+
+  // Deep sunlit Mediterranean turquoise aqueduct moat surrounding the entire arena parapet!
+  const waterGrad = ctx.createLinearGradient(-ix - canalW, -iy - canalW, ix + canalW, iy + canalW);
+  waterGrad.addColorStop(0, '#4bc0bb');
+  waterGrad.addColorStop(0.42, '#2a8f96');
+  waterGrad.addColorStop(0.85, '#1e6e7a');
+  waterGrad.addColorStop(1, '#185461');
+  ctx.fillStyle = waterGrad;
+  ctx.beginPath();
+  ctx.roundRect(-ix - canalW, -iy - canalW, (ix + canalW) * 2, (iy + canalW) * 2, 12);
+  ctx.fill();
+
+  // Subtle submerged cobalt ceramic tile grid along canal floor
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(-ix - canalW, -iy - canalW, (ix + canalW) * 2, (iy + canalW) * 2, 12);
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(20, 62, 74, 0.24)';
+  ctx.lineWidth = 1.2;
+  for (let gx = -ix - canalW; gx <= ix + canalW; gx += 32) {
+    ctx.beginPath();
+    ctx.moveTo(gx, -iy - canalW);
+    ctx.lineTo(gx, iy + canalW);
+    ctx.stroke();
+  }
+  for (let gy = -iy - canalW; gy <= iy + canalW; gy += 32) {
+    ctx.beginPath();
+    ctx.moveTo(-ix - canalW, gy);
+    ctx.lineTo(ix + canalW, gy);
+    ctx.stroke();
+  }
+  // Crisp sunlit inner water edge highlight
+  ctx.strokeStyle = 'rgba(218, 255, 252, 0.45)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(-ix - canalW + 4, -iy - canalW + 4, (ix + canalW) * 2 - 8, (iy + canalW) * 2 - 8);
   ctx.restore();
+
+  // Four arched stone access bridges (west, east, south, north flanking gatehouse) spanning water
+  const bridges = [
+    { x: -ix - canalW - 2, y: -38, w: canalW + 8, h: 76, horiz: true },
+    { x: ix - 6, y: -38, w: canalW + 8, h: 76, horiz: true },
+    { x: -48, y: iy - 6, w: 96, h: canalW + 8, horiz: false },
+    { x: -94, y: -iy - canalW - 2, w: 188, h: canalW + 10, horiz: false },
+  ];
+  for (const br of bridges) {
+    ctx.fillStyle = 'rgba(18, 52, 60, 0.36)';
+    ctx.fillRect(br.x + 5, br.y + 6, br.w, br.h);
+
+    const bGrad = ctx.createLinearGradient(br.x, br.y, br.x + br.w, br.y + br.h);
+    bGrad.addColorStop(0, '#e8d7b9');
+    bGrad.addColorStop(0.55, '#cbb08a');
+    bGrad.addColorStop(1, '#987a59');
+    ctx.fillStyle = bGrad;
+    ctx.strokeStyle = '#382215';
+    ctx.lineWidth = 2;
+    ctx.fillRect(br.x, br.y, br.w, br.h);
+    ctx.strokeRect(br.x, br.y, br.w, br.h);
+
+    // Coping rails
+    ctx.strokeStyle = '#fff3d9';
+    ctx.lineWidth = 2.4;
+    if (br.horiz) {
+      ctx.beginPath();
+      ctx.moveTo(br.x, br.y + 4);
+      ctx.lineTo(br.x + br.w, br.y + 4);
+      ctx.moveTo(br.x, br.y + br.h - 4);
+      ctx.lineTo(br.x + br.w, br.y + br.h - 4);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(br.x + 4, br.y);
+      ctx.lineTo(br.x + 4, br.y + br.h);
+      ctx.moveTo(br.x + br.w - 4, br.y);
+      ctx.lineTo(br.x + br.w - 4, br.y + br.h);
+      ctx.stroke();
+    }
+  }
 }
 
 function drawCornerCisternPlanter(
@@ -104,59 +288,38 @@ function drawCornerCisternPlanter(
   ctx.save();
   ctx.translate(cx, cy);
 
-  // Drop shadow on limestone parapet
-  ctx.fillStyle = 'rgba(38, 20, 12, 0.36)';
+  ctx.fillStyle = 'rgba(32, 18, 10, 0.38)';
   ctx.beginPath();
-  ctx.roundRect(-21 + 4, -21 + 5, 42, 42, 10);
+  ctx.roundRect(-22 + 5, -22 + 6, 44, 44, 10);
   ctx.fill();
 
-  // Carved sandstone-terracotta plinth
-  const outerGrad = ctx.createLinearGradient(-22, -22, 22, 22);
-  outerGrad.addColorStop(0, '#c8ae8d');
-  outerGrad.addColorStop(0.5, '#9d7c5c');
-  outerGrad.addColorStop(1, '#6f5139');
+  const outerGrad = ctx.createLinearGradient(-24, -24, 24, 24);
+  outerGrad.addColorStop(0, '#dfc7a3');
+  outerGrad.addColorStop(0.5, '#b2916c');
+  outerGrad.addColorStop(1, '#795b3f');
   ctx.fillStyle = outerGrad;
-  ctx.strokeStyle = '#332016';
+  ctx.strokeStyle = '#2d1a10';
   ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.roundRect(-22, -22, 44, 44, 10);
+  ctx.roundRect(-24, -24, 48, 48, 10);
   ctx.fill();
   ctx.stroke();
 
-  // Cobalt ceramic mosaic inlay border tiles (strictly corner framing)
-  ctx.strokeStyle = '#255a93';
+  // Cobalt ceramic mosaic inlay rim tiles
+  ctx.strokeStyle = '#225994';
   ctx.lineWidth = 3.2;
   ctx.setLineDash([4, 4]);
   ctx.beginPath();
-  ctx.roundRect(-17.5, -17.5, 35, 35, 7);
+  ctx.roundRect(-19, -19, 38, 38, 7);
   ctx.stroke();
   ctx.setLineDash([]);
 
-  ctx.strokeStyle = 'rgba(246, 240, 226, 0.8)';
-  ctx.lineWidth = 1.2;
+  ctx.fillStyle = '#3c9fa3';
   ctx.beginPath();
-  ctx.roundRect(-14.5, -14.5, 29, 29, 6);
-  ctx.stroke();
-
-  // Shallow turquoise courtyard cistern rim (nod to sunlit Mediterranean basins)
-  const waterGrad = ctx.createRadialGradient(-4, -4, 1, 0, 0, 13);
-  waterGrad.addColorStop(0, '#5ac1bc');
-  waterGrad.addColorStop(0.7, '#2d7f84');
-  waterGrad.addColorStop(1, '#1c4d54');
-  ctx.fillStyle = waterGrad;
-  ctx.beginPath();
-  ctx.roundRect(-12, -12, 24, 24, 5);
+  ctx.roundRect(-13, -13, 26, 26, 6);
   ctx.fill();
 
-  // Crisp ivory inner reflection crescent
-  ctx.strokeStyle = 'rgba(220, 250, 248, 0.65)';
-  ctx.lineWidth = 1.3;
-  ctx.beginPath();
-  ctx.arc(-2, -2, 6, Math.PI * 1.05, Math.PI * 1.65);
-  ctx.stroke();
-
-  // Olive-leaf crown sprouting in corner basin planter
-  drawOliveCluster(ctx, 0, -1, seed, 0.92);
+  drawOliveTree(ctx, 0, -1, 14, seed);
   ctx.restore();
 }
 
@@ -170,78 +333,84 @@ function drawNorthernGatehouse(
   ctx.save();
   ctx.translate(gx, gy);
 
-  // Twin brick kiln-flanked piers projecting slightly north
+  // Monumental flanking kiln-brick buttress towers with terracotta roofs
   for (const dir of [-1, 1] as const) {
-    const px = dir * 92;
-    const pGrad = ctx.createLinearGradient(px - 20, -16, px + 20, 28);
-    pGrad.addColorStop(0, '#d0b897');
-    pGrad.addColorStop(0.6, '#a08261');
-    pGrad.addColorStop(1, '#6f553d');
-    ctx.fillStyle = pGrad;
-    ctx.strokeStyle = '#332016';
-    ctx.lineWidth = 2.2;
+    const px = dir * 104;
+    ctx.fillStyle = 'rgba(28, 14, 8, 0.34)';
     ctx.beginPath();
-    ctx.roundRect(px - 18, -14, 36, 40, 6);
+    ctx.roundRect(px - 24 + 5, -24 + 7, 48, 56, 7);
+    ctx.fill();
+
+    const pGrad = ctx.createLinearGradient(px - 24, -22, px + 24, 30);
+    pGrad.addColorStop(0, '#e3ceb0');
+    pGrad.addColorStop(0.6, '#b0916e');
+    pGrad.addColorStop(1, '#785a40');
+    ctx.fillStyle = pGrad;
+    ctx.strokeStyle = '#2a1810';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(px - 24, -24, 48, 56, 6);
     ctx.fill();
     ctx.stroke();
 
-    // Recessed terracotta kiln cap stripe
-    ctx.fillStyle = '#8b4931';
-    ctx.fillRect(px - 13, -8, 26, 7);
-    ctx.strokeStyle = '#efe2cc';
-    ctx.lineWidth = 1.1;
-    ctx.strokeRect(px - 13, -8, 26, 7);
+    // Terracotta cap eave
+    drawTerracottaRoofBand(ctx, px - 26, -30, 52, 16, false);
 
-    // Subtle dark flue vent slot
-    ctx.fillStyle = '#2d1a14';
+    // Arched kiln vent slot with subtle ember glow
+    const vg = ctx.createRadialGradient(px, 12, 1, px, 12, 12);
+    vg.addColorStop(0, '#ff8e52');
+    vg.addColorStop(0.55, '#6b2214');
+    vg.addColorStop(1, '#20100c');
+    ctx.fillStyle = vg;
     ctx.beginPath();
-    ctx.roundRect(px - 6, 8, 12, 10, 3);
+    ctx.roundRect(px - 8, 4, 16, 16, 5);
     ctx.fill();
   }
 
-  // Deep volcanic-stone arched threshold
-  ctx.fillStyle = '#2a1b16';
-  ctx.strokeStyle = '#d8c2a4';
-  ctx.lineWidth = 2.4;
+  // Stepped sandstone archway framing Boss chamber entrance
+  ctx.fillStyle = '#2a1a15';
+  ctx.strokeStyle = '#e5d1b2';
+  ctx.lineWidth = 2.8;
   ctx.beginPath();
-  ctx.roundRect(-78, -6, 156, 34, 8);
+  ctx.roundRect(-84, -12, 168, 44, 10);
   ctx.fill();
   ctx.stroke();
 
-  // Warm shadowed interior furnace recess
-  const hearth = ctx.createRadialGradient(0, 12, 6, 0, 12, 74);
-  hearth.addColorStop(0, 'rgba(130, 44, 24, 0.55)');
-  hearth.addColorStop(1, 'rgba(20, 12, 10, 0.92)');
+  // Warm furnace hearth recess behind iron portcullis
+  const hearth = ctx.createRadialGradient(0, 14, 8, 0, 14, 78);
+  hearth.addColorStop(0, 'rgba(205, 68, 32, 0.68)');
+  hearth.addColorStop(0.6, 'rgba(92, 24, 16, 0.85)');
+  hearth.addColorStop(1, 'rgba(20, 11, 9, 0.96)');
   ctx.fillStyle = hearth;
   ctx.beginPath();
-  ctx.roundRect(-72, -1, 144, 26, 5);
+  ctx.roundRect(-78, -6, 156, 34, 7);
   ctx.fill();
 
-  // Riveted bronze-iron portcullis gate bars
-  ctx.strokeStyle = '#533c32';
-  ctx.lineWidth = 3.2;
-  for (let bx = -58; bx <= 58; bx += 19.3) {
+  // Heavy wrought-iron portcullis bars
+  ctx.strokeStyle = '#47332a';
+  ctx.lineWidth = 3.8;
+  for (let bx = -62; bx <= 62; bx += 20.6) {
     ctx.beginPath();
-    ctx.moveTo(bx, -2);
-    ctx.lineTo(bx, 26);
+    ctx.moveTo(bx, -6);
+    ctx.lineTo(bx, 28);
     ctx.stroke();
   }
-  ctx.strokeStyle = '#795944';
-  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = '#6f513e';
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.moveTo(-72, 12);
-  ctx.lineTo(72, 12);
+  ctx.moveTo(-78, 12);
+  ctx.lineTo(78, 12);
   ctx.stroke();
 
-  // Sunlit keystone lip
-  ctx.fillStyle = '#cbb290';
-  ctx.strokeStyle = '#332016';
-  ctx.lineWidth = 1.6;
+  // Carved keystone crest
+  ctx.fillStyle = '#dec6a3';
+  ctx.strokeStyle = '#2c1910';
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.moveTo(-16, -9);
-  ctx.lineTo(16, -9);
-  ctx.lineTo(11, 2);
-  ctx.lineTo(-11, 2);
+  ctx.moveTo(-20, -16);
+  ctx.lineTo(20, -16);
+  ctx.lineTo(13, -1);
+  ctx.lineTo(-13, -1);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
@@ -250,12 +419,13 @@ function drawNorthernGatehouse(
 }
 
 export function bakeArenaCourtyard(halfW: number, halfH: number): BakedCourtyard {
-  const padX = 56;
-  const padTop = 78;
-  const padBottom = 56;
+  // Large full-bleed architectural margins so ZERO blank tan gaps appear on 16:10 or 16:9!
+  const padX = 240;
+  const padTop = 180;
+  const padBottom = 160;
   const worldW = halfW * 2 + padX * 2;
   const worldH = halfH * 2 + padTop + padBottom;
-  const scale = 2; // Crisp high-DPI cached courtyard surface
+  const scale = 2;
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(worldW * scale);
@@ -268,69 +438,84 @@ export function bakeArenaCourtyard(halfW: number, halfH: number): BakedCourtyard
   ctx.scale(scale, scale);
   ctx.translate(halfW + padX, halfH + padTop);
 
-  const wall = 30;
+  // 1. Full-bleed outer sunlit sandstone terrace base
+  const outerW = halfW + padX;
+  const outerH = halfH + Math.max(padTop, padBottom) + 30;
+  const terraceGrad = ctx.createLinearGradient(-outerW, -outerH, outerW, outerH);
+  terraceGrad.addColorStop(0, '#eddcb8');
+  terraceGrad.addColorStop(0.5, '#d5ba92');
+  terraceGrad.addColorStop(1, '#b59268');
+  ctx.fillStyle = terraceGrad;
+  ctx.fillRect(-halfW - padX, -halfH - padTop, worldW, worldH);
 
-  // 1. Deep soft grounded shadow cast by courtyard onto promenade (sun from top-left)
-  ctx.fillStyle = 'rgba(54, 29, 16, 0.34)';
+  // Large sunlit ashlar courtyard paving joints
+  ctx.strokeStyle = 'rgba(110, 78, 48, 0.22)';
+  ctx.lineWidth = 1.5;
+  for (let y = -halfH - padTop; y < halfH + padBottom; y += 54) {
+    ctx.beginPath();
+    ctx.moveTo(-halfW - padX, y);
+    ctx.lineTo(halfW + padX, y);
+    ctx.stroke();
+    const off = (Math.floor((y + 600) / 54) % 2) * 42;
+    for (let x = -halfW - padX - off; x < halfW + padX; x += 84) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y + 54);
+      ctx.stroke();
+    }
+  }
+
+  // Outer perimeter sunlit Mediterranean terracotta barrel-tile roof eaves
+  drawTerracottaRoofBand(ctx, -halfW - padX - 8, -halfH - padTop - 8, worldW + 16, 48, false);
+  drawTerracottaRoofBand(ctx, -halfW - padX - 8, -halfH - padTop + 40, 48, worldH - 40, true);
+  drawTerracottaRoofBand(ctx, halfW + padX - 40, -halfH - padTop + 40, 48, worldH - 40, true);
+  drawTerracottaRoofBand(ctx, -halfW - padX - 8, halfH + padBottom - 40, worldW + 16, 48, false);
+
+  const wall = 28;
+
+  // 2. Turquoise Aqueduct Water Canal surrounding the entire raised arena courtyard!
+  drawAqueductWaterFrame(ctx, halfW, halfH, wall);
+
+  // 3. Soft grounded shadow cast by raised arena parapet across the water rim
+  ctx.fillStyle = 'rgba(18, 46, 52, 0.42)';
   ctx.beginPath();
   ctx.roundRect(
-    -halfW - wall + 14,
-    -halfH - wall + 16,
+    -halfW - wall + 12,
+    -halfH - wall + 14,
     (halfW + wall) * 2,
     (halfH + wall) * 2,
-    24,
+    18,
   );
   ctx.fill();
 
-  // 2. Outer stepped limestone terrace skirt
-  const skirtGrad = ctx.createLinearGradient(
-    -halfW - wall - 6,
-    -halfH - wall - 6,
-    halfW + wall + 6,
-    halfH + wall + 6,
-  );
-  skirtGrad.addColorStop(0, '#c8b08d');
-  skirtGrad.addColorStop(0.5, '#9d8162');
-  skirtGrad.addColorStop(1, '#6c533c');
-  ctx.fillStyle = skirtGrad;
-  ctx.strokeStyle = '#3c2519';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.roundRect(
-    -halfW - wall - 6,
-    -halfH - wall - 6,
-    (halfW + wall + 6) * 2,
-    (halfH + wall + 6) * 2,
-    24,
-  );
-  ctx.fill();
-  ctx.stroke();
-
-  // 3. Main raised limestone parapet crown
+  // 4. Stepped carved limestone parapet + vertical north front facade (2.5D depth!)
   const wallGrad = ctx.createLinearGradient(
     -halfW - wall,
     -halfH - wall,
     halfW + wall,
     halfH + wall,
   );
-  wallGrad.addColorStop(0, '#dfd0b4');
-  wallGrad.addColorStop(0.45, '#be9f7b');
-  wallGrad.addColorStop(1, '#86674a');
+  wallGrad.addColorStop(0, '#eee0c4');
+  wallGrad.addColorStop(0.5, '#c9ab84');
+  wallGrad.addColorStop(1, '#8d6c4d');
   ctx.fillStyle = wallGrad;
+  ctx.strokeStyle = '#331e12';
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
   ctx.roundRect(
     -halfW - wall,
     -halfH - wall,
     (halfW + wall) * 2,
     (halfH + wall) * 2,
-    20,
+    16,
   );
   ctx.fill();
+  ctx.stroke();
 
-  // Parapet stone masonry block joints
-  ctx.strokeStyle = 'rgba(64, 38, 22, 0.34)';
+  // Parapet stone block masonry seams
+  ctx.strokeStyle = 'rgba(58, 34, 18, 0.36)';
   ctx.lineWidth = 1.6;
-  for (let x = -halfW + 20; x < halfW; x += 68) {
+  for (let x = -halfW + 16; x < halfW; x += 66) {
     ctx.beginPath();
     ctx.moveTo(x, -halfH - wall);
     ctx.lineTo(x, -halfH);
@@ -338,50 +523,42 @@ export function bakeArenaCourtyard(halfW: number, halfH: number): BakedCourtyard
     ctx.lineTo(x + 28, halfH + wall);
     ctx.stroke();
   }
-  for (let y = -halfH + 16; y < halfH; y += 64) {
+  for (let y = -halfH + 14; y < halfH; y += 60) {
     ctx.beginPath();
     ctx.moveTo(-halfW - wall, y);
     ctx.lineTo(-halfW, y);
-    ctx.moveTo(halfW, y + 20);
-    ctx.lineTo(halfW + wall, y + 20);
+    ctx.moveTo(halfW, y + 18);
+    ctx.lineTo(halfW + wall, y + 18);
     ctx.stroke();
   }
 
-  // Sunlit cream terracotta trim strip along parapet ridge
-  ctx.strokeStyle = 'rgba(255, 246, 226, 0.65)';
+  // Sunlit cream rim ridge along top/left parapet crown
+  ctx.strokeStyle = 'rgba(255, 248, 228, 0.72)';
   ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.roundRect(
-    -halfW - wall + 3,
-    -halfH - wall + 3,
-    (halfW + wall) * 2 - 6,
-    (halfH + wall) * 2 - 6,
-    18,
-  );
+  ctx.roundRect(-halfW - wall + 3, -halfH - wall + 3, (halfW + wall) * 2 - 6, (halfH + wall) * 2 - 6, 14);
   ctx.stroke();
 
-  // Terracotta coping lip framing combat floor
-  ctx.strokeStyle = '#8b4c33';
-  ctx.lineWidth = 5;
+  // Warm recessed terracotta coping collar framing combat floor
+  ctx.strokeStyle = '#9c5234';
+  ctx.lineWidth = 6;
   ctx.beginPath();
-  ctx.roundRect(-halfW - 5, -halfH - 5, (halfW + 5) * 2, (halfH + 5) * 2, 13);
+  ctx.roundRect(-halfW - 5, -halfH - 5, (halfW + 5) * 2, (halfH + 5) * 2, 11);
   ctx.stroke();
 
-  // 4. Stepped Northern Boss Gatehouse
-  drawNorthernGatehouse(ctx, halfH, wall);
-
-  // 5. Recessed Combat Floor — low-noise kiln-baked terracotta flagstones
-  // Darker warm clay base so bright glazed guardians & crimson danger rings POP effortlessly!
+  // 5. Recessed Combat Floor — Sunlit Golden-Sienna Terracotta Flagstones!
+  // Brighter & warmer than muddy chocolate brown, yet recessed enough so ivory Hero,
+  // jewel-glazed beasts, and crisp crimson danger rings command instant priority.
   ctx.save();
   ctx.beginPath();
-  ctx.roundRect(-halfW, -halfH, halfW * 2, halfH * 2, 10);
+  ctx.roundRect(-halfW, -halfH, halfW * 2, halfH * 2, 9);
   ctx.clip();
 
-  ctx.fillStyle = '#603626'; // Warm weathered mortar base (low-noise courtyard flagstones)
+  ctx.fillStyle = '#6f3f2a'; // Warm sunlit clay mortar base
   ctx.fillRect(-halfW, -halfH, halfW * 2, halfH * 2);
 
   const tileW = 74;
-  const tileH = 64;
+  const tileH = 62;
   const rows = Math.ceil((halfH * 2) / tileH) + 1;
   const cols = Math.ceil((halfW * 2) / tileW) + 2;
 
@@ -392,178 +569,190 @@ export function bakeArenaCourtyard(halfW: number, halfH: number): BakedCourtyard
       const tx = -halfW + stagger + c * tileW;
       const h1 = detHash(r * 193 + c * 97 + 11);
       const h2 = detHash(r * 313 + c * 61 + 29);
+      const h3 = detHash(r * 457 + c * 131 + 5);
 
-      // Gentle radial lighting falloff (slightly warmer sunlit upper-left, deeper lower-right)
-      const nx = (tx + tileW * 0.5) / halfW; // -1..1
-      const ny = (ty + tileH * 0.5) / halfH; // -1..1
-      const sunBias = -(nx * 0.45 + ny * 0.55) * 14;
-      const jitter = (h1 - 0.5) * 11;
+      const nx = (tx + tileW * 0.5) / halfW;
+      const ny = (ty + tileH * 0.5) / halfH;
+      const sunBias = -(nx * 0.42 + ny * 0.58) * 18;
+      const jitter = (h1 - 0.5) * 14;
+      // Subtle occasional weathered sandstone flagstone accent (warm cream-ochre stone!)
+      const isSandTile = h3 > 0.87 && Math.abs(nx) > 0.2;
+      const baseR = isSandTile ? 166 : 150;
+      const baseG = isSandTile ? 114 : 92;
+      const baseB = isSandTile ? 80 : 62;
 
-      const baseR = 128;
-      const baseG = 77;
-      const baseB = 56;
-      const dr = sunBias + jitter + (h2 - 0.5) * 5;
-      const dg = sunBias * 0.65 + jitter * 0.65;
-      const db = sunBias * 0.42 + jitter * 0.45;
+      const dr = sunBias + jitter + (h2 - 0.5) * 6;
+      const dg = sunBias * 0.7 + jitter * 0.65;
+      const db = sunBias * 0.48 + jitter * 0.45;
 
-      const inset = 1.05;
-      const rw = tileW - inset * 2;
-      const rh = tileH - inset * 2;
+      const inset = 1.1;
       const fx = tx + inset;
       const fy = ty + inset;
+      const rw = tileW - inset * 2;
+      const rh = tileH - inset * 2;
 
-      // Subtle directional bevel inside each flagstone
       const tileGrad = ctx.createLinearGradient(fx, fy, fx + rw, fy + rh);
-      tileGrad.addColorStop(0, mixRgb(baseR, baseG, baseB, dr + 5, dg + 4, db + 3));
-      tileGrad.addColorStop(1, mixRgb(baseR, baseG, baseB, dr - 5, dg - 4, db - 3));
+      tileGrad.addColorStop(0, mixRgb(baseR, baseG, baseB, dr + 7, dg + 5, db + 4));
+      tileGrad.addColorStop(1, mixRgb(baseR, baseG, baseB, dr - 7, dg - 5, db - 4));
       ctx.fillStyle = tileGrad;
       ctx.beginPath();
       ctx.roundRect(fx, fy, rw, rh, 3);
       ctx.fill();
 
-      // Sunlit top-left edge glint (subtle hand-laid clay bevel)
-      ctx.strokeStyle = 'rgba(255, 224, 186, 0.1)';
-      ctx.lineWidth = 0.9;
+      // Sunlit hand-laid clay top-left bevel glint
+      ctx.strokeStyle = 'rgba(255, 232, 198, 0.14)';
+      ctx.lineWidth = 1.0;
       ctx.beginPath();
       ctx.moveTo(fx + 2, fy + rh - 2.5);
       ctx.lineTo(fx + 2, fy + 1.5);
       ctx.lineTo(fx + rw - 2.5, fy + 1.5);
       ctx.stroke();
 
-      // Sparse delicate clay speckles (very low contrast)
+      // Low-contrast clay texture speckles
       for (let s = 0; s < 3; s += 1) {
-        const sh = detHash(r * 991 + c * 151 + s * 37);
+        const sx = detHash(r * 991 + c * 151 + s * 37);
         const sy = detHash(r * 641 + c * 281 + s * 53);
-        ctx.fillStyle =
-          s === 0 ? 'rgba(248, 218, 180, 0.08)' : 'rgba(54, 24, 14, 0.12)';
+        ctx.fillStyle = s === 0 ? 'rgba(255, 228, 190, 0.09)' : 'rgba(56, 26, 14, 0.12)';
         ctx.beginPath();
-        ctx.arc(fx + 6 + sh * (rw - 12), fy + 6 + sy * (rh - 12), 1 + (s % 2) * 0.7, 0, Math.PI * 2);
+        ctx.arc(fx + 6 + sx * (rw - 12), fy + 6 + sy * (rh - 12), 1.1 + (s % 2) * 0.7, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Rare weathered mortar hairline crack (~10% of tiles)
-      if (detHash(r * 733 + c * 211 + 7) > 0.9) {
-        ctx.strokeStyle = 'rgba(48, 22, 14, 0.22)';
-        ctx.lineWidth = 0.9;
+      if (detHash(r * 733 + c * 211 + 7) > 0.89) {
+        ctx.strokeStyle = 'rgba(52, 24, 14, 0.24)';
+        ctx.lineWidth = 0.95;
         ctx.beginPath();
-        const cx0 = fx + rw * (0.25 + h1 * 0.5);
-        const cy0 = fy + 2;
-        ctx.moveTo(cx0, cy0);
-        ctx.lineTo(cx0 + (h2 - 0.5) * 14, fy + rh * 0.45);
-        ctx.lineTo(cx0 + (h1 - 0.5) * 18, fy + rh * 0.78);
+        const cx0 = fx + rw * (0.2 + h1 * 0.55);
+        ctx.moveTo(cx0, fy + 2);
+        ctx.lineTo(cx0 + (h2 - 0.5) * 16, fy + rh * 0.48);
+        ctx.lineTo(cx0 + (h1 - 0.5) * 20, fy + rh * 0.82);
         ctx.stroke();
       }
     }
   }
 
-  // 6. Central Inlaid Kiln-Sunburst Mosaic Medallion (zero puddle clutter, pure architectural framing!)
+  // 6. Central Inlaid Sandstone-and-Cobalt Compass Medallion (recessed flush — zero clutter!)
   ctx.save();
-  ctx.strokeStyle = 'rgba(238, 211, 173, 0.22)';
-  ctx.lineWidth = 2.4;
+  ctx.fillStyle = 'rgba(232, 200, 152, 0.12)';
   ctx.beginPath();
-  ctx.arc(0, 0, 126, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.strokeStyle = 'rgba(58, 30, 18, 0.24)';
-  ctx.lineWidth = 3.2;
-  ctx.beginPath();
-  ctx.arc(0, 0, 114, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.fillStyle = 'rgba(235, 206, 166, 0.055)';
-  ctx.beginPath();
-  ctx.arc(0, 0, 112, 0, Math.PI * 2);
+  ctx.arc(0, 0, 128, 0, Math.PI * 2);
   ctx.fill();
 
-  // Geometric 8-point Mediterranean compass star (subtle, warm sandstone tone)
-  ctx.strokeStyle = 'rgba(240, 214, 176, 0.16)';
+  ctx.strokeStyle = 'rgba(248, 224, 184, 0.3)';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.arc(0, 0, 128, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Subtle inlaid turquoise-cobalt mosaic ticks ringing compass rim
+  ctx.strokeStyle = 'rgba(42, 128, 148, 0.26)';
+  ctx.lineWidth = 4.5;
+  ctx.setLineDash([8, 14]);
+  ctx.beginPath();
+  ctx.arc(0, 0, 118, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = 'rgba(245, 222, 186, 0.2)';
   ctx.lineWidth = 2;
   for (const rot of [0, Math.PI / 4]) {
     ctx.save();
     ctx.rotate(rot);
-    ctx.beginPath();
-    ctx.rect(-78, -78, 156, 156);
-    ctx.stroke();
+    ctx.strokeRect(-76, -76, 152, 152);
     ctx.restore();
   }
 
-  // Subtle recessed drainage stone grooves toward the two Resonant Pillars & northern gate
-  ctx.strokeStyle = 'rgba(46, 22, 13, 0.22)';
-  ctx.lineWidth = 3;
+  // Cardinal carved stone water-channel runes toward Pillars & Gatehouse
+  ctx.strokeStyle = 'rgba(54, 26, 15, 0.24)';
+  ctx.lineWidth = 3.2;
   ctx.beginPath();
   ctx.moveTo(-170, 0);
-  ctx.lineTo(-126, 0);
-  ctx.moveTo(126, 0);
+  ctx.lineTo(-128, 0);
+  ctx.moveTo(128, 0);
   ctx.lineTo(170, 0);
   ctx.moveTo(0, -halfH);
-  ctx.lineTo(0, -126);
-  ctx.moveTo(0, 126);
+  ctx.lineTo(0, -128);
+  ctx.moveTo(0, 128);
   ctx.lineTo(0, halfH);
   ctx.stroke();
   ctx.restore();
 
-  // 7. Recessed ambient occlusion shadows cast by top & left raised courtyard walls
-  const topAO = ctx.createLinearGradient(0, -halfH, 0, -halfH + 28);
-  topAO.addColorStop(0, 'rgba(32, 14, 8, 0.42)');
-  topAO.addColorStop(1, 'rgba(32, 14, 8, 0)');
+  // 7. 2.5D Vertical North Inner Wall Face (gives unmistakable sunken courtyard depth!)
+  const northWallH = 22;
+  const nwGrad = ctx.createLinearGradient(0, -halfH, 0, -halfH + northWallH);
+  nwGrad.addColorStop(0, '#806246');
+  nwGrad.addColorStop(0.5, '#684c35');
+  nwGrad.addColorStop(1, '#4a3222');
+  ctx.fillStyle = nwGrad;
+  ctx.fillRect(-halfW, -halfH, halfW * 2, northWallH);
+  ctx.strokeStyle = 'rgba(32, 16, 10, 0.45)';
+  ctx.lineWidth = 1.4;
+  for (let x = -halfW + 16; x < halfW; x += 66) {
+    ctx.beginPath();
+    ctx.moveTo(x, -halfH);
+    ctx.lineTo(x, -halfH + northWallH);
+    ctx.stroke();
+  }
+
+  // Diagonal sunlight rays & ambient occlusion shadows hugging top & left walls
+  const topAO = ctx.createLinearGradient(0, -halfH + northWallH, 0, -halfH + northWallH + 34);
+  topAO.addColorStop(0, 'rgba(34, 15, 8, 0.36)');
+  topAO.addColorStop(1, 'rgba(34, 15, 8, 0)');
   ctx.fillStyle = topAO;
-  ctx.fillRect(-halfW, -halfH, halfW * 2, 28);
+  ctx.fillRect(-halfW, -halfH + northWallH, halfW * 2, 34);
 
-  const leftAO = ctx.createLinearGradient(-halfW, 0, -halfW + 24, 0);
-  leftAO.addColorStop(0, 'rgba(32, 14, 8, 0.34)');
-  leftAO.addColorStop(1, 'rgba(32, 14, 8, 0)');
+  const leftAO = ctx.createLinearGradient(-halfW, 0, -halfW + 30, 0);
+  leftAO.addColorStop(0, 'rgba(34, 15, 8, 0.3)');
+  leftAO.addColorStop(1, 'rgba(34, 15, 8, 0)');
   ctx.fillStyle = leftAO;
-  ctx.fillRect(-halfW, -halfH, 24, halfH * 2);
+  ctx.fillRect(-halfW, -halfH, 30, halfH * 2);
 
-  // Subtle warm lower-right rim reflection
-  const rightAO = ctx.createLinearGradient(halfW, 0, halfW - 18, 0);
-  rightAO.addColorStop(0, 'rgba(32, 14, 8, 0.22)');
-  rightAO.addColorStop(1, 'rgba(32, 14, 8, 0)');
-  ctx.fillStyle = rightAO;
-  ctx.fillRect(halfW - 18, -halfH, 18, halfH * 2);
-
-  const botAO = ctx.createLinearGradient(0, halfH, 0, halfH - 18);
-  botAO.addColorStop(0, 'rgba(32, 14, 8, 0.24)');
-  botAO.addColorStop(1, 'rgba(32, 14, 8, 0)');
-  ctx.fillStyle = botAO;
-  ctx.fillRect(-halfW, halfH - 18, halfW * 2, 18);
-
-  // 8. Soft Mediterranean morning sunlight wash diagonally from upper-left
+  // Soft morning sunlit warmth from upper-left (no harsh glass-pane diagonal stripes!)
   const sunWash = ctx.createRadialGradient(
     -halfW * 0.56,
     -halfH * 0.66,
     30,
-    -halfW * 0.25,
-    -halfH * 0.2,
-    halfW * 1.45,
+    -halfW * 0.2,
+    -halfH * 0.15,
+    halfW * 1.48,
   );
-  sunWash.addColorStop(0, 'rgba(255, 240, 198, 0.17)');
-  sunWash.addColorStop(0.55, 'rgba(255, 232, 182, 0.05)');
+  sunWash.addColorStop(0, 'rgba(255, 244, 206, 0.22)');
+  sunWash.addColorStop(0.55, 'rgba(255, 232, 182, 0.06)');
   sunWash.addColorStop(1, 'rgba(255, 232, 182, 0)');
   ctx.fillStyle = sunWash;
   ctx.fillRect(-halfW, -halfH, halfW * 2, halfH * 2);
 
-  // Very gentle edge vignette keeping focus on center combat without turning arena dark!
-  const vig = ctx.createRadialGradient(0, 0, halfH * 0.72, 0, 0, halfW * 1.18);
-  vig.addColorStop(0, 'rgba(36, 16, 8, 0)');
-  vig.addColorStop(1, 'rgba(36, 16, 8, 0.22)');
-  ctx.fillStyle = vig;
-  ctx.fillRect(-halfW, -halfH, halfW * 2, halfH * 2);
-
   ctx.restore();
 
-  // Inner dark kiln-stone floor groove border
-  ctx.strokeStyle = '#361b12';
+  // Dark crisp stone floor lip around combat arena
+  ctx.strokeStyle = '#2d1810';
   ctx.lineWidth = 3.2;
   ctx.beginPath();
-  ctx.roundRect(-halfW, -halfH, halfW * 2, halfH * 2, 10);
+  ctx.roundRect(-halfW, -halfH, halfW * 2, halfH * 2, 9);
   ctx.stroke();
 
-  // 9. Four Corner Cistern Planters with Cobalt Mosaic Trim & Olive Leaves
+  // 8. Monumental Northern Boss Gatehouse
+  drawNorthernGatehouse(ctx, halfH, wall);
+
+  // 9. Corner Cistern Planters + Lush Outer Olive Trees & Terracotta Amphorae!
   drawCornerCisternPlanter(ctx, -halfW - 14, -halfH - 14, 101);
   drawCornerCisternPlanter(ctx, halfW + 14, -halfH - 14, 202);
   drawCornerCisternPlanter(ctx, -halfW - 14, halfH + 14, 303);
   drawCornerCisternPlanter(ctx, halfW + 14, halfH + 14, 404);
+
+  // Perimeter sunlit olive canopies framing edges past aqueduct canals
+  drawOliveTree(ctx, -halfW - 126, -halfH - 46, 36, 501);
+  drawOliveTree(ctx, halfW + 126, -halfH - 46, 36, 502);
+  drawOliveTree(ctx, -halfW - 134, halfH + 26, 38, 503);
+  drawOliveTree(ctx, halfW + 134, halfH + 26, 38, 504);
+  drawOliveTree(ctx, -halfW - 128, -96, 26, 505);
+  drawOliveTree(ctx, halfW + 128, 102, 26, 506);
+
+  // Ceramic amphora clusters tucked gracefully beside terrace flanks (clear of top HUD)
+  drawAmphoraCluster(ctx, -halfW - 118, 84);
+  drawAmphoraCluster(ctx, halfW + 116, -98);
+  drawAmphoraCluster(ctx, -halfW - 122, -162);
+  drawAmphoraCluster(ctx, halfW + 120, 172);
 
   return { canvas, halfW, halfH, padX, padTop, padBottom };
 }
@@ -573,38 +762,61 @@ export function drawOuterLimestoneBackdrop(
   w: number,
   h: number,
 ): void {
+  // Deep terracotta-roof / warm limestone fallback for ultrawide viewports beyond cached canvas
   const outerGrad = ctx.createLinearGradient(0, 0, w, h);
-  outerGrad.addColorStop(0, '#e3d0ae');
-  outerGrad.addColorStop(0.5, '#cbb18b');
-  outerGrad.addColorStop(1, '#af906a');
+  outerGrad.addColorStop(0, '#c06b42');
+  outerGrad.addColorStop(0.5, '#9d4f30');
+  outerGrad.addColorStop(1, '#6f321d');
   ctx.fillStyle = outerGrad;
   ctx.fillRect(0, 0, w, h);
+}
 
-  // Faint carved promenade limestone ashlar seams outside the parapet
-  ctx.strokeStyle = 'rgba(116, 88, 58, 0.14)';
-  ctx.lineWidth = 1.4;
-  const stepX = 96;
-  const stepY = 72;
-  for (let y = 0; y < h + stepY; y += stepY) {
+export function drawAnimatedCanalShimmer(
+  ctx: CanvasRenderingContext2D,
+  halfW: number,
+  halfH: number,
+  tick: number,
+): void {
+  const wall = 28;
+  const canalMid = 26;
+  const ix = halfW + wall + 4 + canalMid;
+  const iy = halfH + wall + 4 + canalMid;
+  ctx.save();
+  ctx.lineCap = 'round';
+  // Left & right lengthwise flowing curved ripples
+  for (let i = 0; i < 6; i += 1) {
+    const sy = -halfH + 54 + ((i * 108 + tick * 0.42) % (halfH * 2 - 108));
+    if (Math.abs(sy) < 58) continue;
+    const wave = Math.sin(tick * 0.05 + i * 1.3) * 4;
+    ctx.strokeStyle = 'rgba(220, 255, 252, 0.26)';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
+    ctx.moveTo(-ix + wave * 0.6 - 5, sy - 12);
+    ctx.quadraticCurveTo(-ix + wave * 0.6 + 4, sy, -ix + wave * 0.6 - 5, sy + 12);
+    ctx.moveTo(ix - wave * 0.6 + 5, sy - 12);
+    ctx.quadraticCurveTo(ix - wave * 0.6 - 4, sy, ix - wave * 0.6 + 5, sy + 12);
     ctx.stroke();
-    const off = (Math.floor(y / stepY) % 2) * (stepX * 0.5);
-    for (let x = -off; x < w + stepX; x += stepX) {
+  }
+  // Top & bottom lengthwise gentle caustic arcs
+  for (let i = 0; i < 7; i += 1) {
+    const sx = -halfW + 46 + ((i * 136 + tick * 0.48) % (halfW * 2 - 92));
+    const wave = Math.sin(tick * 0.045 + i * 1.7) * 3.5;
+    ctx.strokeStyle = 'rgba(220, 255, 252, 0.24)';
+    ctx.lineWidth = 1.5;
+    if (Math.abs(sx) > 122) {
       ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x, y + stepY);
+      ctx.moveTo(sx - 16, -iy + wave * 0.5);
+      ctx.quadraticCurveTo(sx, -iy + wave * 0.5 - 4, sx + 16, -iy + wave * 0.5);
+      ctx.stroke();
+    }
+    if (Math.abs(sx) > 74) {
+      ctx.beginPath();
+      ctx.moveTo(sx - 16, iy - wave * 0.5);
+      ctx.quadraticCurveTo(sx, iy - wave * 0.5 + 4, sx + 16, iy - wave * 0.5);
       ctx.stroke();
     }
   }
-
-  // Gentle top-left morning sky warmth across outer terrace
-  const glow = ctx.createRadialGradient(w * 0.1, h * 0.05, 10, w * 0.15, h * 0.1, w * 0.65);
-  glow.addColorStop(0, 'rgba(255, 248, 224, 0.34)');
-  glow.addColorStop(1, 'rgba(255, 248, 224, 0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
 }
 
 export function drawSunlitDustMotes(
@@ -613,17 +825,16 @@ export function drawSunlitDustMotes(
   halfH: number,
   tick: number,
 ): void {
-  // Subtle warm floating courtyard dust motes (very low opacity — never confuses danger rings or pickups)
   ctx.save();
-  for (let i = 0; i < 12; i += 1) {
+  for (let i = 0; i < 14; i += 1) {
     const seedX = detHash(i * 197 + 5) * 2 - 1;
     const seedY = detHash(i * 317 + 19) * 2 - 1;
     const speed = 0.008 + detHash(i * 421 + 3) * 0.009;
     const phase = i * 1.37;
     const x = ((seedX * halfW + tick * (0.28 + (i % 3) * 0.08)) % (halfW * 2) + halfW * 2) % (halfW * 2) - halfW;
     const y = seedY * halfH * 0.88 + Math.sin(tick * speed + phase) * 14;
-    const alpha = 0.11 + 0.08 * Math.sin(tick * 0.025 + phase);
-    const r = 1.6 + (i % 3) * 0.85;
+    const alpha = 0.14 + 0.09 * Math.sin(tick * 0.025 + phase);
+    const r = 1.6 + (i % 3) * 0.8;
     ctx.fillStyle = `rgba(255, 246, 214, ${alpha.toFixed(3)})`;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
