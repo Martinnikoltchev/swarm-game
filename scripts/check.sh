@@ -43,16 +43,13 @@ if [ -d "$TMP_OUT/sim-core/tests" ]; then
 fi
 
 # 5. Strictly bind trusted-side vault by exact (protocolVersion, protocolHash) pair.
-# Temporary v01/v02 bridge approved by Product Lead (FEAT-002); retire v01 vault in ROUND-005.
 SELECTED_VAULT="$(node --input-type=module -e "
   import { pathToFileURL } from 'node:url';
   import path from 'node:path';
   const sim = await import(pathToFileURL(path.resolve(process.argv[1], 'index.js')).href);
   const v = sim.SIM_PROTOCOL_VERSION;
   const h = sim.SIM_PROTOCOL_HASH;
-  if (v === 1 && h === '36b531ea') {
-    console.log('v01-replay-vault.json');
-  } else if (v === 2 && h === '2ae0febb') {
+  if (v === 2 && h === '2ae0febb') {
     console.log('v02-replay-vault.json');
   } else {
     console.error('[check] REFUSED: unapproved (protocolVersion, protocolHash) pair: v' + v + ' / ' + h);
@@ -66,10 +63,8 @@ echo "[check] Selected trusted holdout vault: $SELECTED_VAULT"
 # 6. Independent holdout Replay Vault, deep-freeze mutation, round-trip & fuzz gate
 node "$VERIFY_DIR/verify-replay-vault.mjs" "$TMP_OUT/sim-core/dist" "$VAULT_PATH"
 
-# 7. Structural failure canaries (mandatory for v0.2+)
-if [ "$SELECTED_VAULT" = "v02-replay-vault.json" ]; then
-  node "$VERIFY_DIR/verify-canaries.mjs" "$TMP_OUT/sim-core/dist"
-fi
+# 7. Structural failure canaries (mandatory)
+node "$VERIFY_DIR/verify-canaries.mjs" "$TMP_OUT/sim-core/dist"
 
 # 8. Independent headless Chrome cross-engine parity, liveness & zero-error gate
 python3 "$VERIFY_DIR/verify-browser.py" "$TMP_OUT/web/dist" "$VAULT_PATH"

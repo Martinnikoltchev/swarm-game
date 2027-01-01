@@ -5,7 +5,7 @@ Serves trusted-transpiled `web/dist` using stdlib http.server on an ephemeral po
 with strict Path.resolve().is_relative_to() confinement (never runs candidate server scripts).
 Verifies:
 - Zero console.error, zero pageerror, zero HTTP >= 400, zero external requests
-- Bit-exact Node V8 vs Chrome V8 parity on every fixture in holdouts/v01-replay-vault.json
+- Bit-exact Node V8 vs Chrome V8 parity on every fixture in the provided replay vault
 - Canvas actually updates PNG bytes after deterministic move + strike input
 - Negative protocol mismatch rejected loudly without unhandled errors
 """
