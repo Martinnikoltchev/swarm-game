@@ -1,4 +1,4 @@
-# SUNGLAZE *(Working Title)* — Autonomous Game Studio (v2.1)
+# SUNGLAZE *(Working Title)* — Autonomous Game Studio (v3.0)
 
 A bright, kinetic **1–4P Survivors-like × Auto-Battler** built end-to-end by a self-building autonomous game studio under a zero-external-dependency local workspace (`$0` external spend, zero third-party IP).
 
@@ -6,47 +6,47 @@ A bright, kinetic **1–4P Survivors-like × Auto-Battler** built end-to-end by 
 
 ---
 
-## Repository Architecture
+## 3-Layer Studio v3.0 Architecture
 
-| Path | Role |
+| Layer / Path | Role |
 | :--- | :--- |
-| `packages/sim-core/` | Pure, deterministic, headless TypeScript simulation core (`math-det`, spatial hashing, `SimEvents`, auto-computed `SIM_PROTOCOL_HASH`, multiplayer-ready `PlayerState[]`, versioned `SaveEnvelope`, unit tests). |
-| `apps/web/` | Browser-native ESM client (`<script type="importmap">`), controller-first 2D focus UI, `ArenaRenderer` / `PortraitProvider` boundary (moving to WebGL2 2.5D stylized shaders + `$0` baked atlases), and priority-mixed procedural WebAudio. |
-| `packages/verify/` | Protected verification harness owned by Instrument Keeper: trusted isolated transpile, unified purity lint (`lint-sim-core.mjs`), protocol-invariant semantic replays + `~2 KB` `protocol-lock.json`, multi-tier spatial bot matrix (`eval-bots.mjs`), real-input E2E & layout/frame browser gate (`verify-browser.py`), acoustic DSP check, opaque blind staging (`stage-blind.py`), calibration pairs (`calibration/`), and exact-reason `self-test.mjs`. |
-| `scripts/` | Local build (`build.mjs`), dev server (`serve-web.mjs`), fresh VM bootstrap (`setup-env.sh`), trusted gate (`check.sh`), and single-path audited PR landing (`land.sh`). |
-| `studio/` | Living studio memory: verbatim Founder intent (`ROOT_ASK.md`, immutable), design (`GAME_DESIGN.md`), roadmap (`ROADMAP.md`), verified platform truths (`TECH_DEFAULTS.md`), active rulings (`DECISIONS.md`), rolling round history (`LOG.md` + `archive/`), asset provenance (`ASSETS.md`), competitor benchmarks (`COMPETITOR_MAP.md`), and registered blocking gates (`ratchets.json`). |
-| `.agents/` & `AGENTS.md` | 100% game-agnostic studio standing intent, round/judging/window/craft skills, and read-only role definitions. |
-| `.github/workflows/` | `ci-online.yml` (strict `tsc --noEmit` + sim/bot gates + **Node V8 ↔ Playwright WebKit ↔ Playwright Firefox** cross-engine parity) and `studio-heartbeat-alarm.yml` (28h silence & 7d game-progress drift alarm). |
+| **Root Adapters** (`AGENTS.md`, `.agents/`, `.github/workflows/`) | Thin, 100% game- and engine-agnostic platform adapters pointing into `studio-os/`: standing intent, read-only role definitions, environment/skills registration, thin online CI (`ci-online.yml`), and silence/drift heartbeat alarm (`studio-heartbeat-alarm.yml`). |
+| **Layer 1 — `studio-os/`** | **100% game- and engine-agnostic** portable Studio OS (`VERSION`, appendable `PLATFORM.md`, round/judging/window/craft `skills/`, `scripts/{setup-env,check,land}.sh`, `harness/{stage-blind.py,check-layer-hygiene.mjs,self-test-os.mjs}`, `schemas/`). |
+| **Layer 2 — `project/`** | **100% rebuild-durable** game identity, intent, specs, memory & firewalled benchmarks: `ROOT_ASK.md` (Founder-only), `HALT`, `project.json`, `spec/{GAME_DESIGN,TECH_DEFAULTS}.md`, `state/{ROADMAP,LOG,DECISIONS}.md` + `features/` + `archive/`, and protected `benchmarks/{COMPETITOR_MAP.md,ratchets.json,ratchet_overrides.jsonl,references/}`. |
+| **Layer 3 — `game/`** | **Self-contained, rebuildable** SUNGLAZE workspace: pure deterministic TS `game/packages/sim-core/` (+ co-located `protocol-lock.json`), browser-native ESM client `game/apps/web/`, asset pipeline `game/content/{recipes,baked,drafts}` + `ASSETS.md`, local helpers `game/scripts/{build,serve-web}.mjs`, and **firewalled `game/checks/`** (trusted build, purity lint, semantic replay gate, multi-tier bot matrix, real-input browser E2E, acoustic DSP check, calibration pairs, `check-game.sh`, `ci-online.sh`, `parity-cross-engine.mjs`, `self-test.mjs`). |
 
 ---
 
 ## Commands
 
 ```bash
-# Build sim-core + apps/web using Node 22 built-in TypeScript stripping (offline, zero npm deps)
-pnpm run build
+# Build sim-core + web client (Node 22 built-in TS stripping; offline, zero npm deps)
+pnpm --dir game run build
 
 # Run sim-core unit tests
-pnpm test
+pnpm --dir game test
 
 # Run deterministic purity lint
-pnpm run lint:sim
+pnpm --dir game run lint:sim
 
-# Serve apps/web locally for browser play/inspection
-pnpm run serve
+# Serve game/apps/web/dist locally for browser play/inspection
+pnpm --dir game run serve
 
-# Run full trusted verification gate (hard floors, purity lint, semantic replays + protocol-lock,
-# multi-tier bot matrix w/ positive winnability canary, real-input browser E2E, acoustic DSP sanity)
-bash scripts/check.sh . .
+# Run full trusted verification gate (Layer 1 hygiene + Layer 3 game checks)
+bash studio-os/scripts/check.sh . .
+
+# Run Layer 1 hygiene check & OS planted-fault self-tests
+node studio-os/harness/check-layer-hygiene.mjs .
+node studio-os/harness/self-test-os.mjs
 
 # Run multi-tier spatial bot evaluation directly
-node packages/verify/eval-bots.mjs packages/sim-core/dist
+node game/checks/eval-bots.mjs game/packages/sim-core/dist
 
-# Run planted-fault verification self-test (proves every gate fails closed for the exact intended reason)
-node packages/verify/self-test.mjs
+# Run game verification planted-fault self-test
+node game/checks/self-test.mjs
 
 # Land a committed round/* branch via the single audited PR merge path (gh pr merge --merge --delete-branch)
-bash scripts/land.sh
+bash studio-os/scripts/land.sh
 ```
 
-> **Online-only checks:** Cloud VMs block outbound `registry.npmjs.org` and `uploads.github.com`. Strict `tsc --noEmit` and WebKit/Firefox cross-engine determinism parity execute automatically in GitHub Actions via `.github/workflows/ci-online.yml` on every PR and `main` push.
+> **Online-only checks:** Cloud VMs block outbound `registry.npmjs.org` and `uploads.github.com`. Strict `tsc --noEmit` and WebKit/Firefox cross-engine determinism parity execute automatically in GitHub Actions via `.github/workflows/ci-online.yml` (delegating to `game/checks/ci-online.sh`) on every PR and `main` push.

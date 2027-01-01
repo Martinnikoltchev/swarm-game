@@ -1,0 +1,13 @@
+{
+  "slug": "sunglaze",
+  "title": "SUNGLAZE",
+  "stage": "active",
+  "release_email": "martin.nikoltchev@gmail.com",
+  "forbid_in_os": [
+    "sunglaze",
+    "gild-fus",
+    "hot kiln",
+    "kiln-warden",
+    "martin.nikoltchev"
+  ]
+}
