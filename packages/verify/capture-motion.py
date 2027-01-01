@@ -457,6 +457,11 @@ def main() -> int:
 
                 if s["phase"] in ("lost", "victory"):
                     # Fresh deterministic seed retry via switching band only if still missing core proofs
+                    if lock_state == "locked_bought":
+                        lock_state = "idle"
+                        lock_before_img = None
+                        lock_after_buy_img = None
+                        locked_expected_cards = []
                     s = reset(boss_sec=130, band="bastion" if i > 5000 else "vanguard")
                     continue
 
@@ -586,7 +591,8 @@ def main() -> int:
                                 0,
                                 draft_cmd={
                                     "type": "kiln_sell_guardian",
-                                    "target": {"kind": "sideboard", "sideboardIndex": sb_guard_idx},
+                                    "source": "sideboard",
+                                    "index": sb_guard_idx,
                                 },
                             )
                             gold_after = s["economy"]["gold"]
@@ -600,7 +606,7 @@ def main() -> int:
                                 right_label=f"AFTER ({gold_after}g, +{gold_after - gold_before}g)",
                             ).save(out_dir / "proof_v03_sell_and_targets.png")
                             summary["sellAndTargets"] = {
-                                "captured": True,
+                                "captured": bool(gold_after > gold_before),
                                 "tick": s["tick"],
                                 "soldKind": sold_kind,
                                 "goldBefore": gold_before,
@@ -663,7 +669,7 @@ def main() -> int:
                             right_label="VISIT 2 (Reopened: 4 Kept)",
                         ).save(out_dir / "proof_v03_lock_freeze.png")
                         summary["lockFreeze"] = {
-                            "captured": True,
+                            "captured": bool(kept_match),
                             "tick": s["tick"],
                             "lockedExpectedCards": locked_expected_cards,
                             "reopenedCards": reopened_cards,
