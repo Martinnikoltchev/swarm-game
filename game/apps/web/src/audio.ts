@@ -150,7 +150,18 @@ export class CeramicAudioEngine {
         this.ctx = new AudioCtor();
         this.masterGain = this.ctx.createGain();
         this.masterGain.gain.value = this.muted ? 0 : this.masterVolume * 0.68;
-        this.masterGain.connect(this.ctx.destination);
+        if (typeof this.ctx.createDynamicsCompressor === 'function') {
+          const limiter = this.ctx.createDynamicsCompressor();
+          limiter.threshold.value = -4;
+          limiter.knee.value = 10;
+          limiter.ratio.value = 12;
+          limiter.attack.value = 0.003;
+          limiter.release.value = 0.12;
+          this.masterGain.connect(limiter);
+          limiter.connect(this.ctx.destination);
+        } else {
+          this.masterGain.connect(this.ctx.destination);
+        }
         this.setupAmbientNodes(this.ctx, this.masterGain);
       }
 

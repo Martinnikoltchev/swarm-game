@@ -111,6 +111,7 @@ export function spawnDrop(
     }
     if (nearest !== undefined) {
       nearest.amount += amount;
+      nearest.ageTicks = 0;
       return;
     }
   }
