@@ -196,6 +196,14 @@ export function synthesizeSoundEvent(
     case 'shard_reroll':
       addTone(buf, sampleRate, 0, 0.14, 720, 1080, 0.2 * vol, 'tri');
       break;
+    case 'kiln_lock':
+      addTone(buf, sampleRate, 0, 0.08, 420, 310, 0.22 * vol, 'tri');
+      addTone(buf, sampleRate, 0.04, 0.07, 620, 560, 0.16 * vol, 'bell');
+      break;
+    case 'guardian_sell':
+      addTone(buf, sampleRate, 0, 0.14, 1046.5, 1174.66, 0.2 * vol, 'bell');
+      addTone(buf, sampleRate, 0.06, 0.18, 1318.5, 1396.9, 0.22 * vol, 'bell');
+      break;
     case 'guardian_gild_fuse':
       addTone(buf, sampleRate, 0, 0.54, 293.66, 587.33, 0.32 * vol, 'bell');
       addTone(buf, sampleRate, 0.05, 0.52, 440, 880, 0.28 * vol, 'bell');

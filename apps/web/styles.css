@@ -478,10 +478,139 @@ body {
   color: #dcc39e;
 }
 
+.tier-cue {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #f3c894;
+  background: rgba(112, 54, 24, 0.55);
+  border: 1px solid #9e6a3c;
+  border-radius: 4px;
+  padding: 1.5px 6px;
+}
+
+.gold-interest-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.interest-pips {
+  display: flex;
+  gap: 3px;
+}
+
+.ipip {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: 1.2px solid #8a6035;
+  background: #1b0f0a;
+}
+
+.ipip.lit {
+  background: #e8b058;
+  border-color: #fff2cc;
+  box-shadow: 0 0 5px rgba(232, 176, 88, 0.75);
+}
+
+.btn-lock {
+  border-color: #8b6a48;
+  background: linear-gradient(180deg, #4b3120 0%, #2c1b12 100%);
+  color: #f3dec0;
+}
+
+.btn-lock.locked {
+  border-color: #7ccfe0;
+  background: linear-gradient(180deg, #1b4f62 0%, #103240 100%);
+  color: #e6fbff;
+  box-shadow: 0 0 8px rgba(111, 226, 232, 0.45);
+}
+
+.draft-tile.locked-card {
+  position: relative;
+  border-color: #4aaec4;
+  box-shadow: 0 0 0 2px rgba(111, 226, 232, 0.35), 0 4px 10px rgba(12, 5, 2, 0.4);
+}
+
+.lock-ribbon {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  font-size: 0.5rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #e8fcff;
+  background: #144d61;
+  border: 1px solid #7fe0eb;
+  border-radius: 3px;
+  padding: 1px 4px;
+}
+
+.draft-tile.sold-slot {
+  background: rgba(33, 18, 12, 0.72);
+  border: 2px dashed #6f4e32;
+  color: #cbb497;
+  justify-content: center;
+  min-height: 178px;
+  cursor: default;
+  box-shadow: none;
+}
+
+.tile-combo-hint {
+  font-size: 0.55rem;
+  font-weight: 700;
+  color: #1f6658;
+  line-height: 1.2;
+}
+
+.line-ctrls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.btn-mini.sell {
+  background: #421f18;
+  border-color: #9c5240;
+  color: #ffd5c2;
+  padding: 3px 5px;
+  flex: 0 0 auto;
+}
+
+.btn-mini.sell:hover:not(:disabled) {
+  background: #5c2a20;
+}
+
+.sb-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.sb-slot-stacked {
+  flex-direction: column;
+  align-items: stretch !important;
+  gap: 3px;
+}
+
+.sb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
 .draft-wallet {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .preview-strip {

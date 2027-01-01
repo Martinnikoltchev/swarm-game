@@ -731,6 +731,35 @@ export function bakeArenaCourtyard(halfW: number, halfH: number): BakedCourtyard
   ctx.roundRect(-halfW, -halfH, halfW * 2, halfH * 2, 9);
   ctx.stroke();
 
+  // 7b. Subtle inlaid kiln-tile mosaic corner diamonds (low-contrast, zero visual clutter)
+  ctx.save();
+  const cOffX = halfW - 64;
+  const cOffY = halfH - 52;
+  for (const [mx, my] of [
+    [-cOffX, -cOffY], [cOffX, -cOffY], [-cOffX, cOffY], [cOffX, cOffY],
+  ] as const) {
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.strokeStyle = 'rgba(220, 200, 168, 0.22)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, 28, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(42, 130, 138, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(0, -20);
+    ctx.lineTo(20, 0);
+    ctx.lineTo(0, 20);
+    ctx.lineTo(-20, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(244, 226, 194, 0.22)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+
   // 8. Monumental Northern Boss Gatehouse
   drawNorthernGatehouse(ctx, halfH, wall);
 
@@ -839,6 +868,21 @@ export function drawSunlitDustMotes(
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
+  }
+  // Gentle drifting olive petals crossing outer sunlit breezes
+  for (let i = 0; i < 7; i += 1) {
+    const base = detHash(i * 521 + 11) * 2 - 1;
+    const x = ((base * (halfW + 80) + tick * (0.45 + (i % 2) * 0.22)) % (halfW * 2 + 160) + (halfW * 2 + 160)) % (halfW * 2 + 160) - halfW - 80;
+    const y = -halfH + 40 + detHash(i * 613 + 7) * (halfH * 1.75) + Math.sin(tick * 0.02 + i * 2.1) * 18;
+    const rot = tick * 0.03 + i * 1.4;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(166, 198, 122, 0.56)' : 'rgba(222, 166, 118, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 5.2, 2.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
   ctx.restore();
 }

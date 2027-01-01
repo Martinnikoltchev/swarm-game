@@ -17,10 +17,13 @@ import {
 } from './art-textures.js';
 import type { BakedCourtyard } from './art-textures.js';
 import {
+  drawAftermathDecals,
   drawBossSmokeWisps,
+  drawFloatingCallouts,
   drawKilnAmbientWisps,
   drawLayeredBurst,
 } from './vfx-system.js';
+import type { AftermathDecal, FloatingCallout } from './vfx-system.js';
 
 export function drawPayloadGlyph(
   ctx: CanvasRenderingContext2D,
@@ -51,6 +54,10 @@ export class SunlitArenaRenderer {
   private cssWidth = 1280;
   private cssHeight = 800;
   private courtyardCache: BakedCourtyard | null = null;
+  private lastRenderTick = -1;
+  private seenBurstIds = new Set<number>();
+  private decals: AftermathDecal[] = [];
+  private callouts: FloatingCallout[] = [];
 
   public constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -83,7 +90,120 @@ export class SunlitArenaRenderer {
     return this.courtyardCache;
   }
 
+  private updateCosmeticFx(state: RenderState): void {
+    if (state.tick < this.lastRenderTick || state.tick === 0) {
+      this.seenBurstIds.clear();
+      this.decals = [];
+      this.callouts = [];
+    }
+    this.lastRenderTick = state.tick;
+
+    for (const b of state.bursts) {
+      if (this.seenBurstIds.has(b.id)) continue;
+      this.seenBurstIds.add(b.id);
+      if (this.seenBurstIds.size > 400) {
+        const first = this.seenBurstIds.values().next().value;
+        if (first !== undefined) this.seenBurstIds.delete(first);
+      }
+
+      if (b.kind === 'combo_flash_kiln' || b.kind === 'heavy_slam') {
+        this.decals.push({
+          id: b.id,
+          x: b.kind === 'heavy_slam' ? b.targetX : b.x,
+          y: b.kind === 'heavy_slam' ? b.targetY : b.y,
+          bornTick: state.tick,
+          lifeTicks: 240,
+          radius: b.kind === 'heavy_slam' ? 54 : 44,
+          kind: 'scorch',
+        });
+      } else if (b.kind === 'shard_shatter' || b.kind === 'swarmer_pop') {
+        this.decals.push({
+          id: b.id,
+          x: b.x,
+          y: b.y,
+          bornTick: state.tick,
+          lifeTicks: b.kind === 'shard_shatter' ? 280 : 180,
+          radius: b.kind === 'shard_shatter' ? 32 : 16,
+          kind: 'shards',
+        });
+      }
+
+      const calloutSpec: { text: string; color: string; scale: number } | null =
+        b.kind === 'combo_flash_kiln'
+          ? { text: 'FLASH-KILN!', color: '#ffcb52', scale: 1.24 }
+          : b.kind === 'combo_steam'
+            ? { text: 'STEAM!', color: '#bff6ff', scale: 1.15 }
+            : b.kind === 'combo_brittle'
+              ? { text: 'BRITTLE!', color: '#9eeaff', scale: 1.12 }
+              : b.kind === 'heavy_interrupt'
+                ? { text: 'INTERRUPT!', color: '#fff8d4', scale: 1.28 }
+                : b.kind === 'gild_fuse'
+                  ? { text: 'GILD-FUSED!', color: '#ffdf5e', scale: 1.32 }
+                  : b.kind === 'pillar_echo'
+                    ? { text: 'ECHO!', color: '#90f5e6', scale: 1.1 }
+                    : b.kind === 'shard_shatter' && b.maxRadius >= 70
+                      ? { text: 'BREAK!', color: '#ffe5a8', scale: 1.18 }
+                      : null;
+      if (calloutSpec) {
+        this.callouts.push({
+          id: b.id,
+          x: b.x,
+          y: b.y,
+          text: calloutSpec.text,
+          color: calloutSpec.color,
+          bornTick: state.tick,
+          lifeTicks: 46,
+          scale: calloutSpec.scale,
+        });
+      }
+    }
+
+    if (this.decals.length > 26) this.decals = this.decals.slice(-26);
+    this.decals = this.decals.filter((d) => state.tick - d.bornTick < d.lifeTicks);
+    if (this.callouts.length > 12) this.callouts = this.callouts.slice(-12);
+    this.callouts = this.callouts.filter((c) => state.tick - c.bornTick < c.lifeTicks);
+  }
+
+  private drawOpeningHook(ctx: CanvasRenderingContext2D, state: RenderState): void {
+    if (state.phase !== 'running' || state.tick > 150) return;
+    const alpha = state.tick < 95 ? 1 : Math.max(0, 1 - (state.tick - 95) / 55);
+    ctx.save();
+    ctx.translate(0, 146);
+    ctx.globalAlpha = alpha * 0.96;
+
+    // Warm bronze-ink ribbon banner anchored in lower-mid courtyard (clear of Hero, pillars, Boss & kilns!)
+    const bw = 390;
+    const bh = 46;
+    const bg = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0);
+    bg.addColorStop(0, 'rgba(30, 16, 10, 0)');
+    bg.addColorStop(0.18, 'rgba(30, 16, 10, 0.86)');
+    bg.addColorStop(0.82, 'rgba(30, 16, 10, 0.86)');
+    bg.addColorStop(1, 'rgba(30, 16, 10, 0)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+
+    ctx.strokeStyle = 'rgba(228, 186, 120, 0.52)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-bw * 0.34, -bh / 2 + 1);
+    ctx.lineTo(bw * 0.34, -bh / 2 + 1);
+    ctx.moveTo(-bw * 0.34, bh / 2 - 1);
+    ctx.lineTo(bw * 0.34, bh / 2 - 1);
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 18px Georgia, serif';
+    ctx.fillStyle = '#f8e6c2';
+    ctx.fillText('S U N G L A Z E', 0, -6);
+    ctx.font = '800 9px system-ui, sans-serif';
+    ctx.fillStyle = '#e0b878';
+    ctx.fillText('HOLD THE TERRACE  ·  BREAK THE WARDEN', 0, 12);
+    ctx.restore();
+  }
+
   public render(state: RenderState): void {
+    this.updateCosmeticFx(state);
     const ctx = this.ctx;
     const w = this.cssWidth;
     const h = this.cssHeight;
@@ -119,6 +239,9 @@ export class SunlitArenaRenderer {
     if (!state.boss.spawned && !state.boss.defeated) {
       drawSculptedParapetBoss(ctx, state);
     }
+
+    // Fading aftermath decals strictly BENEATH entities & crimson danger rings (Zero-Puddle Rule!)
+    drawAftermathDecals(ctx, this.decals, state.tick);
 
     // Ground layer: pickups, Chorus ribbon, and Heavy/Boss directional ground telegraphs
     this.drawDrops(ctx, state);
@@ -161,6 +284,8 @@ export class SunlitArenaRenderer {
     // Top-priority crimson Thrower/Boss danger rings remain 100% unobstructed!
     this.drawHazards(ctx, state);
     drawSunlitDustMotes(ctx, state.arena.halfWidth, state.arena.halfHeight, state.tick);
+    drawFloatingCallouts(ctx, this.callouts, state.tick);
+    this.drawOpeningHook(ctx, state);
     if (state.boss.spawned && !state.boss.defeated) {
       this.drawActiveBossAlcoveBar(ctx, state);
     }
@@ -171,7 +296,11 @@ export class SunlitArenaRenderer {
     ctx.restore();
   }
 
-  public renderPreview(targetCanvas: HTMLCanvasElement, previewState: RenderState): void {
+  public renderPreview(
+    targetCanvas: HTMLCanvasElement,
+    previewState: RenderState,
+    hoveredPayloadId?: PayloadId,
+  ): void {
     const ctx = targetCanvas.getContext('2d');
     if (!ctx) return;
     const w = targetCanvas.width;
@@ -211,11 +340,86 @@ export class SunlitArenaRenderer {
 
     this.drawChorusRibbon(ctx, previewState);
     this.drawHeavyTelegraphs(ctx, previewState);
+
+    // Differentiated hovered payload preview cue!
+    if (hoveredPayloadId === 'twin_arc') {
+      ctx.strokeStyle = 'rgba(130, 245, 208, 0.65)';
+      ctx.setLineDash([7, 5]);
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(-85, 0, 148, -0.85, 0.85);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (hoveredPayloadId === 'crescendo_echo') {
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = '#c5b8ff';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(-40, 0, 92, -0.9, 0.9);
+      ctx.stroke();
+      ctx.restore();
+    } else if (hoveredPayloadId === 'tempo_spark') {
+      ctx.strokeStyle = 'rgba(255, 240, 180, 0.72)';
+      ctx.lineWidth = 2.4;
+      for (const oy of [-32, 0, 32]) {
+        ctx.beginPath();
+        ctx.moveTo(-185, oy);
+        ctx.lineTo(-105, oy);
+        ctx.stroke();
+      }
+    }
+
     for (const e of previewState.enemies) drawSculptedEnemy(ctx, e, previewState.tick);
     for (const g of previewState.guardians) drawSculptedGuardian(ctx, g, previewState);
     drawSculptedHero(ctx, previewState);
     for (const b of previewState.bursts) drawLayeredBurst(ctx, b, previewState.tick);
+
+    if (hoveredPayloadId === 'breaker_wedge') {
+      const heavy = previewState.enemies.find((e) => e.role === 'heavy');
+      if (heavy) {
+        ctx.strokeStyle = '#ffe59c';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(heavy.x, heavy.y - 6, 36, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
     ctx.restore();
+
+    // Crisp corner delta pill badge inside Live Preview
+    if (hoveredPayloadId) {
+      const deltaLabel =
+        hoveredPayloadId === 'crescendo_echo'
+          ? 'ECHO ×2 GHOST ARC'
+          : hoveredPayloadId === 'tempo_spark'
+            ? '+35% CHORUS TEMPO'
+            : hoveredPayloadId === 'twin_arc'
+              ? '+30% REACH & ARC'
+              : hoveredPayloadId === 'breaker_wedge'
+                ? 'BONUS VS WINDUP'
+                : hoveredPayloadId === 'seeded_burst'
+                  ? 'PLANTS POP-SEEDS'
+                  : hoveredPayloadId === 'resin_coat'
+                    ? 'RESIN SLOW · +EMBER'
+                    : hoveredPayloadId === 'kiln_ember'
+                      ? 'EMBER BURN · +RESIN'
+                      : 'TIDE SHOVE · +EMBER';
+      ctx.save();
+      ctx.fillStyle = 'rgba(26, 14, 9, 0.88)';
+      ctx.strokeStyle = '#c89b52';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(w - 154, 8, 146, 20, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffefc8';
+      ctx.font = '800 9px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(deltaLabel, w - 81, 18.5);
+      ctx.restore();
+    }
   }
 
   private drawActiveBossAlcoveBar(ctx: CanvasRenderingContext2D, state: RenderState): void {
