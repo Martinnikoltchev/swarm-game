@@ -1,0 +1,13 @@
+{
+  "name": "sunglaze-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "node scripts/build.mjs --check-only",
+    "lint:sim": "node packages/sim-core/scripts/lint-sim.mjs",
+    "test": "node scripts/build.mjs && node --test packages/sim-core/tests/*.test.mjs",
+    "serve": "node scripts/serve-web.mjs"
+  }
+}

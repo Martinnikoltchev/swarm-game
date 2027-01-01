@@ -1,0 +1,13 @@
+{
+  "name": "@game/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@game/sim-core": "workspace:*"
+  },
+  "scripts": {
+    "build": "node ../../scripts/build.mjs",
+    "serve": "node ../../scripts/serve-web.mjs"
+  }
+}
