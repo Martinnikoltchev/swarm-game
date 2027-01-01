@@ -37,6 +37,13 @@ if (vault.protocolHash !== sim.SIM_PROTOCOL_HASH) {
   process.exit(1);
 }
 
+if (vault.vaultVersion !== undefined && vault.vaultVersion !== sim.SIM_PROTOCOL_VERSION) {
+  console.error(
+    `[verify:vault] Protocol version/hash binding mismatch! Vault expects v${vault.vaultVersion}, candidate reports v${sim.SIM_PROTOCOL_VERSION}.`,
+  );
+  process.exit(1);
+}
+
 if (!Array.isArray(vault.replays) || vault.replays.length === 0) {
   console.error('[verify:vault] Holdout vault contains zero replays.');
   process.exit(1);
@@ -61,7 +68,11 @@ for (const entry of vault.replays) {
   assert.equal(res.checkpointMismatches.length, 0, `[${name}] checkpoint mismatches present`);
 
   // 2. Deep-freeze step-by-step check + mid-run serializeState/deserializeState round-trip
-  let state = deepFreeze(sim.createInitialState(replay.seed));
+  let state = deepFreeze(
+    replay.options !== undefined
+      ? sim.createInitialState(replay.seed, replay.options)
+      : sim.createInitialState(replay.seed),
+  );
   const midTick = Math.max(1, Math.floor(replay.inputs.length / 2));
   let restored = null;
 
