@@ -634,70 +634,111 @@ export function drawLayeredBurst(
       );
     }
   } else if (b.kind === 'combo_flash_kiln') {
-    // Roaring fiery kiln-flame vortex eruption!
-    const rg = ctx.createRadialGradient(b.x, b.y, 3, b.x, b.y, b.radius * 1.15);
-    rg.addColorStop(0, '#fff9d6');
-    rg.addColorStop(0.45, '#ff8938');
-    rg.addColorStop(0.85, '#c42e1b');
-    rg.addColorStop(1, 'rgba(196,46,27,0)');
-    ctx.globalAlpha = a * 0.9;
+    // Explosive multi-layer Flash-Kiln detonation: scorching shockwave, 10 flame tongues, sunburst core & shards!
+    const outerR = Math.max(b.radius * 1.45, 78 * (0.65 + ease * 0.45));
+    const rg = ctx.createRadialGradient(b.x, b.y, 4, b.x, b.y, outerR);
+    rg.addColorStop(0, '#fffef0');
+    rg.addColorStop(0.28, '#ffda6b');
+    rg.addColorStop(0.62, '#ff6824');
+    rg.addColorStop(0.88, 'rgba(180, 26, 18, 0.72)');
+    rg.addColorStop(1, 'rgba(140, 20, 12, 0)');
+    ctx.globalAlpha = a * 0.96;
     ctx.fillStyle = rg;
     ctx.beginPath();
-    ctx.arc(b.x, b.y, b.radius * 1.15, 0, Math.PI * 2);
+    ctx.arc(b.x, b.y, outerR, 0, Math.PI * 2);
     ctx.fill();
 
-    drawTaperedArcRibbon(ctx, b.radius * 0.88, Math.PI * 0.85, 14 * a + 2, '#ff6a26', '#fff8d4', a);
-    for (let i = 0; i < 10; i += 1) {
-      const sa = (i / 10) * Math.PI * 2 + ease * 0.8;
+    // Jagged radial kiln-flame petal blast
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.fillStyle = '#ff9838';
+    ctx.strokeStyle = '#fff5cf';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    const petals = 10;
+    for (let i = 0; i < petals * 2; i += 1) {
+      const pa = (i / (petals * 2)) * Math.PI * 2 + ease * 0.35;
+      const rad = i % 2 === 0 ? outerR * 1.06 : outerR * 0.56;
+      const px = Math.cos(pa) * rad;
+      const py = Math.sin(pa) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Hot white-gold shockwave ring
+    ctx.strokeStyle = '#fff8dc';
+    ctx.lineWidth = 7 * a + 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, outerR * 0.92, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    for (let i = 0; i < 12; i += 1) {
+      const sa = (i / 12) * Math.PI * 2 + ease * 0.6;
+      drawCeramicShard(
+        ctx,
+        b.x + Math.cos(sa) * outerR * (0.58 + ease * 0.52),
+        b.y + Math.sin(sa) * outerR * (0.58 + ease * 0.52),
+        sa + ease * 2.4,
+        0.95,
+        i % 2 === 0 ? '#ff6a26' : '#f2c178',
+        '#fff9df',
+        a,
+      );
       drawSpark(
         ctx,
-        b.x + Math.cos(sa) * b.radius * (0.55 + ease * 0.65),
-        b.y + Math.sin(sa) * b.radius * (0.55 + ease * 0.65),
-        sa,
-        12 * a + 4,
-        3.2,
-        i % 2 === 0 ? '#fff5c8' : '#ff7b3b',
+        b.x + Math.cos(sa + 0.16) * outerR * (0.72 + ease * 0.48),
+        b.y + Math.sin(sa + 0.16) * outerR * (0.72 + ease * 0.48),
+        sa + 0.16,
+        17 * a + 5,
+        3.8,
+        i % 2 === 0 ? '#fffbe0' : '#ff7b3b',
         a,
       );
     }
   } else if (b.kind === 'combo_steam') {
-    // Billowing translucent aqua-ivory pressurized steam clouds
-    for (let i = 0; i < 7; i += 1) {
-      const sa = (i / 7) * Math.PI * 2 + b.id * 0.3;
-      const dist = b.radius * (0.25 + ease * 0.65);
+    // Pressurized aqua-ivory billowing steam detonation!
+    const outerR = Math.max(b.radius * 1.25, 56 * (0.6 + ease * 0.5));
+    for (let i = 0; i < 9; i += 1) {
+      const sa = (i / 9) * Math.PI * 2 + b.id * 0.3;
+      const dist = outerR * (0.28 + ease * 0.62);
       drawDustPuff(
         ctx,
         b.x + Math.cos(sa) * dist,
-        b.y + Math.sin(sa) * dist - ease * 10,
-        (b.radius * 0.36) * (0.7 + ease * 0.5),
-        i % 2 === 0 ? '#ebffff' : '#9ee2ee',
-        a * 0.6,
+        b.y + Math.sin(sa) * dist - ease * 14,
+        (outerR * 0.42) * (0.7 + ease * 0.45),
+        i % 2 === 0 ? '#f4ffff' : '#8cd8eb',
+        a * 0.72,
       );
     }
-    ctx.strokeStyle = '#d4faff';
-    ctx.globalAlpha = a * 0.92;
-    ctx.lineWidth = 3.6 * a + 1;
+    ctx.strokeStyle = '#e0fbff';
+    ctx.globalAlpha = a * 0.96;
+    ctx.lineWidth = 5 * a + 1.5;
     ctx.beginPath();
-    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+    ctx.arc(b.x, b.y, outerR, 0, Math.PI * 2);
     ctx.stroke();
   } else if (b.kind === 'combo_brittle' || b.kind === 'seed_pop') {
     const isSeed = b.kind === 'seed_pop';
     const col = isSeed ? '#8bd454' : '#7ae7ff';
     const hi = isSeed ? '#f2ffd0' : '#f2ffff';
+    const outerR = Math.max(b.radius * 1.2, 46);
     ctx.strokeStyle = hi;
-    ctx.globalAlpha = a * 0.95;
-    ctx.lineWidth = 3.5 * a + 1;
+    ctx.globalAlpha = a * 0.96;
+    ctx.lineWidth = 4.6 * a + 1.2;
     ctx.beginPath();
-    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+    ctx.arc(b.x, b.y, outerR, 0, Math.PI * 2);
     ctx.stroke();
-    for (let i = 0; i < 8; i += 1) {
-      const sa = (i / 8) * Math.PI * 2 + 0.2;
+    for (let i = 0; i < 10; i += 1) {
+      const sa = (i / 10) * Math.PI * 2 + 0.2;
       drawCeramicShard(
         ctx,
-        b.x + Math.cos(sa) * b.radius * (0.45 + ease * 0.7),
-        b.y + Math.sin(sa) * b.radius * (0.45 + ease * 0.7),
+        b.x + Math.cos(sa) * outerR * (0.48 + ease * 0.7),
+        b.y + Math.sin(sa) * outerR * (0.48 + ease * 0.7),
         sa + ease * 2.1,
-        0.75,
+        0.85,
         col,
         hi,
         a,
@@ -809,6 +850,98 @@ export function drawBossSmokeWisps(
         ctx.fill();
       }
     }
+  }
+  ctx.restore();
+}
+
+export interface AftermathDecal {
+  id: number;
+  x: number;
+  y: number;
+  bornTick: number;
+  lifeTicks: number;
+  radius: number;
+  kind: 'scorch' | 'shards';
+}
+
+export function drawAftermathDecals(
+  ctx: CanvasRenderingContext2D,
+  decals: readonly AftermathDecal[],
+  tick: number,
+): void {
+  ctx.save();
+  for (const d of decals) {
+    const age = tick - d.bornTick;
+    if (age < 0 || age >= d.lifeTicks) continue;
+    const alpha = Math.pow(1 - age / d.lifeTicks, 1.35);
+    ctx.globalAlpha = alpha * (d.kind === 'scorch' ? 0.34 : 0.46);
+    if (d.kind === 'scorch') {
+      const g = ctx.createRadialGradient(d.x, d.y, 2, d.x, d.y, d.radius);
+      g.addColorStop(0, '#2a120a');
+      g.addColorStop(0.55, '#471e10');
+      g.addColorStop(1, 'rgba(71,30,16,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(d.x, d.y, d.radius, d.radius * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      for (let i = 0; i < 4; i += 1) {
+        const a = detHash(d.id * 17 + i * 31) * Math.PI * 2;
+        const dist = d.radius * (0.35 + detHash(d.id * 29 + i * 13) * 0.65);
+        drawCeramicShard(
+          ctx,
+          d.x + Math.cos(a) * dist,
+          d.y + Math.sin(a) * dist * 0.72,
+          a,
+          0.45 + detHash(d.id * 11 + i) * 0.25,
+          i % 2 === 0 ? '#5c3b2c' : '#c8a684',
+          '#efe2cb',
+          alpha * 0.55,
+        );
+      }
+    }
+  }
+  ctx.restore();
+}
+
+export interface FloatingCallout {
+  id: number;
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  bornTick: number;
+  lifeTicks: number;
+  scale: number;
+}
+
+export function drawFloatingCallouts(
+  ctx: CanvasRenderingContext2D,
+  callouts: readonly FloatingCallout[],
+  tick: number,
+): void {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const c of callouts) {
+    const age = tick - c.bornTick;
+    if (age < 0 || age >= c.lifeTicks) continue;
+    const t = age / c.lifeTicks;
+    const pop = t < 0.14 ? 0.7 + (t / 0.14) * 0.45 : 1.15 - (t - 0.14) * 0.2;
+    const alpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+    const dy = -age * 0.85 - 24;
+    ctx.save();
+    ctx.translate(c.x, c.y + dy);
+    ctx.scale(c.scale * pop, c.scale * pop);
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.font = '900 13px Georgia, system-ui, serif';
+    ctx.lineWidth = 4.2;
+    ctx.strokeStyle = '#1d0f09';
+    ctx.lineJoin = 'round';
+    ctx.strokeText(c.text, 0, 0);
+    ctx.fillStyle = c.color;
+    ctx.fillText(c.text, 0, 0);
+    ctx.restore();
   }
   ctx.restore();
 }

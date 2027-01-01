@@ -114,17 +114,27 @@
               <div>
                 <h2 id="kiln-heading">Hot Kiln · Band Mended</h2>
                 <span class="sub-chip" id="kiln-stipend-note">+4g Stipend</span>
+                <span class="tier-cue" id="kiln-tier-cue"></span>
               </div>
               <div class="draft-wallet">
-                <span class="curr curr-gold"><i class="icon-coin"></i><strong id="kiln-gold">0</strong></span>
+                <div class="gold-interest-wrap">
+                  <span class="curr curr-gold"><i class="icon-coin"></i><strong id="kiln-gold">0</strong></span>
+                  <div class="interest-pips" id="kiln-interest-pips" aria-label="Interest threshold pips (5g, 10g, 15g, 20g)">
+                    <span class="ipip" title="5g (+1g interest)"></span>
+                    <span class="ipip" title="10g (+2g interest)"></span>
+                    <span class="ipip" title="15g (+3g interest)"></span>
+                    <span class="ipip" title="20g (+4g interest max)"></span>
+                  </div>
+                </div>
                 <span class="curr curr-shard"><i class="icon-shard"></i><strong id="kiln-shards">0</strong></span>
+                <button type="button" class="btn btn-lock" id="btn-kiln-lock" title="Lock tray for next Hot Kiln (L)">Lock (L)</button>
                 <button type="button" class="btn" id="btn-kiln-roll">Reroll 2g</button>
                 <button type="button" class="btn btn-primary" id="btn-kiln-close">Leave (Esc)</button>
               </div>
             </div>
 
             <div class="tray-section">
-              <div class="section-label">Active Chorus Line <small>(1 = Fast Opener → End = Finisher · ←/→ swaps order)</small></div>
+              <div class="section-label">Active Chorus Line <small>(1 = Fast Opener → End = Finisher · ←/→ swaps · Sell refunds full Gold)</small></div>
               <div class="line-row" id="kiln-line"></div>
             </div>
 
@@ -134,7 +144,7 @@
             </div>
 
             <div class="tray-section">
-              <div class="section-label">Sideboard Shelf <small>(3 reserve slots — swap guardians or mount payloads)</small></div>
+              <div class="section-label">Sideboard Shelf <small>(3 reserve slots — pick a holder to Mount/Swap, or Sell reserve guardians)</small></div>
               <div class="sideboard-row" id="kiln-sideboard"></div>
             </div>
           </div>

@@ -109,8 +109,11 @@ const elLvlCards = document.getElementById('lvl-cards') as HTMLElement;
 const elKilnOverlay = document.getElementById('kiln-overlay') as HTMLElement;
 const elKilnHeading = document.getElementById('kiln-heading') as HTMLElement;
 const elKilnStipendNote = document.getElementById('kiln-stipend-note') as HTMLElement;
+const elKilnTierCue = document.getElementById('kiln-tier-cue') as HTMLElement;
+const elKilnInterestPips = Array.from(document.querySelectorAll<HTMLElement>('#kiln-interest-pips .ipip'));
 const elKilnGold = document.getElementById('kiln-gold') as HTMLElement;
 const elKilnShards = document.getElementById('kiln-shards') as HTMLElement;
+const btnKilnLock = document.getElementById('btn-kiln-lock') as HTMLButtonElement;
 const btnKilnRoll = document.getElementById('btn-kiln-roll') as HTMLButtonElement;
 const btnKilnClose = document.getElementById('btn-kiln-close') as HTMLButtonElement;
 const elKilnLine = document.getElementById('kiln-line') as HTMLElement;
@@ -200,10 +203,13 @@ function formatLossCause(cause: LossCause | null): string {
 function getLevelUpTargets(): Array<{ label: string; ref: DraftTargetRef }> {
   const list: Array<{ label: string; ref: DraftTargetRef }> = [];
   for (const g of state.guardians) {
-    const tag = g.payloads.length >= g.maxPayloadSlots ? 'SWAP' : `${g.payloads.length}/${g.maxPayloadSlots}`;
+    const equipped = g.payloads.map((p) => PAYLOAD_CATALOG[p].label).join('/');
+    const tag = g.payloads.length >= g.maxPayloadSlots ? `SWAP: ${equipped}` : `${g.payloads.length}/${g.maxPayloadSlots}`;
     list.push({ label: `${g.slotIndex + 1} · ${g.label} (${tag})`, ref: { kind: 'guardian', slotIndex: g.slotIndex } });
   }
-  list.push({ label: `Hero (${state.hero.payloads.length}/1)`, ref: { kind: 'hero' } });
+  const heroEq = state.hero.payloads.map((p) => PAYLOAD_CATALOG[p].label).join('/');
+  const heroTag = state.hero.payloads.length >= 1 ? `SWAP: ${heroEq}` : '0/1';
+  list.push({ label: `Hero (${heroTag})`, ref: { kind: 'hero' } });
   const emptySb = state.sideboard.findIndex((s) => s.kind === 'empty');
   if (emptySb >= 0) {
     list.push({ label: `Shelf #${emptySb + 1}`, ref: { kind: 'sideboard', sideboardIndex: emptySb } });
@@ -303,6 +309,9 @@ function rebuildLevelUpDom(): void {
     const tag = document.createElement('span');
     tag.className = 'tile-tag';
     tag.textContent = def.tag;
+    const comboHintEl = document.createElement('div');
+    comboHintEl.className = 'tile-combo-hint';
+    comboHintEl.textContent = def.comboHint;
 
     const actions = document.createElement('div');
     actions.className = 'tile-actions';
@@ -334,6 +343,7 @@ function rebuildLevelUpDom(): void {
 
     card.appendChild(title);
     card.appendChild(tag);
+    card.appendChild(comboHintEl);
     if (synHint) {
       const syn = document.createElement('span');
       syn.className = 'tile-synergy';
@@ -357,12 +367,26 @@ function rebuildKilnDom(): void {
     tray.interestBonus > 0
       ? `+${tray.stipendBase}g Stipend  +${tray.interestBonus}g Interest${interestNote}`
       : `+${tray.stipendBase}g Stipend${interestNote}`;
+
+  const remBoss = Math.max(0, Math.ceil(state.bossArrivalSec - state.elapsedTicks / 60));
+  const nextTier = Math.min(4, tray.tier + 1);
+  elKilnTierCue.textContent =
+    tray.tier < 4
+      ? `Next: Tier ${nextTier} (+${nextTier}g base stipend, hotter waves) · Boss ${formatTime(remBoss)}`
+      : `Max Tier · Boss ${state.bossSpawned ? 'ACTIVE' : formatTime(remBoss)}`;
+
   elKilnGold.textContent = String(state.gold);
+  elKilnInterestPips.forEach((pip, i) => {
+    pip.classList.toggle('lit', state.economyMode === 'surge_interest' && state.gold >= (i + 1) * ECONOMY_RULES.interestPerGold);
+  });
   elKilnShards.textContent = String(state.shards);
+  btnKilnLock.textContent = tray.locked ? 'Locked (L)' : 'Lock (L)';
+  btnKilnLock.classList.toggle('locked', tray.locked);
   btnKilnRoll.textContent = `Reroll ${ECONOMY_RULES.rollCost}g`;
   btnKilnRoll.disabled = state.gold < ECONOMY_RULES.rollCost;
 
-  // Active Chorus Line reorder row (with compact sculpted beast portraits!)
+  // Active Chorus Line reorder + Sell/Refund controls
+  const canSellActive = state.guardians.length > 1;
   elKilnLine.innerHTML = '';
   state.guardians.forEach((g, idx) => {
     const slot = document.createElement('div');
@@ -386,13 +410,13 @@ function rebuildKilnDom(): void {
     slot.appendChild(left);
 
     const ctrls = document.createElement('div');
-    ctrls.style.display = 'flex';
-    ctrls.style.gap = '3px';
+    ctrls.className = 'line-ctrls';
     if (idx > 0) {
       const bL = document.createElement('button');
       bL.type = 'button';
       bL.className = 'btn-mini';
       bL.textContent = '←';
+      bL.title = 'Move earlier in Chorus Line';
       bL.addEventListener('click', () => sendDraftCmdNow({ type: 'line_swap', indexA: idx, indexB: idx - 1 }));
       ctrls.appendChild(bL);
     }
@@ -401,9 +425,20 @@ function rebuildKilnDom(): void {
       bR.type = 'button';
       bR.className = 'btn-mini';
       bR.textContent = '→';
+      bR.title = 'Move later in Chorus Line';
       bR.addEventListener('click', () => sendDraftCmdNow({ type: 'line_swap', indexA: idx, indexB: idx + 1 }));
       ctrls.appendChild(bR);
     }
+    const sellRefund = g.pieces * ECONOMY_RULES.pieceCost;
+    const bSell = document.createElement('button');
+    bSell.type = 'button';
+    bSell.className = 'btn-mini sell';
+    bSell.textContent = `Sell +${sellRefund}g`;
+    bSell.disabled = !canSellActive;
+    bSell.title = canSellActive ? `Refund ${sellRefund}g and keep all held payloads` : 'Keep at least 1 active guardian';
+    bSell.addEventListener('click', () => sendDraftCmdNow({ type: 'kiln_sell_guardian', source: 'active', index: idx }));
+    ctrls.appendChild(bSell);
+
     slot.appendChild(ctrls);
     elKilnLine.appendChild(slot);
   });
@@ -411,17 +446,26 @@ function rebuildKilnDom(): void {
     const empty = document.createElement('div');
     empty.className = 'line-slot';
     empty.style.borderStyle = 'dashed';
-    empty.style.opacity = '0.58';
-    empty.innerHTML = `<div class="line-info"><strong>${i + 1}. Open</strong><span class="line-pips">Buy unowned piece</span></div>`;
+    empty.style.opacity = '0.68';
+    empty.innerHTML = `<div class="line-info"><strong>${i + 1}. Open</strong><span class="line-pips">Deploy new guardian</span></div>`;
     elKilnLine.appendChild(empty);
   }
 
-  // 5 Guardian Piece Cards
+  // 5 Guardian Piece Cards (preserving frozen unbought slots and showing clean SOLD slots!)
   const shopCounts = new Map<string, number>();
-  for (const k of tray.cards) shopCounts.set(k, (shopCounts.get(k) ?? 0) + 1);
+  for (const k of tray.cards) {
+    if (k !== null) shopCounts.set(k, (shopCounts.get(k) ?? 0) + 1);
+  }
   const lastActive = state.guardians[state.guardians.length - 1];
   elKilnCards.innerHTML = '';
   tray.cards.forEach((kind, idx) => {
+    if (kind === null) {
+      const sold = document.createElement('div');
+      sold.className = 'draft-tile sold-slot';
+      sold.innerHTML = `<div class="tile-title">Sold</div><div class="tile-meta">Refills next Kiln</div>`;
+      elKilnCards.appendChild(sold);
+      return;
+    }
     const def = GUARDIAN_CATALOG[kind];
     const owned = state.guardians.find((g) => g.kind === kind);
     const sbOwned = state.sideboard.find((s) => s.kind === 'guardian' && s.guardian.kind === kind);
@@ -433,10 +477,17 @@ function rebuildKilnDom(): void {
 
     const card = document.createElement('div');
     const canAfford = state.gold >= ECONOMY_RULES.pieceCost;
-    card.className = `draft-tile${idx === kilnFocusCard ? ' focused' : ''}${isGildNext ? (canAfford ? ' gild3' : ' gild3 unaffordable') : isUpgrade2 ? ' upgrade2' : ''}`;
+    card.className = `draft-tile${idx === kilnFocusCard ? ' focused' : ''}${tray.locked ? ' locked-card' : ''}${isGildNext ? (canAfford ? ' gild3' : ' gild3 unaffordable') : isUpgrade2 ? ' upgrade2' : ''}`;
     card.addEventListener('mouseenter', () => {
       kilnFocusCard = idx;
     });
+
+    if (tray.locked) {
+      const lockBadge = document.createElement('span');
+      lockBadge.className = 'lock-ribbon';
+      lockBadge.textContent = 'LOCKED';
+      card.appendChild(lockBadge);
+    }
 
     const pCanvas = document.createElement('canvas');
     pCanvas.width = 76;
@@ -515,48 +566,85 @@ function rebuildKilnDom(): void {
     elKilnCards.appendChild(card);
   });
 
-  // 3-Slot Unified Sideboard Shelf
-  const firstGuardian = state.guardians[0];
+  // 3-Slot Unified Sideboard Shelf w/ EXPLICIT inline target selection + reserve Sell/Refund!
   elKilnSideboard.innerHTML = '';
   state.sideboard.forEach((slot, sbIdx) => {
     const el = document.createElement('div');
-    el.className = `sb-slot${slot.kind !== 'empty' ? ' filled' : ''}`;
+    el.className = `sb-slot${slot.kind !== 'empty' ? ' filled sb-slot-stacked' : ''}`;
     if (slot.kind === 'empty') {
       el.innerHTML = `<span>Shelf ${sbIdx + 1} · Empty</span>`;
     } else if (slot.kind === 'payload') {
       const pDef = PAYLOAD_CATALOG[slot.payloadId];
-      el.innerHTML = `<span>${pDef.label} (${pDef.tag})</span>`;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn-mini buy';
-      btn.textContent = firstGuardian ? `Mount → ${firstGuardian.label}` : 'Mount → Hero';
-      btn.style.flex = '0 0 auto';
-      btn.addEventListener('click', () => {
-        sendDraftCmdNow({
-          type: 'sideboard_mount_payload',
-          sideboardIndex: sbIdx,
-          target: firstGuardian ? { kind: 'guardian', slotIndex: 0 } : { kind: 'hero' },
-        });
-      });
-      el.appendChild(btn);
-    } else {
-      const gDef = GUARDIAN_CATALOG[slot.guardian.kind];
-      el.innerHTML = `<span>${gDef.label} (${slot.guardian.pieces}/3)</span>`;
-      if (state.guardians.length > 0) {
+      const head = document.createElement('div');
+      head.className = 'sb-head';
+      head.innerHTML = `<span><strong>${pDef.label}</strong> · ${pDef.tag}</span>`;
+      el.appendChild(head);
+
+      const targetsRow = document.createElement('div');
+      targetsRow.className = 'sb-targets';
+      for (const g of state.guardians) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn-mini buy';
-        btn.textContent = lastActive ? `Swap → ${lastActive.label}` : 'Swap #4';
-        btn.style.flex = '0 0 auto';
+        btn.textContent = `→ ${g.label}`;
+        btn.title = g.payloads.length >= g.maxPayloadSlots
+          ? `Replace on ${g.label} (${g.payloads.map((p) => PAYLOAD_CATALOG[p].label).join('/')})`
+          : `Mount onto ${g.label}`;
+        btn.addEventListener('click', () => {
+          sendDraftCmdNow({
+            type: 'sideboard_mount_payload',
+            sideboardIndex: sbIdx,
+            target: { kind: 'guardian', slotIndex: g.slotIndex },
+          });
+        });
+        targetsRow.appendChild(btn);
+      }
+      const btnHero = document.createElement('button');
+      btnHero.type = 'button';
+      btnHero.className = 'btn-mini buy';
+      btnHero.textContent = '→ Hero';
+      btnHero.addEventListener('click', () => {
+        sendDraftCmdNow({
+          type: 'sideboard_mount_payload',
+          sideboardIndex: sbIdx,
+          target: { kind: 'hero' },
+        });
+      });
+      targetsRow.appendChild(btnHero);
+      el.appendChild(targetsRow);
+    } else {
+      const gDef = GUARDIAN_CATALOG[slot.guardian.kind];
+      const sellVal = slot.guardian.pieces * ECONOMY_RULES.pieceCost;
+      const head = document.createElement('div');
+      head.className = 'sb-head';
+      head.innerHTML = `<span><strong>${gDef.label}</strong> (${slot.guardian.pieces}/3)</span>`;
+      const btnSell = document.createElement('button');
+      btnSell.type = 'button';
+      btnSell.className = 'btn-mini sell';
+      btnSell.textContent = `Sell +${sellVal}g`;
+      btnSell.addEventListener('click', () => {
+        sendDraftCmdNow({ type: 'kiln_sell_guardian', source: 'sideboard', index: sbIdx });
+      });
+      head.appendChild(btnSell);
+      el.appendChild(head);
+
+      const targetsRow = document.createElement('div');
+      targetsRow.className = 'sb-targets';
+      for (const g of state.guardians) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-mini buy';
+        btn.textContent = `⇄ #${g.slotIndex + 1} ${g.label}`;
         btn.addEventListener('click', () => {
           sendDraftCmdNow({
             type: 'sideboard_swap_guardian',
             sideboardIndex: sbIdx,
-            activeSlotIndex: state.guardians.length - 1,
+            activeSlotIndex: g.slotIndex,
           });
         });
-        el.appendChild(btn);
+        targetsRow.appendChild(btn);
       }
+      el.appendChild(targetsRow);
     }
     elKilnSideboard.appendChild(el);
   });
@@ -663,9 +751,9 @@ function updateHud(): void {
     const targets = getLevelUpTargets();
     const hovered = rs.pendingLevelUp.cards[lvlFocusCard] ?? rs.pendingLevelUp.cards[0]!;
     const targetRef = targets[lvlFocusTargetIdx]?.ref ?? { kind: 'hero' };
-    renderer.renderPreview(previewCanvas, buildChorusPreviewState(state, hovered, targetRef, previewTick));
+    renderer.renderPreview(previewCanvas, buildChorusPreviewState(state, hovered, targetRef, previewTick), hovered);
   } else if (rs.phase === 'kiln' && rs.pendingKiln) {
-    const sig = `K:${rs.tick}:${rs.economy.gold}:${rs.shards}:${kilnFocusCard}:${rs.pendingKiln.cards.join(',')}:${rs.guardians.map((g) => g.kind + g.pieces).join(',')}:${rs.sideboard.map((s) => s.kind).join(',')}`;
+    const sig = `K:${rs.tick}:${rs.economy.gold}:${rs.shards}:${kilnFocusCard}:${rs.pendingKiln.locked}:${rs.pendingKiln.cards.map((c) => c ?? 'sold').join(',')}:${rs.guardians.map((g) => g.kind + g.pieces + g.payloads.join('+')).join(',')}:${rs.sideboard.map((s) => s.kind + (s.kind === 'guardian' ? s.guardian.kind + s.guardian.pieces : s.kind === 'payload' ? s.payloadId : '')).join(',')}`;
     if (sig !== lastDraftSignature) {
       lastDraftSignature = sig;
       rebuildKilnDom();
@@ -774,6 +862,10 @@ sampler.setCallbacks({
         renderFrame();
         return true;
       }
+      if (code === 'KeyL') {
+        sendDraftCmdNow({ type: 'kiln_toggle_lock' });
+        return true;
+      }
       if (code === 'KeyX' || code === 'KeyQ') {
         sendDraftCmdNow({ type: 'shard_reroll', cardIndex: kilnFocusCard });
         return true;
@@ -783,7 +875,8 @@ sampler.setCallbacks({
         return true;
       }
       if (code === 'Enter' || code === 'Space') {
-        const kind = state.pendingKiln.cards[kilnFocusCard]!;
+        const kind = state.pendingKiln.cards[kilnFocusCard];
+        if (!kind) return true;
         const owned = state.guardians.some((g) => g.kind === kind);
         sendDraftCmdNow(
           !owned && state.guardians.length >= 4
@@ -837,6 +930,7 @@ function stopReplay(): void {
   renderFrame();
 }
 
+btnKilnLock.addEventListener('click', () => sendDraftCmdNow({ type: 'kiln_toggle_lock' }));
 btnKilnRoll.addEventListener('click', () => sendDraftCmdNow({ type: 'kiln_roll' }));
 btnKilnClose.addEventListener('click', () => sendDraftCmdNow({ type: 'kiln_close' }));
 btnBandCycle.addEventListener('click', () => switchBand(state.bandId === 'vanguard' ? 'bastion' : 'vanguard'));

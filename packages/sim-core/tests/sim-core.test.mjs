@@ -87,8 +87,8 @@ test('detSortBy enforces total order and hashFloat64 normalizes -0 to +0', () =>
   assert.equal(hashToHex(hashFloat64(2166136261, -0)), hashToHex(hashFloat64(2166136261, 0)));
 });
 
-test('v3 stepSim is pure and deterministic across bands, chorusMode, and economyMode', () => {
-  assert.equal(SIM_PROTOCOL_VERSION, 3);
+test('v4 stepSim is pure and deterministic across bands, chorusMode, and economyMode', () => {
+  assert.equal(SIM_PROTOCOL_VERSION, 4);
   const configs = [
     { bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'kiln_tier' },
     { bandId: 'bastion', chorusMode: 'chorus', economyMode: 'surge_interest' },
@@ -158,7 +158,7 @@ test('Level-Up 5 distinct payloads, live preview, single-slot Shard reroll & ful
     phase: 'kiln',
     gold: 40,
     kilnTier: 1,
-    pendingKiln: { tier: 1, cards: ['lion', 'crane', 'boar', 'ibis', 'tortoise'], stipendBase: 1, interestBonus: 1, kilnId: 1 },
+    pendingKiln: { tier: 1, cards: ['lion', 'crane', 'boar', 'ibis', 'tortoise'], locked: false, stipendBase: 1, interestBonus: 1, kilnId: 1 },
   };
   kilnState = stepSim(kilnState, {
     players: [{ moveX: 0, moveY: 0, strike: false, togglePause: false, restart: false, draftCmd: { type: 'kiln_buy', cardIndex: 0 } }],
@@ -327,4 +327,120 @@ test('runReplay rejects mismatched protocol/tickRate/checkpoints/finalHash', () 
   assert.equal(runReplay({ ...replay, protocolHash: '00000000' }).ok, false);
   assert.equal(runReplay({ ...replay, tickRate: SIM_TICK_RATE + 1 }).ok, false);
   assert.equal(runReplay({ ...replay, finalHash: 'cafebabe' }).ok, false);
+});
+
+test('v4 Shop Lock/Freeze persists across close/reopen, preserves unbought cards on buy, and unlocks on Roll', () => {
+  let state = createInitialState(8888, { bandId: 'vanguard', economyMode: 'surge_interest' });
+  state = {
+    ...state,
+    phase: 'kiln',
+    gold: 20,
+    shards: 1,
+    kilnTier: 1,
+    pendingKiln: {
+      tier: 1,
+      cards: ['boar', 'owl', 'ibis', 'tortoise', 'lion'],
+      locked: false,
+      stipendBase: 1,
+      interestBonus: 2,
+      kilnId: 1,
+    },
+  };
+  const cmdStep = (s, draftCmd) =>
+    stepSim(s, { players: [{ moveX: 0, moveY: 0, strike: false, togglePause: false, restart: false, draftCmd }] });
+
+  // Lock tray
+  state = cmdStep(state, { type: 'kiln_toggle_lock' });
+  assert.equal(state.kilnLocked, true);
+  assert.equal(state.pendingKiln.locked, true);
+  assert.deepEqual(state.kilnSavedCards, ['boar', 'owl', 'ibis', 'tortoise', 'lion']);
+
+  // Buy slot 0 (Boar) while locked -> slot 0 becomes null, other 4 stay intact!
+  state = cmdStep(state, { type: 'kiln_buy', cardIndex: 0 });
+  assert.equal(state.pendingKiln.cards[0], null);
+  assert.deepEqual(state.pendingKiln.cards.slice(1), ['owl', 'ibis', 'tortoise', 'lion']);
+  assert.equal(state.kilnLocked, true);
+
+  // Surgical Shard reroll on slot 1 updates locked snapshot cleanly
+  const beforeOwl = state.pendingKiln.cards[1];
+  state = cmdStep(state, { type: 'shard_reroll', cardIndex: 1 });
+  assert.notEqual(state.pendingKiln.cards[1], beforeOwl);
+  assert.equal(state.kilnSavedCards[1], state.pendingKiln.cards[1]);
+
+  // Round-trip serializeState / deserializeState with locked tray + null bought slot
+  const json = serializeState(state);
+  const restored = deserializeState(json);
+  assert.equal(computeStateHash(restored), computeStateHash(state));
+  assert.equal(restored.kilnLocked, true);
+  assert.equal(restored.pendingKiln.cards[0], null);
+
+  const badSaved = JSON.parse(json);
+  badSaved.kilnSavedCards = ['invalid_beast'];
+  assert.throws(() => deserializeState(JSON.stringify(badSaved)), /bad kilnSavedCards entry/);
+
+  // Close & reopen next Hot Kiln -> unbought locked cards preserved, sold slot refilled!
+  const expectedTail = state.pendingKiln.cards.slice(1);
+  state = cmdStep(state, { type: 'kiln_close' });
+  assert.equal(state.phase, 'running');
+  assert.equal(state.kilnLocked, true);
+  const readyState = { ...state, kilnHot: true, kilnHeat01: 1, hero: { ...state.hero, x: state.kilns[0].x, y: state.kilns[0].y } };
+  const reopened = stepSim(readyState, {
+    players: [{ moveX: 0, moveY: 0, strike: false, togglePause: false, restart: false, interact: true }],
+  });
+  assert.equal(reopened.phase, 'kiln');
+  assert.equal(reopened.pendingKiln.locked, true);
+  assert.ok(reopened.pendingKiln.cards[0] !== null);
+  assert.deepEqual(reopened.pendingKiln.cards.slice(1), expectedTail);
+
+  // Explicit Roll unlocks and deals 5 fresh cards
+  const rolled = cmdStep(reopened, { type: 'kiln_roll' });
+  assert.equal(rolled.kilnLocked, false);
+  assert.equal(rolled.pendingKiln.locked, false);
+  assert.equal(rolled.kilnSavedCards, null);
+});
+
+test('v4 Sell/Refund blocks last active guardian and transfers payloads losslessly', () => {
+  let state = createInitialState(9991, { bandId: 'vanguard', economyMode: 'surge_interest' });
+  state = {
+    ...state,
+    phase: 'kiln',
+    gold: 2,
+    kilnTier: 1,
+    guardians: [
+      { ...state.guardians[0], pieces: 2, maxPayloadSlots: 2, payloads: ['resin_coat', 'kiln_ember'] },
+      { ...state.guardians[1], pieces: 1, maxPayloadSlots: 1, payloads: ['tide_surge'] },
+    ],
+    sideboard: [
+      { kind: 'guardian', guardian: { kind: 'boar', pieces: 2, gilded: false, payloads: ['seeded_burst'] } },
+      { kind: 'empty' },
+      { kind: 'empty' },
+    ],
+    pendingKiln: { tier: 1, cards: ['owl', 'ibis', 'tortoise', 'crane', 'lion'], locked: false, stipendBase: 1, interestBonus: 0, kilnId: 1 },
+  };
+  const cmdStep = (s, draftCmd) =>
+    stepSim(s, { players: [{ moveX: 0, moveY: 0, strike: false, togglePause: false, restart: false, draftCmd }] });
+
+  // Sell reserve Boar (2 pieces = +12g), seeded_burst transfers cleanly to open slot/hero/sideboard
+  state = cmdStep(state, { type: 'kiln_sell_guardian', source: 'sideboard', index: 0 });
+  assert.equal(state.gold, 14);
+  assert.equal(state.sideboard[0].kind, 'empty');
+  assert.deepEqual(state.hero.payloads, ['seeded_burst']);
+
+  // Sell active Lion (2 pieces = +12g -> 26g), both payloads preserved on surviving Crane/sideboard!
+  state = cmdStep(state, { type: 'kiln_sell_guardian', source: 'active', index: 0 });
+  assert.equal(state.gold, 26);
+  assert.equal(state.guardians.length, 1);
+  const allPayloads = [
+    ...state.guardians.flatMap((g) => g.payloads),
+    ...state.hero.payloads,
+    ...state.sideboard.flatMap((s) => (s.kind === 'payload' ? [s.payloadId] : [])),
+  ].sort();
+  assert.deepEqual(allPayloads, ['kiln_ember', 'resin_coat', 'seeded_burst', 'tide_surge']);
+
+  // Hard invariant: selling LAST active guardian is strictly blocked!
+  const beforeLastSell = computeStateHash({ ...state, tickEvents: [] });
+  state = cmdStep(state, { type: 'kiln_sell_guardian', source: 'active', index: 0 });
+  assert.equal(state.guardians.length, 1);
+  assert.equal(state.gold, 26);
+  assert.equal(computeStateHash(state), beforeLastSell);
 });

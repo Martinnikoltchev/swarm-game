@@ -82,8 +82,10 @@ export type SoundEventKind =
   | 'kiln_ready'
   | 'kiln_open'
   | 'kiln_roll'
+  | 'kiln_lock'
   | 'shard_reroll'
   | 'piece_buy'
+  | 'guardian_sell'
   | 'guardian_gild_fuse'
   | 'pillar_echo'
   | 'combo_flash_kiln'
@@ -155,6 +157,14 @@ export type DraftCommand =
       sideboardIndex: number;
       target: DraftTargetRef;
       replacePayloadIndex?: number;
+    }
+  | {
+      type: 'kiln_toggle_lock';
+    }
+  | {
+      type: 'kiln_sell_guardian';
+      source: 'active' | 'sideboard';
+      index: number;
     }
   | {
       type: 'kiln_close';
@@ -335,7 +345,8 @@ export interface PendingLevelUpState {
 
 export interface PendingKilnState {
   tier: number;
-  cards: GuardianKind[];
+  cards: Array<GuardianKind | null>;
+  locked: boolean;
   stipendBase: number;
   interestBonus: number;
   kilnId: number;
@@ -391,6 +402,8 @@ export interface SimState {
   kilnTier: number;
   kilnHeat01: number;
   kilnHot: boolean;
+  kilnLocked: boolean;
+  kilnSavedCards: Array<GuardianKind | null> | null;
   kilnCrisisContributed: boolean;
   kilnBreatherTicks: number;
   pendingLevelUp: PendingLevelUpState | null;
@@ -452,6 +465,9 @@ export interface RenderState {
     kilnTier: number;
     kilnHeat01: number;
     kilnHot: boolean;
+    kilnLocked: boolean;
+    canSellActive: boolean;
+    sellRefundPerPiece: number;
     canAffordPiece: boolean;
     needsRepair: boolean;
     pieceCost: number;
