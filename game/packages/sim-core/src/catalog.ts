@@ -11,6 +11,7 @@ import type {
 
 export interface GuardianCatalogEntry {
   kind: GuardianKind;
+  tier: 1 | 2 | 3;
   label: string;
   glaze: GuardianGlaze;
   formationRole: GuardianFormationRole;
@@ -34,11 +35,18 @@ export const GUARDIAN_ORDER: readonly GuardianKind[] = [
   'owl',
   'ibis',
   'tortoise',
+  'ram',
+  'falcon',
+  'cobra',
+  'stag',
+  'bull',
+  'griffin',
 ];
 
 export const GUARDIAN_CATALOG: Record<GuardianKind, GuardianCatalogEntry> = {
   lion: {
     kind: 'lion',
+    tier: 1,
     label: 'Lion',
     glaze: 'cobalt',
     formationRole: 'vanguard',
@@ -56,6 +64,7 @@ export const GUARDIAN_CATALOG: Record<GuardianKind, GuardianCatalogEntry> = {
   },
   crane: {
     kind: 'crane',
+    tier: 1,
     label: 'Crane',
     glaze: 'celadon',
     formationRole: 'flanker',
@@ -73,6 +82,7 @@ export const GUARDIAN_CATALOG: Record<GuardianKind, GuardianCatalogEntry> = {
   },
   boar: {
     kind: 'boar',
+    tier: 1,
     label: 'Boar',
     glaze: 'ochre',
     formationRole: 'vanguard',
@@ -90,6 +100,7 @@ export const GUARDIAN_CATALOG: Record<GuardianKind, GuardianCatalogEntry> = {
   },
   owl: {
     kind: 'owl',
+    tier: 1,
     label: 'Owl',
     glaze: 'plum',
     formationRole: 'flanker',
@@ -107,6 +118,7 @@ export const GUARDIAN_CATALOG: Record<GuardianKind, GuardianCatalogEntry> = {
   },
   ibis: {
     kind: 'ibis',
+    tier: 1,
     label: 'Ibis',
     glaze: 'indigo',
     formationRole: 'flanker',
@@ -124,6 +136,7 @@ export const GUARDIAN_CATALOG: Record<GuardianKind, GuardianCatalogEntry> = {
   },
   tortoise: {
     kind: 'tortoise',
+    tier: 1,
     label: 'Tortoise',
     glaze: 'jade',
     formationRole: 'support',
@@ -138,6 +151,114 @@ export const GUARDIAN_CATALOG: Record<GuardianKind, GuardianCatalogEntry> = {
     roleTag: 'SHELL PULSE',
     weaknessTag: 'SHORT REACH',
     gildTitle: 'RESONANT DOME',
+  },
+  ram: {
+    kind: 'ram',
+    tier: 2,
+    label: 'Ram',
+    glaze: 'slate',
+    formationRole: 'vanguard',
+    color: '#4b657d',
+    shade: '#2e4152',
+    highlight: '#9ab6cf',
+    autoCooldownTicks: 52,
+    autoRange: 185,
+    autoDamage: 2,
+    strikeDamage: 5,
+    maxCracks: 5,
+    roleTag: 'BATTERING CHARGE',
+    weaknessTag: 'NARROW LANE',
+    gildTitle: 'TWIN STAMPEDE',
+  },
+  falcon: {
+    kind: 'falcon',
+    tier: 2,
+    label: 'Falcon',
+    glaze: 'cerulean',
+    formationRole: 'flanker',
+    color: '#1f8fd1',
+    shade: '#125a85',
+    highlight: '#82cff7',
+    autoCooldownTicks: 46,
+    autoRange: 295,
+    autoDamage: 2,
+    strikeDamage: 4,
+    maxCracks: 3,
+    roleTag: 'SNIPER DIVE',
+    weaknessTag: 'FRAGILE (3 HP)',
+    gildTitle: 'SKY-SPEAR TRIO',
+  },
+  cobra: {
+    kind: 'cobra',
+    tier: 2,
+    label: 'Cobra',
+    glaze: 'teal',
+    formationRole: 'flanker',
+    color: '#178a8c',
+    shade: '#0d5658',
+    highlight: '#6cd8da',
+    autoCooldownTicks: 46,
+    autoRange: 220,
+    autoDamage: 1,
+    strikeDamage: 3,
+    maxCracks: 4,
+    roleTag: 'WHIP COIL',
+    weaknessTag: 'SHORT CLOSE',
+    gildTitle: 'HYDRA COIL',
+  },
+  stag: {
+    kind: 'stag',
+    tier: 2,
+    label: 'Stag',
+    glaze: 'sage',
+    formationRole: 'support',
+    color: '#5c8f32',
+    shade: '#385c1b',
+    highlight: '#a6d97c',
+    autoCooldownTicks: 54,
+    autoRange: 138,
+    autoDamage: 1,
+    strikeDamage: 2,
+    maxCracks: 5,
+    roleTag: 'PRIMED PULSE',
+    weaknessTag: 'LOW BASE HIT',
+    gildTitle: 'SOLSTICE CROWN',
+  },
+  bull: {
+    kind: 'bull',
+    tier: 3,
+    label: 'Bull',
+    glaze: 'sapphire',
+    formationRole: 'vanguard',
+    color: '#2c399e',
+    shade: '#1a2366',
+    highlight: '#8593ed',
+    autoCooldownTicks: 58,
+    autoRange: 168,
+    autoDamage: 2,
+    strikeDamage: 7,
+    maxCracks: 6,
+    roleTag: 'EARTH-SHAKER',
+    weaknessTag: 'SLOW CHARGE',
+    gildTitle: 'BASTION SWEEP',
+  },
+  griffin: {
+    kind: 'griffin',
+    tier: 3,
+    label: 'Griffin',
+    glaze: 'violet',
+    formationRole: 'flanker',
+    color: '#8034a8',
+    shade: '#4f1e6b',
+    highlight: '#cf8bf2',
+    autoCooldownTicks: 46,
+    autoRange: 255,
+    autoDamage: 2,
+    strikeDamage: 4,
+    maxCracks: 3,
+    roleTag: 'TEMPEST CHOIR',
+    weaknessTag: 'THIN HULL (3 HP)',
+    gildTitle: 'STORM FAN',
   },
 };
 
@@ -283,14 +404,14 @@ export const ECONOMY_RULES = {
   surgeInterestBaseStipend: [1, 2, 3, 4] as readonly number[],
   interestPerGold: 5,
   interestCap: 4,
-  kilnWarmSecByTier: [26, 40, 48, 52] as readonly number[],
+  kilnWarmSecByTier: [34, 58, 72, 82] as readonly number[],
   tier2BundleChance: 0.35,
   tier3BundleChance: 0.55,
   crisisHeatGuardianShatter: 0.14,
   crisisHeatHeroCrack: 0.18,
   crisisHeatCapPerTier: 0.42,
-  defaultBossPreHeatSec: 115,
-  defaultBossArrivalSec: 135,
+  defaultBossPreHeatSec: 275,
+  defaultBossArrivalSec: 300,
   xpSwarmer: 1,
   xpThrower: 2,
   xpHeavy: 5,
@@ -333,7 +454,7 @@ export const COMBAT_CONSTANTS = {
   bossRadius: 40,
   hazardMaxAgeTicks: 72,
   hazardRadius: 64,
-  bossHazardRadius: 86,
+  bossHazardRadius: 88,
   heavyWindupTicks: 144,
   heavyAimLockFraction: 0.72,
   heavyRecoverTicks: 78,
@@ -341,11 +462,11 @@ export const COMBAT_CONSTANTS = {
   heavyInterruptRange: 290,
   heavySlamRange: 175,
   heavySlamHalfArc: 0.72,
-  bossWindupTicks: 132,
-  bossRecoverTicks: 72,
-  bossSlamRange: 195,
+  bossWindupTicks: 118,
+  bossRecoverTicks: 54,
+  bossSlamRange: 215,
   bossSlamHalfArc: 0.85,
-  bossMaxHp: 110,
+  bossMaxHp: 580,
   kilnDwellTicks: 27,
   kilnInteractRadius: 64,
   pillarTriggerRange: 140,
@@ -356,11 +477,11 @@ export const COMBAT_CONSTANTS = {
 } as const;
 
 export function getXpThresholdForLevel(level: number): number {
-  if (level <= 1) return 8;
-  if (level === 2) return 12;
-  if (level === 3) return 16;
-  if (level === 4) return 22;
-  return 26 + (level - 5) * 6;
+  if (level <= 1) return 22;
+  if (level === 2) return 28;
+  if (level === 3) return 36;
+  if (level === 4) return 46;
+  return 56 + (level - 5) * 14;
 }
 
 export function getKilnRollCost(kilnTier: number): number {
@@ -391,9 +512,10 @@ export const ARENA_KILNS: ReadonlyArray<{
   readonly y: number;
   readonly radius: number;
 }> = [
-  { id: 1, x: -320, y: -165, radius: 34 },
-  { id: 2, x: 320, y: -165, radius: 34 },
-  { id: 3, x: 0, y: 210, radius: 34 },
+  { id: 1, x: -520, y: -310, radius: 34 },
+  { id: 2, x: 520, y: -310, radius: 34 },
+  { id: 3, x: -520, y: 310, radius: 34 },
+  { id: 4, x: 520, y: 310, radius: 34 },
 ];
 
 export const ARENA_PILLARS: ReadonlyArray<{
@@ -402,6 +524,8 @@ export const ARENA_PILLARS: ReadonlyArray<{
   readonly y: number;
   readonly radius: number;
 }> = [
-  { id: 1, x: -170, y: 0, radius: 26 },
-  { id: 2, x: 170, y: 0, radius: 26 },
+  { id: 1, x: -240, y: -150, radius: 26 },
+  { id: 2, x: 240, y: -150, radius: 26 },
+  { id: 3, x: -240, y: 150, radius: 26 },
+  { id: 4, x: 240, y: 150, radius: 26 },
 ];

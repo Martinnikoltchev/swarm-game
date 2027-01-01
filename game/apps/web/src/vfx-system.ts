@@ -425,6 +425,28 @@ function drawCeramicShard(
   ctx.restore();
 }
 
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.startsWith('#') ? hex.slice(1) : hex;
+  if (clean.length !== 6) return [80, 140, 200];
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  return [Number.isFinite(r) ? r : 80, Number.isFinite(g) ? g : 140, Number.isFinite(b) ? b : 200];
+}
+
+function mixHex(hex: string, tr: number, tg: number, tb: number, t: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  const nr = Math.round(r + (tr - r) * t);
+  const ng = Math.round(g + (tg - g) * t);
+  const nb = Math.round(b + (tb - b) * t);
+  return `rgb(${nr}, ${ng}, ${nb})`;
+}
+
+function rgbaFromHex(hex: string, alpha: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha)).toFixed(3)})`;
+}
+
 export function drawLayeredBurst(
   ctx: CanvasRenderingContext2D,
   b: BurstItem,
@@ -441,16 +463,16 @@ export function drawLayeredBurst(
     ctx.translate(b.x, b.y);
     ctx.rotate(b.angle);
     const r = b.maxRadius * (0.56 + ease * 0.44);
-    const main = gilded ? '#ffb91f' : '#2680e8';
-    const bright = gilded ? '#fff6c2' : '#eef8ff';
-    const mid = gilded ? '#ffcf38' : '#7ac8ff';
-    const deep = gilded ? '#a85a00' : '#0f3d7a';
+    const main = gilded ? '#ffb91f' : b.color;
+    const bright = gilded ? '#fff6c2' : mixHex(b.color, 255, 255, 255, 0.82);
+    const mid = gilded ? '#ffcf38' : mixHex(b.color, 255, 255, 255, 0.42);
+    const deep = gilded ? '#a85a00' : mixHex(b.color, 12, 16, 26, 0.55);
 
     // Soft additive-feel outer glaze bloom sweep
     const wedge = ctx.createRadialGradient(0, 0, r * 0.25, 0, 0, r * 1.08);
     wedge.addColorStop(0, 'rgba(255,255,255,0)');
-    wedge.addColorStop(0.6, gilded ? 'rgba(255, 198, 42, 0.22)' : 'rgba(56, 154, 245, 0.22)');
-    wedge.addColorStop(1, gilded ? 'rgba(255, 244, 180, 0.42)' : 'rgba(182, 232, 255, 0.32)');
+    wedge.addColorStop(0.6, gilded ? 'rgba(255, 198, 42, 0.22)' : rgbaFromHex(b.color, 0.22));
+    wedge.addColorStop(1, gilded ? 'rgba(255, 244, 180, 0.42)' : rgbaFromHex(b.color, 0.34));
     ctx.globalAlpha = a * (b.isAuto ? 0.65 : 0.92);
     ctx.fillStyle = wedge;
     ctx.beginPath();
@@ -510,8 +532,8 @@ export function drawLayeredBurst(
     ctx.rotate(b.angle);
     const len = trueRange * (0.64 + ease * 0.36);
     const hw = (b.isAuto ? 10 : 19) * (0.48 + a * 0.52);
-    const main = gilded ? '#ffb91f' : '#24bfa0';
-    const mid = gilded ? '#ffe066' : '#8ef5df';
+    const main = gilded ? '#ffb91f' : b.color;
+    const mid = gilded ? '#ffe066' : mixHex(b.color, 255, 255, 255, 0.46);
     const core = '#f7fffd';
 
     // Luminous soft wind wake
@@ -583,8 +605,8 @@ export function drawLayeredBurst(
     const dy = b.targetY - b.y;
     const ang = Math.atan2(dy, dx);
     const dist = Math.hypot(dx, dy);
-    const main = gilded ? '#ffb91f' : '#e07b2a';
-    const bright = gilded ? '#fff2a6' : '#ffd59e';
+    const main = gilded ? '#ffb91f' : b.color;
+    const bright = gilded ? '#fff2a6' : mixHex(b.color, 255, 255, 255, 0.72);
 
     // Dust & terracotta wake along charge corridor
     const steps = Math.max(4, Math.min(10, Math.floor(dist / 18)));
@@ -610,7 +632,7 @@ export function drawLayeredBurst(
     ctx.translate(b.x, b.y);
     ctx.rotate(ang);
     const g = ctx.createLinearGradient(0, 0, dist, 0);
-    g.addColorStop(0, 'rgba(224,123,42,0)');
+    g.addColorStop(0, rgbaFromHex(b.color, 0));
     g.addColorStop(0.55, main);
     g.addColorStop(1, bright);
     ctx.globalAlpha = a * 0.85;
@@ -627,8 +649,8 @@ export function drawLayeredBurst(
 
     // Expanding seismic ring + radial stone fracture flashes (fades cleanly!)
     const ringGrad = ctx.createRadialGradient(b.targetX, b.targetY, b.radius * 0.2, b.targetX, b.targetY, b.radius * 1.15);
-    ringGrad.addColorStop(0, gilded ? 'rgba(255,214,72,0.18)' : 'rgba(235,134,48,0.18)');
-    ringGrad.addColorStop(0.75, gilded ? 'rgba(255,185,31,0.42)' : 'rgba(218,108,30,0.4)');
+    ringGrad.addColorStop(0, gilded ? 'rgba(255,214,72,0.18)' : rgbaFromHex(b.color, 0.2));
+    ringGrad.addColorStop(0.75, gilded ? 'rgba(255,185,31,0.42)' : rgbaFromHex(b.color, 0.42));
     ringGrad.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.globalAlpha = a * 0.9;
     ctx.fillStyle = ringGrad;
@@ -673,8 +695,8 @@ export function drawLayeredBurst(
     ctx.translate(b.x, b.y);
     const rayCount = Math.max(1, Math.round(b.maxRadius));
     const len = trueRange * (0.56 + ease * 0.44);
-    const main = gilded ? '#ffb91f' : '#b850c9';
-    const bright = gilded ? '#fff5be' : '#f9dcff';
+    const main = gilded ? '#ffb91f' : b.color;
+    const bright = gilded ? '#fff5be' : mixHex(b.color, 255, 255, 255, 0.78);
 
     for (let i = 0; i < rayCount; i += 1) {
       const frac = rayCount === 1 ? 0 : (i / (rayCount - 1)) * 2 - 1;
@@ -703,8 +725,8 @@ export function drawLayeredBurst(
   } else if (b.kind === 'guardian_boomerang') {
     const mx = (b.x + b.targetX) * 0.5 + Math.cos(b.angle + Math.PI / 2) * 58;
     const my = (b.y + b.targetY) * 0.5 + Math.sin(b.angle + Math.PI / 2) * 58;
-    const main = gilded ? '#ffb91f' : '#6570de';
-    const bright = gilded ? '#fff5bf' : '#eef0ff';
+    const main = gilded ? '#ffb91f' : b.color;
+    const bright = gilded ? '#fff5bf' : mixHex(b.color, 255, 255, 255, 0.82);
 
     // Layered silk motion ribbon
     ctx.lineCap = 'round';
@@ -762,8 +784,8 @@ export function drawLayeredBurst(
     }
   } else if (b.kind === 'guardian_pulse') {
     const r = b.radius;
-    const main = gilded ? '#ffb91f' : '#3eb56c';
-    const bright = gilded ? '#fff5be' : '#d6ffe0';
+    const main = gilded ? '#ffb91f' : b.color;
+    const bright = gilded ? '#fff5be' : mixHex(b.color, 255, 255, 255, 0.78);
 
     // Hexagonal scute-wave refraction shell!
     const drawHex = (rad: number, rot: number): void => {
@@ -777,7 +799,7 @@ export function drawLayeredBurst(
       }
       ctx.closePath();
     };
-    ctx.fillStyle = gilded ? 'rgba(255, 203, 46, 0.2)' : 'rgba(62, 181, 108, 0.22)';
+    ctx.fillStyle = gilded ? 'rgba(255, 203, 46, 0.2)' : rgbaFromHex(b.color, 0.22);
     ctx.globalAlpha = a * 0.85;
     drawHex(r, ease * 0.25);
     ctx.fill();

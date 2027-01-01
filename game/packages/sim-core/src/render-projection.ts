@@ -190,6 +190,9 @@ export function getRenderState(state: SimState, overrideLocalPlayerId?: number):
       spawned: state.bossSpawned,
       defeated: state.bossDefeated,
       hpRatio: activeBoss ? detClamp(activeBoss.hp / detMax(1, activeBoss.maxHp), 0, 1) : 0,
+      armored: activeBoss ? activeBoss.bossBreakPhase < 2 && activeBoss.intent !== 'stagger' : false,
+      staggered: activeBoss ? activeBoss.intent === 'stagger' : false,
+      breakPhase: activeBoss ? activeBoss.bossBreakPhase : 0,
     },
     kilns: state.kilns.map((k) => ({
       id: k.id,

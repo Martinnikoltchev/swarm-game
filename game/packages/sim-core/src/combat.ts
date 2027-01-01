@@ -61,6 +61,17 @@ function pointToSegmentDist(
   return detHypot(px - (x0 + vx * t), py - (y0 + vy * t));
 }
 
+function scaleBossDamage(e: EnemyState, rawDmg: number): number {
+  if (e.role !== 'boss') return rawDmg;
+  if (e.intent === 'stagger') {
+    return detMax(1, detRoundInt(rawDmg * 1.35));
+  }
+  if (e.bossBreakPhase < 2) {
+    return detMax(1, detRoundInt(rawDmg * 0.75));
+  }
+  return rawDmg;
+}
+
 function triggerFlashKiln(
   state: SimState,
   player: PlayerState,
@@ -80,12 +91,13 @@ function triggerFlashKiln(
     radius: blastRadius,
   });
 
-  const blastDmg = detRoundInt(4 * potency);
+  const baseBlastDmg = detRoundInt(4 * potency);
   for (let i = 0; i < state.enemies.length; i += 1) {
     const other = state.enemies[i]!;
     if (other.hp <= 0) continue;
     const d = detHypot(other.x - cx, other.y - cy);
     if (d <= blastRadius + other.radius) {
+      const blastDmg = scaleBossDamage(other, baseBlastDmg);
       other.hp -= blastDmg;
       pushSimEvent(state, {
         type: 'enemy_hit',
@@ -243,7 +255,7 @@ export function interruptHeavyOrBoss(
   e.recoverTicks = e.role === 'boss' ? 96 : COMBAT_CONSTANTS.heavyStaggerTicks;
   e.targetGuardianId = null;
   e.targetPlayerId = null;
-  e.hp -= e.role === 'boss' ? 6 : 4;
+  e.hp -= e.role === 'boss' ? 10 : 4;
 
   const dx = e.x - player.hero.x;
   const dy = e.y - player.hero.y;
@@ -288,6 +300,7 @@ export function fireGuardianShapeAsKind(
   isChorusStrike: boolean,
   canInterruptHeavy: boolean,
   isEcho: boolean,
+  slotAheadCount = 0,
 ): void {
   const splitCount = countPayload(payloads, 'twin_arc');
   const splitBoost = 1 + 0.3 * splitCount;
@@ -301,8 +314,21 @@ export function fireGuardianShapeAsKind(
 
   const hitEnemy = (e: EnemyState, dmg: number, kbScale: number): void => {
     if (e.hp <= 0) return;
+    let roleAdjusted = dmg;
+    // Tier 2/3 distinct guardian passives (zero extra state fields)
+    if (shapeKind === 'ram' && (e.role === 'heavy' || e.role === 'boss')) {
+      roleAdjusted = detRoundInt(roleAdjusted * 1.5);
+    } else if (shapeKind === 'falcon' && slotAheadCount > 0) {
+      roleAdjusted = detRoundInt(roleAdjusted * (1 + 0.2 * slotAheadCount));
+    } else if (
+      shapeKind === 'stag' &&
+      (e.resinTicks > 0 || e.emberTicks > 0 || e.tideTicks > 0 || e.brittleTicks > 0 || e.seedCount > 0)
+    ) {
+      roleAdjusted += 3;
+    }
+
     const bonus = applyPayloadsToEnemy(state, player, e, payloads, isChorusStrike, g.gilded, g.x, g.y);
-    const totalDmg = dmg + bonus;
+    const totalDmg = scaleBossDamage(e, roleAdjusted + bonus);
     e.hp -= totalDmg;
     pushSimEvent(state, {
       type: 'enemy_hit',
@@ -329,9 +355,11 @@ export function fireGuardianShapeAsKind(
     }
   };
 
-  if (shapeKind === 'lion') {
-    const range = (isAuto ? 112 : 148) * scale;
-    const halfArc = detMin(DET_PI, (isAuto ? 0.8 : 1.02) * (1 + 0.15 * splitCount));
+  if (shape === 'cleave') {
+    const isBull = shapeKind === 'bull';
+    const range = (isBull ? (isAuto ? 132 : 172) : isAuto ? 112 : 148) * scale;
+    const baseHalf = isBull ? 1.92 : isAuto ? 0.8 : 1.02;
+    const halfArc = detMin(DET_PI, baseHalf * (1 + 0.15 * splitCount));
     pushSimEvent(state, {
       type: 'guardian_attack',
       tick: state.tick,
@@ -384,11 +412,12 @@ export function fireGuardianShapeAsKind(
       const hitFront = diff <= halfArc + 0.18 || dist < e.radius + g.radius + 14;
       const hitBack = gilded && dist <= range * 0.92 + e.radius && diff >= DET_PI - halfArc - 0.18;
       if (hitFront || hitBack) {
-        hitEnemy(e, damage, 1.15);
+        hitEnemy(e, damage, isBull ? 1.55 : 1.15);
       }
     }
-  } else if (shapeKind === 'crane') {
-    const range = (isAuto ? 178 : 250) * scale;
+  } else if (shape === 'lance') {
+    const isFalcon = shapeKind === 'falcon';
+    const range = (isFalcon ? (isAuto ? 295 : 360) : isAuto ? 178 : 250) * scale;
     const halfWidth = (isAuto ? 16 : 26) * (1 + 0.12 * splitCount);
     const angles: number[] = gilded
       ? [detNormalizeAngle(aimAngle - 0.24), aimAngle, detNormalizeAngle(aimAngle + 0.24)]
@@ -425,15 +454,16 @@ export function fireGuardianShapeAsKind(
         if (e.hp <= 0 || hitSet.has(e.id)) continue;
         if (pointToSegmentDist(e.x, e.y, g.x, g.y, tx, ty) <= halfWidth + e.radius) {
           hitSet.add(e.id);
-          hitEnemy(e, damage, 0.85);
+          hitEnemy(e, damage, isFalcon ? 1.05 : 0.85);
         }
       }
     }
-  } else if (shapeKind === 'boar') {
-    const range = (isAuto ? 104 : 142) * scale;
+  } else if (shape === 'ram') {
+    const isRam = shapeKind === 'ram';
+    const range = (isAuto ? 104 : 142) * (isRam ? 1.45 : 1.0) * scale;
     const slamX = cleanZero(g.x + detCos(aimAngle) * (range * 0.56));
     const slamY = cleanZero(g.y + detSin(aimAngle) * (range * 0.56));
-    const slamRadius = (isAuto ? 54 : 78) * scale;
+    const slamRadius = (isAuto ? 54 : 78) * (isRam ? 0.88 : 1.0) * scale;
     const slam2X = cleanZero(g.x + detCos(aimAngle) * (range * 1.05));
     const slam2Y = cleanZero(g.y + detSin(aimAngle) * (range * 1.05));
 
@@ -485,15 +515,18 @@ export function fireGuardianShapeAsKind(
       const d1 = detHypot(e.x - slamX, e.y - slamY);
       const d2 = gilded ? detHypot(e.x - slam2X, e.y - slam2Y) : 9999;
       if (d1 <= slamRadius + e.radius || d2 <= slamRadius * 1.15 + e.radius) {
-        hitEnemy(e, damage, 1.55);
+        hitEnemy(e, damage, isRam ? 1.85 : 1.55);
       }
     }
-  } else if (shapeKind === 'owl') {
-    const range = (isAuto ? 190 : 250) * scale;
-    const baseRays = isAuto || scaleInput < 1.15 ? 3 : 5;
+  } else if (shape === 'volley') {
+    const isGriffin = shapeKind === 'griffin';
+    const range = (isGriffin ? (isAuto ? 215 : 275) : isAuto ? 190 : 250) * scale;
+    const baseRays = isGriffin ? 5 : isAuto || scaleInput < 1.15 ? 3 : 5;
     const bonusRays = isAuto ? splitCount : splitCount * 2;
     const rayCount = (gilded ? 7 : baseRays) + bonusRays;
-    const spread = detMin(1.05, rayCount >= 7 ? 0.68 : rayCount >= 5 ? 0.52 : 0.34);
+    const spread = isGriffin
+      ? detMin(0.68, rayCount >= 7 ? 0.52 : 0.42)
+      : detMin(1.05, rayCount >= 7 ? 0.68 : rayCount >= 5 ? 0.52 : 0.34);
 
     pushSimEvent(state, {
       type: 'guardian_attack',
@@ -534,16 +567,22 @@ export function fireGuardianShapeAsKind(
       const e = state.enemies[i]!;
       const hits = rayHits.get(e.id) ?? 0;
       if (hits > 0) {
-        hitEnemy(e, detMin(hits, 2) * damage, 0.72);
+        const cap = isGriffin && (e.role === 'boss' || e.role === 'heavy') ? 3 : 2;
+        hitEnemy(e, detMin(hits, cap) * damage, 0.72);
       }
     }
-  } else if (shapeKind === 'ibis') {
+  } else if (shape === 'boomerang') {
+    const isCobra = shapeKind === 'cobra';
     const range = (isAuto ? 175 : 230) * scale;
-    const angles: number[] = gilded
-      ? [detNormalizeAngle(aimAngle - 0.32), detNormalizeAngle(aimAngle + 0.32)]
-      : splitCount >= 2 && !isAuto
-        ? [detNormalizeAngle(aimAngle - 0.22), detNormalizeAngle(aimAngle + 0.22)]
-        : [aimAngle];
+    const angles: number[] = isCobra
+      ? gilded
+        ? [detNormalizeAngle(aimAngle - 0.42), aimAngle, detNormalizeAngle(aimAngle + 0.42)]
+        : [detNormalizeAngle(aimAngle - 0.3), detNormalizeAngle(aimAngle + 0.3)]
+      : gilded
+        ? [detNormalizeAngle(aimAngle - 0.32), detNormalizeAngle(aimAngle + 0.32)]
+        : splitCount >= 2 && !isAuto
+          ? [detNormalizeAngle(aimAngle - 0.22), detNormalizeAngle(aimAngle + 0.22)]
+          : [aimAngle];
     for (let ai = 0; ai < angles.length; ai += 1) {
       const a = angles[ai]!;
       const tx = cleanZero(g.x + detCos(a) * range);
@@ -577,8 +616,9 @@ export function fireGuardianShapeAsKind(
       }
     }
   } else {
-    // Tortoise radial shell bastion pulse (STRICT: never interrupts Heavies unless canInterruptHeavy!)
-    const radius = (isAuto ? 86 : 122) * scale * (gilded ? 1.32 : 1.0);
+    // Tortoise / Stag radial shell bastion pulse (STRICT: never interrupts Heavies unless canInterruptHeavy!)
+    const isStag = shapeKind === 'stag';
+    const radius = (isStag ? (isAuto ? 102 : 138) : isAuto ? 86 : 122) * scale * (gilded ? 1.32 : 1.0);
     pushSimEvent(state, {
       type: 'guardian_attack',
       tick: state.tick,
@@ -940,7 +980,7 @@ export function executePlayerStrike(
           hero.payloads.length > 0
             ? applyPayloadsToEnemy(state, player, e, hero.payloads, isChorus, false, hero.x, hero.y)
             : 0;
-        const totalDmg = dmg + bonus;
+        const totalDmg = scaleBossDamage(e, dmg + bonus);
         e.hp -= totalDmg;
         pushSimEvent(state, {
           type: 'enemy_hit',
@@ -973,8 +1013,10 @@ export function executePlayerStrike(
     }
   };
 
-  // Primary Hero strike wave
-  runHeroWave(heroStrikeRadius, heroDmg, 1.0, false, false);
+  // Primary Hero strike wave (diminished lone shove when entire band is gone/shattered)
+  const effectiveRadius = standingCount === 0 ? heroStrikeRadius * 0.72 : heroStrikeRadius;
+  const effectiveKb = standingCount === 0 ? 0.32 : 1.0;
+  runHeroWave(effectiveRadius, heroDmg, effectiveKb, false, false);
 
   // Split-Arc (`twin_arc`) on Hero: wider strike + twin outer shockwave!
   if (heroSplit > 0) {
@@ -1010,7 +1052,8 @@ export function executePlayerStrike(
           if (e.hp <= 0) continue;
           const d = detHypot(e.x - p.x, e.y - p.y);
           if (d <= COMBAT_CONSTANTS.pillarEchoRadius + e.radius) {
-            e.hp -= 4;
+            const pDmg = scaleBossDamage(e, 4);
+            e.hp -= pDmg;
             pushSimEvent(state, {
               type: 'enemy_hit',
               tick: state.tick,
@@ -1019,7 +1062,7 @@ export function executePlayerStrike(
               role: e.role,
               x: e.x,
               y: e.y,
-              damage: 4,
+              damage: pDmg,
               isAuto: false,
               isCrit: true,
             });
@@ -1043,6 +1086,7 @@ export function executePlayerStrike(
   for (let i = 0; i < player.guardians.length; i += 1) {
     const g = player.guardians[i]!;
     if (g.shattered) continue;
+    const slotAheadCount = firedCursor;
     const shouldFire = isChorus ? firedCursor < litBeforeStrike : true;
     firedCursor += 1;
     if (!shouldFire) {
@@ -1080,6 +1124,7 @@ export function executePlayerStrike(
       isChorus,
       isFullChorus,
       false,
+      slotAheadCount,
     );
 
     // Echo payload stacks cleanly on 2-slot guardians!
@@ -1103,6 +1148,7 @@ export function executePlayerStrike(
           true,
           false,
           true,
+          slotAheadCount,
         );
       }
     }

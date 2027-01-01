@@ -12,11 +12,11 @@ import {
 } from './catalog.js';
 import { FNV1A_OFFSET_BASIS, detSortBy, hashString, hashToHex } from './math-det.js';
 
-export const SIM_PROTOCOL_VERSION = 5;
+export const SIM_PROTOCOL_VERSION = 6;
 export const SIM_TICK_RATE = 60;
 export const SIM_FIXED_DT = 1 / SIM_TICK_RATE;
-export const SIM_ARENA_HALF_WIDTH = 520;
-export const SIM_ARENA_HALF_HEIGHT = 320;
+export const SIM_ARENA_HALF_WIDTH = 1100;
+export const SIM_ARENA_HALF_HEIGHT = 700;
 export const SIM_STARTING_GUARDIANS = 2;
 export const SIM_MAX_PLAYERS = 4;
 
@@ -65,6 +65,7 @@ export function computeCanonicalProtocolHash(manifest: unknown): string {
 
 export interface MechanicalGuardianProjection {
   readonly kind: string;
+  readonly tier: number;
   readonly glaze: string;
   readonly formationRole: string;
   readonly autoCooldownTicks: number;
@@ -85,6 +86,7 @@ for (let i = 0; i < GUARDIAN_ORDER.length; i += 1) {
   const g = GUARDIAN_CATALOG[kind];
   MECHANICAL_GUARDIAN_CATALOG[kind] = {
     kind: g.kind,
+    tier: g.tier,
     glaze: g.glaze,
     formationRole: g.formationRole,
     autoCooldownTicks: g.autoCooldownTicks,

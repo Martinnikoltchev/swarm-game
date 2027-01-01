@@ -134,28 +134,57 @@ export function pickEdgePosition(
   refX: number,
   refY: number,
   margin: number,
+  moveVx = 0,
+  moveVy = 0,
 ): { x: number; y: number } {
-  const side = detFloor(nextRngFloat(rng) * 4) % 4;
-  let x = 0;
-  let y = 0;
-  if (side === 0) {
-    x = nextRngRange(rng, -SIM_ARENA_HALF_WIDTH + margin, SIM_ARENA_HALF_WIDTH - margin);
-    y = -SIM_ARENA_HALF_HEIGHT + margin;
-  } else if (side === 1) {
-    x = SIM_ARENA_HALF_WIDTH - margin;
-    y = nextRngRange(rng, -SIM_ARENA_HALF_HEIGHT + margin, SIM_ARENA_HALF_HEIGHT - margin);
-  } else if (side === 2) {
-    x = nextRngRange(rng, -SIM_ARENA_HALF_WIDTH + margin, SIM_ARENA_HALF_WIDTH - margin);
-    y = SIM_ARENA_HALF_HEIGHT - margin;
-  } else {
-    x = -SIM_ARENA_HALF_WIDTH + margin;
-    y = nextRngRange(rng, -SIM_ARENA_HALF_HEIGHT + margin, SIM_ARENA_HALF_HEIGHT - margin);
+  const minX = -SIM_ARENA_HALF_WIDTH + margin;
+  const maxX = SIM_ARENA_HALF_WIDTH - margin;
+  const minY = -SIM_ARENA_HALF_HEIGHT + margin;
+  const maxY = SIM_ARENA_HALF_HEIGHT - margin;
+
+  // Bias most rim spawns ahead of sustained movement so endless linear kiting runs into courtyard packs.
+  const spd = detHypot(moveVx, moveVy);
+  const useLead = spd > 80 && nextRngFloat(rng) < 0.66;
+  let preferredSide = -1;
+  if (useLead) {
+    if (detAbs(moveVx) >= detAbs(moveVy)) {
+      preferredSide = moveVx >= 0 ? 1 : 3;
+    } else {
+      preferredSide = moveVy >= 0 ? 2 : 0;
+    }
   }
-  if (detHypot(x - refX, y - refY) < 165) {
-    x = cleanZero(-x);
-    y = cleanZero(-y);
+
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const side =
+      preferredSide >= 0
+        ? (preferredSide + attempt) % 4
+        : (detFloor(nextRngFloat(rng) * 4) + attempt) % 4;
+    let x = refX;
+    let y = refY;
+    if (side === 0) {
+      x = refX + nextRngRange(rng, -500, 500);
+      y = refY - nextRngRange(rng, 330, 420);
+    } else if (side === 1) {
+      x = refX + nextRngRange(rng, 480, 600);
+      y = refY + nextRngRange(rng, -340, 340);
+    } else if (side === 2) {
+      x = refX + nextRngRange(rng, -500, 500);
+      y = refY + nextRngRange(rng, 330, 420);
+    } else {
+      x = refX - nextRngRange(rng, 480, 600);
+      y = refY + nextRngRange(rng, -340, 340);
+    }
+    x = detClamp(x, minX, maxX);
+    y = detClamp(y, minY, maxY);
+    if (detHypot(x - refX, y - refY) >= 220) {
+      return { x: cleanZero(x), y: cleanZero(y) };
+    }
   }
-  return { x: cleanZero(x), y: cleanZero(y) };
+
+  // Fallback opposite quadrant away from wall corner
+  const fx = refX >= 0 ? detClamp(refX - 560, minX, maxX) : detClamp(refX + 560, minX, maxX);
+  const fy = refY >= 0 ? detClamp(refY - 360, minY, maxY) : detClamp(refY + 360, minY, maxY);
+  return { x: cleanZero(fx), y: cleanZero(fy) };
 }
 
 export function spawnEnemy(
@@ -165,6 +194,9 @@ export function spawnEnemy(
   refX: number,
   refY: number,
   overridePos?: { x: number; y: number },
+  elapsedSec = 0,
+  moveVx = 0,
+  moveVy = 0,
 ): EnemyState {
   const radius =
     role === 'boss'
@@ -178,11 +210,15 @@ export function spawnEnemy(
     role === 'boss'
       ? COMBAT_CONSTANTS.bossMaxHp
       : role === 'heavy'
-        ? 16
+        ? elapsedSec >= 180
+          ? 20
+          : 16
         : role === 'thrower'
-          ? 4
+          ? elapsedSec >= 180
+            ? 5
+            : 4
           : 2;
-  const pos = overridePos ?? pickEdgePosition(rng, refX, refY, radius + 12);
+  const pos = overridePos ?? pickEdgePosition(rng, refX, refY, radius + 12, moveVx, moveVy);
   const dx = refX - pos.x;
   const dy = refY - pos.y;
   const d = detHypot(dx, dy) || 1;
@@ -464,6 +500,19 @@ export function applyGuardianCrack(
  */
 export function pruneDefeatedEnemies(state: SimState, rng: { state: number }): void {
   let hasDead = false;
+  const pendingSummons: Array<{ role: EnemyRole; x: number; y: number }> = [];
+  let swarmerCount = 0;
+  let throwerCount = 0;
+  let heavyCount = 0;
+  for (let i = 0; i < state.enemies.length; i += 1) {
+    const e = state.enemies[i]!;
+    if (e.hp > 0) {
+      if (e.role === 'swarmer') swarmerCount += 1;
+      else if (e.role === 'thrower') throwerCount += 1;
+      else if (e.role === 'heavy') heavyCount += 1;
+    }
+  }
+
   for (let i = 0; i < state.enemies.length; i += 1) {
     const e = state.enemies[i]!;
     if (e.role === 'boss' && e.hp > 0) {
@@ -472,6 +521,7 @@ export function pruneDefeatedEnemies(state: SimState, rng: { state: number }): v
         e.intent = 'stagger';
         e.windupTicks = 0;
         e.recoverTicks = 75;
+        e.actionCooldownTicks = 60;
         pushSimEvent(state, {
           type: 'boss_break',
           tick: state.tick,
@@ -483,11 +533,31 @@ export function pruneDefeatedEnemies(state: SimState, rng: { state: number }): v
         spawnDrop(state, 'shard', e.x, e.y, 1, 0.4);
         spawnDrop(state, 'gold', e.x, e.y, ECONOMY_RULES.goldBossBreak, 2.2);
         spawnDrop(state, 'xp', e.x, e.y, ECONOMY_RULES.xpBossBreak, -1.5);
+        // Phase 1 reinforcement wave: 4 Swarmers + 1 Thrower
+        for (let s = 0; s < 4 && swarmerCount < 46; s += 1) {
+          const ang = (s / 4) * 6.283185 + 0.4;
+          pendingSummons.push({
+            role: 'swarmer',
+            x: detClamp(e.x + detCos(ang) * 165, -SIM_ARENA_HALF_WIDTH + 32, SIM_ARENA_HALF_WIDTH - 32),
+            y: detClamp(e.y + detSin(ang) * 165, -SIM_ARENA_HALF_HEIGHT + 32, SIM_ARENA_HALF_HEIGHT - 32),
+          });
+          swarmerCount += 1;
+        }
+        if (throwerCount < 5) {
+          pendingSummons.push({
+            role: 'thrower',
+            x: detClamp(e.x + 205, -SIM_ARENA_HALF_WIDTH + 36, SIM_ARENA_HALF_WIDTH - 36),
+            y: detClamp(e.y - 40, -SIM_ARENA_HALF_HEIGHT + 36, SIM_ARENA_HALF_HEIGHT - 36),
+          });
+          throwerCount += 1;
+        }
       } else if (e.bossBreakPhase === 1 && e.hp <= e.maxHp * 0.33) {
         e.bossBreakPhase = 2;
         e.intent = 'stagger';
         e.windupTicks = 0;
         e.recoverTicks = 75;
+        e.windupMaxTicks = 96;
+        e.actionCooldownTicks = 48;
         pushSimEvent(state, {
           type: 'boss_break',
           tick: state.tick,
@@ -499,6 +569,24 @@ export function pruneDefeatedEnemies(state: SimState, rng: { state: number }): v
         spawnDrop(state, 'shard', e.x, e.y, 1, 1.2);
         spawnDrop(state, 'gold', e.x, e.y, ECONOMY_RULES.goldBossBreak, -0.6);
         spawnDrop(state, 'xp', e.x, e.y, ECONOMY_RULES.xpBossBreak, 2.8);
+        // Phase 2 overdrive summons: 1 Heavy (if < 2) + 4 Swarmers
+        if (heavyCount < 2) {
+          pendingSummons.push({
+            role: 'heavy',
+            x: detClamp(e.x - 180, -SIM_ARENA_HALF_WIDTH + 40, SIM_ARENA_HALF_WIDTH - 40),
+            y: detClamp(e.y + 45, -SIM_ARENA_HALF_HEIGHT + 40, SIM_ARENA_HALF_HEIGHT - 40),
+          });
+          heavyCount += 1;
+        }
+        for (let s = 0; s < 4 && swarmerCount < 48; s += 1) {
+          const ang = (s / 4) * 6.283185 + 1.1;
+          pendingSummons.push({
+            role: 'swarmer',
+            x: detClamp(e.x + detCos(ang) * 168, -SIM_ARENA_HALF_WIDTH + 32, SIM_ARENA_HALF_WIDTH - 32),
+            y: detClamp(e.y + detSin(ang) * 168, -SIM_ARENA_HALF_HEIGHT + 32, SIM_ARENA_HALF_HEIGHT - 32),
+          });
+          swarmerCount += 1;
+        }
       }
     }
     if (e.hp <= 0) {
@@ -506,52 +594,63 @@ export function pruneDefeatedEnemies(state: SimState, rng: { state: number }): v
     }
   }
 
-  if (!hasDead) return;
-
-  const alive: EnemyState[] = [];
-  for (let i = 0; i < state.enemies.length; i += 1) {
-    const e = state.enemies[i]!;
-    if (e.hp > 0) {
-      alive.push(e);
-      continue;
-    }
-
-    state.totalDefeated += 1;
-    pushSimEvent(state, {
-      type: 'enemy_killed',
-      tick: state.tick,
-      enemyId: e.id,
-      role: e.role,
-      x: e.x,
-      y: e.y,
-      radius: e.radius,
-    });
-
-    if (e.role === 'swarmer') {
-      spawnDrop(state, 'xp', e.x, e.y, ECONOMY_RULES.xpSwarmer, 0);
-      if (nextRngFloat(rng) < ECONOMY_RULES.goldSwarmerChance) {
-        spawnDrop(state, 'gold', e.x, e.y, ECONOMY_RULES.goldSwarmer, 2.1);
+  if (hasDead) {
+    const alive: EnemyState[] = [];
+    for (let i = 0; i < state.enemies.length; i += 1) {
+      const e = state.enemies[i]!;
+      if (e.hp > 0) {
+        alive.push(e);
+        continue;
       }
-    } else if (e.role === 'thrower') {
-      spawnDrop(state, 'xp', e.x, e.y, ECONOMY_RULES.xpThrower, 0.3);
-      spawnDrop(state, 'gold', e.x, e.y, ECONOMY_RULES.goldThrower, 2.7);
-    } else if (e.role === 'heavy') {
-      spawnDrop(state, 'xp', e.x, e.y, ECONOMY_RULES.xpHeavy, -0.4);
-      spawnDrop(state, 'gold', e.x, e.y, ECONOMY_RULES.goldHeavy, 1.5);
-      spawnDrop(state, 'shard', e.x, e.y, 1, 3.1);
-    } else {
-      state.bossDefeated = true;
-      state.phase = 'victory';
+
+      state.totalDefeated += 1;
       pushSimEvent(state, {
-        type: 'victory',
+        type: 'enemy_killed',
         tick: state.tick,
+        enemyId: e.id,
+        role: e.role,
         x: e.x,
         y: e.y,
+        radius: e.radius,
       });
+
+      if (e.role === 'swarmer') {
+        spawnDrop(state, 'xp', e.x, e.y, ECONOMY_RULES.xpSwarmer, 0);
+        if (nextRngFloat(rng) < ECONOMY_RULES.goldSwarmerChance) {
+          spawnDrop(state, 'gold', e.x, e.y, ECONOMY_RULES.goldSwarmer, 2.1);
+        }
+      } else if (e.role === 'thrower') {
+        spawnDrop(state, 'xp', e.x, e.y, ECONOMY_RULES.xpThrower, 0.3);
+        spawnDrop(state, 'gold', e.x, e.y, ECONOMY_RULES.goldThrower, 2.7);
+      } else if (e.role === 'heavy') {
+        spawnDrop(state, 'xp', e.x, e.y, ECONOMY_RULES.xpHeavy, -0.4);
+        spawnDrop(state, 'gold', e.x, e.y, ECONOMY_RULES.goldHeavy, 1.5);
+        spawnDrop(state, 'shard', e.x, e.y, 1, 3.1);
+      } else {
+        state.bossDefeated = true;
+        state.phase = 'victory';
+        pushSimEvent(state, {
+          type: 'victory',
+          tick: state.tick,
+          x: e.x,
+          y: e.y,
+        });
+      }
     }
+
+    state.enemies = alive;
   }
 
-  state.enemies = alive;
+  if (pendingSummons.length > 0 && state.phase === 'playing') {
+    const elapsedSec = state.elapsedTicks * SIM_FIXED_DT;
+    const anchor = state.players.find((p) => p.alive) ?? state.players[0]!;
+    for (let i = 0; i < pendingSummons.length; i += 1) {
+      const s = pendingSummons[i]!;
+      state.enemies.push(
+        spawnEnemy(rng, state.nextEntityId++, s.role, anchor.hero.x, anchor.hero.y, { x: s.x, y: s.y }, elapsedSec),
+      );
+    }
+  }
 }
 
 export function updateHazards(state: SimState): void {
@@ -603,9 +702,17 @@ export function updateHazards(state: SimState): void {
 export function spawnWaveEnemies(state: SimState, elapsedSec: number, rng: { state: number }): void {
   const playerExtra = (state.players.length - 1) * 4;
   const maxSwarmers =
-    (elapsedSec < 15 ? 10 : elapsedSec < 45 ? 18 : elapsedSec < 95 ? 25 : 30) + playerExtra;
-  const maxThrowers = elapsedSec < 18 ? 1 : elapsedSec < 45 ? 2 : 3;
-  const maxHeavies = elapsedSec < 22 ? 1 : elapsedSec < 50 ? 2 : 3;
+    (elapsedSec < 20
+      ? 12
+      : elapsedSec < 75
+        ? 18
+        : elapsedSec < 150
+          ? 24
+          : elapsedSec < 230
+            ? 28
+            : 32) + playerExtra;
+  const maxThrowers = elapsedSec < 22 ? 1 : elapsedSec < 55 ? 2 : elapsedSec < 140 ? 3 : 4;
+  const maxHeavies = elapsedSec < 40 ? 1 : elapsedSec < 125 ? 2 : 3;
 
   let swarmerCount = 0;
   let throwerCount = 0;
@@ -620,14 +727,17 @@ export function spawnWaveEnemies(state: SimState, elapsedSec: number, rng: { sta
   const anchor = state.players.find((p) => p.alive) ?? state.players[0]!;
   const refX = anchor.hero.x;
   const refY = anchor.hero.y;
+  const refVx = anchor.hero.vx;
+  const refVy = anchor.hero.vy;
 
   state.swarmerSpawnTimerTicks -= 1;
   if (state.swarmerSpawnTimerTicks <= 0) {
-    state.swarmerSpawnTimerTicks = elapsedSec < 15 ? 64 : elapsedSec < 40 ? 35 : 24;
+    state.swarmerSpawnTimerTicks =
+      elapsedSec < 20 ? 58 : elapsedSec < 75 ? 40 : elapsedSec < 150 ? 30 : 24;
     if (swarmerCount < maxSwarmers) {
-      const lead = spawnEnemy(rng, state.nextEntityId++, 'swarmer', refX, refY);
+      const lead = spawnEnemy(rng, state.nextEntityId++, 'swarmer', refX, refY, undefined, elapsedSec, refVx, refVy);
       state.enemies.push(lead);
-      if (elapsedSec >= 25 && swarmerCount + 1 < maxSwarmers) {
+      if (elapsedSec >= 28 && swarmerCount + 1 < maxSwarmers) {
         const pairX = detClamp(
           lead.x + (nextRngFloat(rng) - 0.5) * 44,
           -SIM_ARENA_HALF_WIDTH + 24,
@@ -639,7 +749,7 @@ export function spawnWaveEnemies(state: SimState, elapsedSec: number, rng: { sta
           SIM_ARENA_HALF_HEIGHT - 24,
         );
         state.enemies.push(
-          spawnEnemy(rng, state.nextEntityId++, 'swarmer', refX, refY, { x: pairX, y: pairY }),
+          spawnEnemy(rng, state.nextEntityId++, 'swarmer', refX, refY, { x: pairX, y: pairY }, elapsedSec),
         );
       }
     }
@@ -647,17 +757,21 @@ export function spawnWaveEnemies(state: SimState, elapsedSec: number, rng: { sta
 
   state.throwerSpawnTimerTicks -= 1;
   if (state.throwerSpawnTimerTicks <= 0) {
-    state.throwerSpawnTimerTicks = elapsedSec < 20 ? 340 : 260;
+    state.throwerSpawnTimerTicks = elapsedSec < 25 ? 300 : 240;
     if (throwerCount < maxThrowers) {
-      state.enemies.push(spawnEnemy(rng, state.nextEntityId++, 'thrower', refX, refY));
+      state.enemies.push(
+        spawnEnemy(rng, state.nextEntityId++, 'thrower', refX, refY, undefined, elapsedSec, refVx, refVy),
+      );
     }
   }
 
   state.heavySpawnTimerTicks -= 1;
   if (state.heavySpawnTimerTicks <= 0) {
-    state.heavySpawnTimerTicks = elapsedSec < 25 ? 720 : 540;
+    state.heavySpawnTimerTicks = elapsedSec < 45 ? 840 : elapsedSec < 140 ? 600 : 480;
     if (heavyCount < maxHeavies) {
-      state.enemies.push(spawnEnemy(rng, state.nextEntityId++, 'heavy', refX, refY));
+      state.enemies.push(
+        spawnEnemy(rng, state.nextEntityId++, 'heavy', refX, refY, undefined, elapsedSec, refVx, refVy),
+      );
     }
   }
 }
@@ -693,10 +807,10 @@ export function updateEnemies(state: SimState, elapsedSec: number, rng: { state:
   if (state.enemies.length === 0 || state.phase !== 'playing') return;
 
   // Phase 2: AI steering, thrower casts, and Heavy/Boss windups & slams.
-  const swarmerSpeed = detMin(138, 76 + elapsedSec * 0.85);
-  const throwerSpeed = 60;
-  const heavySpeed = 58;
-  const bossSpeed = 64;
+  const swarmerSpeed = detMin(182, 108 + elapsedSec * 0.48);
+  const throwerSpeed = elapsedSec >= 50 ? 86 : 68;
+  const heavySpeed = elapsedSec >= 75 ? 70 : 58;
+  const bossSpeed = 68;
 
   for (let i = 0; i < state.enemies.length; i += 1) {
     const e = state.enemies[i]!;
@@ -712,10 +826,22 @@ export function updateEnemies(state: SimState, elapsedSec: number, rng: { state:
     const dirHeroY = dyHero / distHero;
 
     if (e.role === 'swarmer') {
-      e.facingX = cleanZero(dirHeroX);
-      e.facingY = cleanZero(dirHeroY);
-      e.vx = cleanZero(detLerp(e.vx, dirHeroX * swarmerSpeed * slowMult, 0.14));
-      e.vy = cleanZero(detLerp(e.vy, dirHeroY * swarmerSpeed * slowMult, 0.14));
+      let aimDirX = dirHeroX;
+      let aimDirY = dirHeroY;
+      // Half of distant swarmers lead the player's heading to cut off endless linear circling.
+      if (distHero > 135 && (e.id & 1) === 0) {
+        const lx = hero.x + hero.vx * 0.65 - e.x;
+        const ly = hero.y + hero.vy * 0.65 - e.y;
+        const ld = detHypot(lx, ly);
+        if (ld > 1) {
+          aimDirX = lx / ld;
+          aimDirY = ly / ld;
+        }
+      }
+      e.facingX = cleanZero(aimDirX);
+      e.facingY = cleanZero(aimDirY);
+      e.vx = cleanZero(detLerp(e.vx, aimDirX * swarmerSpeed * slowMult, 0.16));
+      e.vy = cleanZero(detLerp(e.vy, aimDirY * swarmerSpeed * slowMult, 0.16));
     } else if (e.role === 'thrower') {
       e.facingX = cleanZero(dirHeroX);
       e.facingY = cleanZero(dirHeroY);
@@ -725,7 +851,7 @@ export function updateEnemies(state: SimState, elapsedSec: number, rng: { state:
         e.windupTicks -= 1;
         if (e.windupTicks <= 0) {
           e.intent = 'move';
-          e.actionCooldownTicks = 178;
+          e.actionCooldownTicks = 156;
           state.hazards.push({
             id: state.nextEntityId++,
             sourceEnemyId: e.id,
@@ -749,23 +875,23 @@ export function updateEnemies(state: SimState, elapsedSec: number, rng: { state:
           });
         }
       } else {
-        const desired = distHero < 175 ? -throwerSpeed * 0.7 : distHero > 295 ? throwerSpeed : 0;
+        const desired = distHero < 175 ? -throwerSpeed * 0.7 : distHero > 280 ? throwerSpeed : 0;
         const strafeX = -dirHeroY * 22;
         const strafeY = dirHeroX * 22;
         e.vx = cleanZero(detLerp(e.vx, (dirHeroX * desired + strafeX) * slowMult, 0.12));
         e.vy = cleanZero(detLerp(e.vy, (dirHeroY * desired + strafeY) * slowMult, 0.12));
         e.actionCooldownTicks -= 1;
-        if (e.actionCooldownTicks <= 0 && state.hazards.length < 4) {
+        if (e.actionCooldownTicks <= 0 && state.hazards.length < 5) {
           e.intent = 'windup';
           e.windupTicks = e.windupMaxTicks;
           e.targetPlayerId = targetPlayer.playerId;
           e.targetX = detClamp(
-            hero.x,
+            hero.x + hero.vx * 0.42,
             -SIM_ARENA_HALF_WIDTH + COMBAT_CONSTANTS.hazardRadius,
             SIM_ARENA_HALF_WIDTH - COMBAT_CONSTANTS.hazardRadius,
           );
           e.targetY = detClamp(
-            hero.y,
+            hero.y + hero.vy * 0.42,
             -SIM_ARENA_HALF_HEIGHT + COMBAT_CONSTANTS.hazardRadius,
             SIM_ARENA_HALF_HEIGHT - COMBAT_CONSTANTS.hazardRadius,
           );
@@ -774,7 +900,7 @@ export function updateEnemies(state: SimState, elapsedSec: number, rng: { state:
     } else {
       // Heavy & Boss windup / stagger / slam state machine
       const isBoss = e.role === 'boss';
-      const moveSpd = (isBoss ? bossSpeed : heavySpeed) * slowMult;
+      const moveSpd = (isBoss ? (e.bossBreakPhase >= 2 ? 78 : bossSpeed) : heavySpeed) * slowMult;
       const slamRange = isBoss ? COMBAT_CONSTANTS.bossSlamRange : COMBAT_CONSTANTS.heavySlamRange;
       const slamHalfArc = isBoss
         ? COMBAT_CONSTANTS.bossSlamHalfArc
@@ -859,7 +985,9 @@ export function updateEnemies(state: SimState, elapsedSec: number, rng: { state:
           e.intent = 'recover';
           e.windupTicks = 0;
           e.recoverTicks = isBoss
-            ? COMBAT_CONSTANTS.bossRecoverTicks
+            ? e.bossBreakPhase >= 1
+              ? 48
+              : COMBAT_CONSTANTS.bossRecoverTicks
             : COMBAT_CONSTANTS.heavyRecoverTicks;
           e.targetGuardianId = null;
           e.targetPlayerId = null;
@@ -868,39 +996,55 @@ export function updateEnemies(state: SimState, elapsedSec: number, rng: { state:
       } else {
         if (isBoss) {
           e.actionCooldownTicks -= 1;
-          if (e.actionCooldownTicks <= 0 && e.attackPattern === 1 && state.hazards.length < 5) {
-            const hx = detClamp(
-              hero.x,
-              -SIM_ARENA_HALF_WIDTH + COMBAT_CONSTANTS.bossHazardRadius,
-              SIM_ARENA_HALF_WIDTH - COMBAT_CONSTANTS.bossHazardRadius,
-            );
-            const hy = detClamp(
-              hero.y,
-              -SIM_ARENA_HALF_HEIGHT + COMBAT_CONSTANTS.bossHazardRadius,
-              SIM_ARENA_HALF_HEIGHT - COMBAT_CONSTANTS.bossHazardRadius,
-            );
-            state.hazards.push({
-              id: state.nextEntityId++,
-              sourceEnemyId: e.id,
-              x: hx,
-              y: hy,
-              radius: COMBAT_CONSTANTS.bossHazardRadius,
-              ageTicks: 0,
-              maxAgeTicks: COMBAT_CONSTANTS.hazardMaxAgeTicks,
-              fromBoss: true,
-            });
-            pushSimEvent(state, {
-              type: 'thrower_cast',
-              tick: state.tick,
-              enemyId: e.id,
-              x: e.x,
-              y: e.y,
-              targetX: hx,
-              targetY: hy,
-              radius: COMBAT_CONSTANTS.bossHazardRadius,
-              fromBoss: true,
-            });
-            e.actionCooldownTicks = 135;
+          const maxHazards = e.bossBreakPhase >= 2 ? 9 : e.bossBreakPhase >= 1 ? 7 : 5;
+          if (e.actionCooldownTicks <= 0 && e.attackPattern === 1 && state.hazards.length < maxHazards) {
+            const minX = -SIM_ARENA_HALF_WIDTH + COMBAT_CONSTANTS.bossHazardRadius;
+            const maxX = SIM_ARENA_HALF_WIDTH - COMBAT_CONSTANTS.bossHazardRadius;
+            const minY = -SIM_ARENA_HALF_HEIGHT + COMBAT_CONSTANTS.bossHazardRadius;
+            const maxY = SIM_ARENA_HALF_HEIGHT - COMBAT_CONSTANTS.bossHazardRadius;
+            const ringOffsets: Array<[number, number]> =
+              e.bossBreakPhase >= 2
+                ? [
+                    [0, 0],
+                    [130, 0],
+                    [-130, 0],
+                    [0, 120],
+                    [0, -120],
+                  ]
+                : e.bossBreakPhase === 1
+                  ? [
+                      [0, 0],
+                      [112, 72],
+                      [-112, 72],
+                    ]
+                  : [[0, 0]];
+            for (let ri = 0; ri < ringOffsets.length && state.hazards.length < maxHazards; ri += 1) {
+              const [ox, oy] = ringOffsets[ri]!;
+              const hx = detClamp(hero.x + ox, minX, maxX);
+              const hy = detClamp(hero.y + oy, minY, maxY);
+              state.hazards.push({
+                id: state.nextEntityId++,
+                sourceEnemyId: e.id,
+                x: hx,
+                y: hy,
+                radius: COMBAT_CONSTANTS.bossHazardRadius,
+                ageTicks: 0,
+                maxAgeTicks: COMBAT_CONSTANTS.hazardMaxAgeTicks,
+                fromBoss: true,
+              });
+              pushSimEvent(state, {
+                type: 'thrower_cast',
+                tick: state.tick,
+                enemyId: e.id,
+                x: e.x,
+                y: e.y,
+                targetX: hx,
+                targetY: hy,
+                radius: COMBAT_CONSTANTS.bossHazardRadius,
+                fromBoss: true,
+              });
+            }
+            e.actionCooldownTicks = e.bossBreakPhase >= 2 ? 95 : e.bossBreakPhase === 1 ? 105 : 135;
             e.attackPattern = 0;
           }
         }
@@ -916,7 +1060,7 @@ export function updateEnemies(state: SimState, elapsedSec: number, rng: { state:
         e.vx = cleanZero(detLerp(e.vx, e.facingX * moveSpd, 0.1));
         e.vy = cleanZero(detLerp(e.vy, e.facingY * moveSpd, 0.1));
 
-        const triggerDist = isBoss ? 182 : nearestG ? 168 : 155;
+        const triggerDist = isBoss ? 198 : nearestG ? 168 : 155;
         if (ad <= triggerDist) {
           e.intent = 'windup';
           e.windupTicks = 0;
@@ -1006,16 +1150,22 @@ export function updateEnemies(state: SimState, elapsedSec: number, rng: { state:
 export function getGuardianAttackShapeForKind(kind: GuardianState['kind']): GuardianAttackShape {
   switch (kind) {
     case 'lion':
+    case 'bull':
       return 'cleave';
     case 'crane':
+    case 'falcon':
       return 'lance';
     case 'boar':
+    case 'ram':
       return 'ram';
     case 'owl':
+    case 'griffin':
       return 'volley';
     case 'ibis':
+    case 'cobra':
       return 'boomerang';
     case 'tortoise':
+    case 'stag':
       return 'pulse';
   }
 }

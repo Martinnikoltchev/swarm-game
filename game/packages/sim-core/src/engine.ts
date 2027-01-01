@@ -416,16 +416,14 @@ function createInitialStateInternal(seedInput: number, opts: NormalizedSimOption
 
   const enemies: EnemyState[] = [];
   const openingPacks: Array<[number, number]> = [
-    [-430, -185],
-    [-400, -155],
-    [-455, -135],
-    [420, -165],
-    [448, -125],
-    [392, -138],
-    [435, -80],
-    [-255, 228],
-    [215, 238],
-    [255, 212],
+    [-390, -210],
+    [-345, -160],
+    [-425, -110],
+    [380, -195],
+    [435, -135],
+    [340, -105],
+    [-255, 290],
+    [265, 285],
   ];
   for (let i = 0; i < openingPacks.length; i += 1) {
     const [rx, ry] = openingPacks[i]!;
@@ -433,12 +431,12 @@ function createInitialStateInternal(seedInput: number, opts: NormalizedSimOption
   }
   enemies.push(
     spawnEnemy(rng, allocId(), 'thrower', 0, 0, {
-      x: -SIM_ARENA_HALF_WIDTH + 72,
-      y: -SIM_ARENA_HALF_HEIGHT + 68,
+      x: -400,
+      y: -290,
     }),
   );
 
-  const bossPreHeatSec = detMax(10, opts.bossArrivalSec - 20);
+  const bossPreHeatSec = detMax(10, opts.bossArrivalSec - 25);
 
   return {
     protocolHash: SIM_PROTOCOL_HASH,
@@ -461,9 +459,9 @@ function createInitialStateInternal(seedInput: number, opts: NormalizedSimOption
     totalDefeated: 0,
     totalCrisisKilns: 0,
     lossCause: null,
-    swarmerSpawnTimerTicks: 72,
-    throwerSpawnTimerTicks: 320,
-    heavySpawnTimerTicks: 220,
+    swarmerSpawnTimerTicks: 60,
+    throwerSpawnTimerTicks: 340,
+    heavySpawnTimerTicks: 300,
     kilnTier: 0,
     kilnHeat01: 0,
     kilnHot: false,
@@ -849,7 +847,7 @@ export function stepSim(state: SimState, rawInput: SimInputFrame): SimState {
     const anchor = next.players.find((p) => p.alive) ?? next.players[0]!;
     const boss = spawnEnemy(rng, next.nextEntityId++, 'boss', anchor.hero.x, anchor.hero.y, {
       x: 0,
-      y: -SIM_ARENA_HALF_HEIGHT + COMBAT_CONSTANTS.bossRadius + 18,
+      y: -SIM_ARENA_HALF_HEIGHT + COMBAT_CONSTANTS.bossRadius + 24,
     });
     next.enemies.push(boss);
     pushSimEvent(next, {
