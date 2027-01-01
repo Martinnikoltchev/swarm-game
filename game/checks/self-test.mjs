@@ -33,6 +33,20 @@ try {
     cwd: repoRoot,
     stdio: 'pipe',
   });
+  function collectJsRelPaths(rootDir, currentDir = rootDir) {
+    const out = [];
+    if (!fs.existsSync(currentDir)) return out;
+    for (const entry of fs.readdirSync(currentDir, { withFileTypes: true })) {
+      const full = path.join(currentDir, entry.name);
+      if (entry.isDirectory()) {
+        out.push(...collectJsRelPaths(rootDir, full));
+      } else if (entry.isFile() && entry.name.endsWith('.js')) {
+        out.push(path.relative(rootDir, full).replaceAll('\\', '/'));
+      }
+    }
+    return out.sort();
+  }
+
   for (const [label, dirA, dirB] of [
     [
       'sim-core/dist',
@@ -45,8 +59,8 @@ try {
       path.join(repoRoot, 'game/apps/web/dist/js'),
     ],
   ]) {
-    const filesA = fs.readdirSync(dirA).filter((f) => f.endsWith('.js')).sort();
-    const filesB = fs.readdirSync(dirB).filter((f) => f.endsWith('.js')).sort();
+    const filesA = collectJsRelPaths(dirA);
+    const filesB = collectJsRelPaths(dirB);
     assert.deepStrictEqual(filesB, filesA, `[self-test] build parity file list mismatch in ${label}`);
     for (const f of filesA) {
       const bufA = fs.readFileSync(path.join(dirA, f));
@@ -58,7 +72,7 @@ try {
     }
   }
   passedCount += 1;
-  console.log('[self-test] Verified bit-exact build.mjs <-> build-trusted.mjs sourceUrl parity.');
+  console.log('[self-test] Verified recursive bit-exact build.mjs <-> build-trusted.mjs sourceUrl parity.');
 
   function makeRepoClone(name) {
     const dst = path.join(tmpBase, name);
@@ -113,6 +127,19 @@ try {
     );
     expectFail(
       'template-literal Math.random()',
+      'node',
+      [path.join(checksDir, 'lint-sim-core.mjs'), c],
+      /disallowed Math reference/,
+    );
+  }
+  {
+    const c = makeRepoClone('fault-nested-template-mask');
+    fs.appendFileSync(
+      path.join(c, 'game/packages/sim-core/src/math-det.ts'),
+      '\nexport const _nested = `${`x`}`; export const _sneak2 = Math.random();\n',
+    );
+    expectFail(
+      'nested template `${`x`}` followed by Math.random()',
       'node',
       [path.join(checksDir, 'lint-sim-core.mjs'), c],
       /disallowed Math reference/,
@@ -424,6 +451,25 @@ try {
       'python3',
       [path.join(checksDir, 'verify-browser.py'), badWeb, lockPath],
       /planted runtime fault|FAIL/,
+    );
+  }
+
+  // =========================================================================
+  // 6. check-asset-bloat.mjs faults (> 2 MiB binary in baked/ AND web/assets/)
+  // =========================================================================
+  for (const [label, relTarget] of [
+    ['oversized binary in game/content/baked/', 'game/content/baked/bloat.bin'],
+    ['oversized binary in game/apps/web/assets/', 'game/apps/web/assets/bloat.bin'],
+  ]) {
+    const bloatRepo = path.join(tmpBase, `bloat-${path.basename(path.dirname(relTarget))}`);
+    const fullTarget = path.join(bloatRepo, relTarget);
+    fs.mkdirSync(path.dirname(fullTarget), { recursive: true });
+    fs.writeFileSync(fullTarget, Buffer.alloc(2 * 1024 * 1024 + 1024));
+    expectFail(
+      label,
+      'node',
+      [path.join(checksDir, 'check-asset-bloat.mjs'), bloatRepo, repoRoot],
+      /exceeds 2 MiB asset limit/,
     );
   }
 

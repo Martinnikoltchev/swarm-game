@@ -259,6 +259,7 @@ function scanSource(source) {
     if (ch === '`') {
       const start = i;
       i += 1;
+      let hitExpr = false;
       while (i < len && source[i] !== '`') {
         if (source[i] === '\\' && i + 1 < len) {
           i += 2;
@@ -269,11 +270,12 @@ function scanSource(source) {
           templateBraceStack.push(0);
           i += 2;
           canStartRegex = true;
+          hitExpr = true;
           break;
         }
         i += 1;
       }
-      if (templateBraceStack.length === 0 || (i < len && source[i] === '`')) {
+      if (!hitExpr) {
         if (i < len && source[i] === '`') i += 1;
         maskRange(start, i, false);
         canStartRegex = false;

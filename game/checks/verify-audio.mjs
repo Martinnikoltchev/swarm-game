@@ -152,11 +152,19 @@ function simulateActiveGameplayTimeline() {
       }
     }
 
-    // Ring Hot Kiln once it heats up
+    // Ring Hot Kiln once it heats up (seek nearest kiln with pillar deflection)
     if (state.kilnHot && !kilnOpenedOnce && state.kilns.length > 0) {
-      const k = state.kilns[0];
-      const dx = k.x - hero.x;
-      const dy = k.y - hero.y;
+      let nearestK = state.kilns[0];
+      let nearestD = Infinity;
+      for (const cand of state.kilns) {
+        const cd = sim.detHypot(cand.x - hero.x, cand.y - hero.y);
+        if (cd < nearestD) {
+          nearestD = cd;
+          nearestK = cand;
+        }
+      }
+      const dx = nearestK.x - hero.x;
+      const dy = nearestK.y - hero.y;
       const d = sim.detHypot(dx, dy) + 0.1;
       fx = dx / d;
       fy = dy / d;
@@ -171,6 +179,40 @@ function simulateActiveGameplayTimeline() {
       const d = sim.detHypot(dx, dy) + 0.1;
       fx += (dx / d) * 2.4;
       fy += (dy / d) * 2.4;
+    }
+
+    // Simple radial + tangential pillar deflection so Hero never stalls behind a pillar
+    if (Array.isArray(state.pillars) && state.pillars.length > 0) {
+      const heroR = hero.radius ?? 18;
+      const curLen = sim.detHypot(fx, fy) || 1;
+      let mx = fx / curLen;
+      let my = fy / curLen;
+      let deflected = false;
+      for (const pil of state.pillars) {
+        const px = hero.x - pil.x;
+        const py = hero.y - pil.y;
+        const pd = sim.detHypot(px, py) || 1;
+        const clearR = (pil.radius ?? 26) + heroR + 28;
+        if (pd < clearR) {
+          const dotHeading = mx * (-px / pd) + my * (-py / pd);
+          if (dotHeading > -0.2) {
+            const push = (clearR - pd) / clearR;
+            const tangX = -py / pd;
+            const tangY = px / pd;
+            const side = mx * tangX + my * tangY >= 0 ? 1 : -1;
+            mx += (px / pd) * (0.8 + push * 1.6) + tangX * side * 1.5;
+            my += (py / pd) * (0.8 + push * 1.6) + tangY * side * 1.5;
+            const nLen = sim.detHypot(mx, my) || 1;
+            mx /= nLen;
+            my /= nLen;
+            deflected = true;
+          }
+        }
+      }
+      if (deflected) {
+        fx = mx;
+        fy = my;
+      }
     }
 
     const standing = p0.guardians.filter((g) => !g.shattered).length;
@@ -234,6 +276,7 @@ function decodeAndVerifyWav(wavBytes, expectedSampleRate) {
   const sampleCount = dataBytes / 2;
   let peakAbs = 0;
   let clipped = 0;
+  let softClipped = 0;
   let nonFinite = 0;
   let sumSq = 0;
 
@@ -246,6 +289,7 @@ function decodeAndVerifyWav(wavBytes, expectedSampleRate) {
     const a = Math.abs(s);
     if (a > peakAbs) peakAbs = a;
     if (a >= 0.985) clipped += 1;
+    if (a >= 0.8) softClipped += 1;
     sumSq += s * s;
   }
 
@@ -256,6 +300,7 @@ function decodeAndVerifyWav(wavBytes, expectedSampleRate) {
     sampleRate,
     peakAbs,
     clippingRatio: clipped / Math.max(1, sampleCount),
+    softClipRatio: softClipped / Math.max(1, sampleCount),
     nonFinite,
     rmsDb,
   };
@@ -315,6 +360,34 @@ assert.equal(
   `[verify:audio] Tier-3 critical audio cue was dropped (${analysis.droppedHighPriority})!`,
 );
 
+// Optional pre-limiter / soft-clip saturation telemetry (validated & logged cleanly if exposed)
+const preLimiterPeak =
+  typeof analysis.preLimiterPeakAbs === 'number'
+    ? analysis.preLimiterPeakAbs
+    : typeof analysis.rawPeakAbs === 'number'
+      ? analysis.rawPeakAbs
+      : null;
+const exposedSoftClipRatio =
+  typeof analysis.softClipRatio === 'number'
+    ? analysis.softClipRatio
+    : typeof analysis.saturationRatio === 'number'
+      ? analysis.saturationRatio
+      : typeof analysis.preLimiterClipRatio === 'number'
+        ? analysis.preLimiterClipRatio
+        : null;
+if (preLimiterPeak !== null) {
+  assert.ok(
+    Number.isFinite(preLimiterPeak) && preLimiterPeak >= 0,
+    `[verify:audio] Invalid preLimiterPeakAbs: ${preLimiterPeak}`,
+  );
+}
+if (exposedSoftClipRatio !== null) {
+  assert.ok(
+    Number.isFinite(exposedSoftClipRatio) && exposedSoftClipRatio >= 0 && exposedSoftClipRatio <= 1,
+    `[verify:audio] Invalid softClipRatio/saturationRatio: ${exposedSoftClipRatio}`,
+  );
+}
+
 // 2. Priority Voice-Cap Starvation Stress Test (24 simultaneous Tier-1 spam + 4 Tier-3 critical cues)
 const stressEvents = [];
 for (let i = 0; i < 24; i += 1) {
@@ -352,10 +425,19 @@ for (const ev of timeline) {
   tierCounts[ev.priority] = (tierCounts[ev.priority] || 0) + 1;
 }
 
+const satParts = [];
+if (preLimiterPeak !== null) satParts.push(`preLimPeak=${preLimiterPeak.toFixed(3)}`);
+if (exposedSoftClipRatio !== null) {
+  satParts.push(`softClip=${(exposedSoftClipRatio * 100).toFixed(3)}%`);
+} else {
+  satParts.push(`softSat>=0.80=${(decoded.softClipRatio * 100).toFixed(3)}%`);
+}
+const satSummary = satParts.length > 0 ? `, ${satParts.join(', ')}` : '';
+
 console.log(
   `[verify:audio] OK — ${analysis.renderedEvents}/${analysis.totalEvents} cues rendered ` +
     `(T1=${tierCounts[1]}, T2=${tierCounts[2]}, T3=${tierCounts[3]}, dropped=${analysis.droppedTotal}, droppedT3=${analysis.droppedHighPriority}), ` +
-    `peak=${decoded.peakAbs.toFixed(3)}, clip=${(decoded.clippingRatio * 100).toFixed(3)}%, ` +
+    `peak=${decoded.peakAbs.toFixed(3)}, clip=${(decoded.clippingRatio * 100).toFixed(3)}%${satSummary}, ` +
     `rms=${decoded.rmsDb.toFixed(1)} dB, lufs≈${analysis.lufsApprox.toFixed(1)}, wav=${(wavBytes.byteLength / 1024).toFixed(1)} KB ` +
     '(objective DSP sanity only; subjective audio craft = "unjudged").',
 );
