@@ -15,7 +15,7 @@ candidate server scripts) and verifies across BOTH 1280x800 and 1920x1080 viewpo
  10. Bit-exact Node V8 <-> Chrome V8 `sim-core` replay parity against `protocol-lock.json`
 
 Usage:
-  python3 packages/verify/verify-browser.py <web_dist_dir> <protocol_lock_json>
+  python3 game/checks/verify-browser.py [web_dist_dir] [protocol_lock_json]
 """
 from __future__ import annotations
 
@@ -526,15 +526,21 @@ def verify_widescreen_viewport(browser: Any, origin: str, errors: list[str]) -> 
 
 
 def main() -> int:
-    if len(sys.argv) < 3:
-        print("Usage: verify-browser.py <web_dist_dir> <protocol_lock_json>", file=sys.stderr)
-        return 2
+    if len(sys.argv) > 3 or any(arg in ("-h", "--help") for arg in sys.argv[1:]):
+        print("Usage: verify-browser.py [web_dist_dir] [protocol_lock_json]", file=sys.stderr)
+        return 2 if len(sys.argv) > 3 else 0
 
-    dist_dir = Path(sys.argv[1]).resolve()
-    lock_path = Path(sys.argv[2]).resolve()
+    dist_arg = sys.argv[1] if len(sys.argv) >= 2 else "game/apps/web/dist"
+    lock_arg = sys.argv[2] if len(sys.argv) >= 3 else "game/packages/sim-core/protocol-lock.json"
+
+    dist_dir = Path(dist_arg).resolve()
+    lock_path = Path(lock_arg).resolve()
+    if not lock_path.is_file():
+        print(f"[verify:browser] FAIL: missing protocol-lock.json at {lock_path}", file=sys.stderr)
+        return 1
     lock = json.loads(lock_path.read_text(encoding="utf-8"))
 
-    if lock.get("schema_version") != 2 or not lock.get("traces"):
+    if lock.get("schema_version") != 2 or not isinstance(lock.get("traces"), list) or len(lock["traces"]) < 5:
         print(f"[verify:browser] FAIL: invalid protocol-lock.json (schema_version={lock.get('schema_version')})", file=sys.stderr)
         return 1
 

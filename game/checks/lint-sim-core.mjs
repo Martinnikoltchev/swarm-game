@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * Canonical purity & determinism lint gate for packages/sim-core/src (protected path).
+ * Canonical purity & determinism lint gate for game/packages/sim-core/src (protected path).
  *
  * Enforces:
  * - Regex-aware comment/string lexical scanner (never mis-strips `//` inside `/.../` regexes)
@@ -11,17 +11,17 @@ import path from 'node:path';
  *   and external/Node/browser module imports
  * - Zero nondeterministic JS APIs, wall-clock/locale/Intl/Atomics/SharedArrayBuffer/
  *   structuredClone/queueMicrotask/computed `['sort']`/disallowed `Math` references
- * - Zero stray non-.ts files inside packages/sim-core/src
- * - Exact parity & purity of compiled packages/sim-core/dist and apps/web/dist/vendor/sim-core
+ * - Zero stray non-.ts files inside game/packages/sim-core/src
+ * - Exact parity & purity of compiled game/packages/sim-core/dist and game/apps/web/dist/vendor/sim-core
  *
  * Usage:
- *   node packages/verify/lint-sim-core.mjs [repo_root] [sim_dist_dir]
+ *   node game/checks/lint-sim-core.mjs [candidate_repo_root] [sim_dist_dir]
  */
 const args = process.argv.slice(2);
 const candidateDir = args[0] ? path.resolve(args[0]) : process.cwd();
 const explicitDistArg = args[1] ? path.resolve(args[1]) : null;
-const trustedSimDistArg = explicitDistArg ?? path.join(candidateDir, 'packages/sim-core/dist');
-const srcDir = path.join(candidateDir, 'packages/sim-core/src');
+const trustedSimDistArg = explicitDistArg ?? path.join(candidateDir, 'game/packages/sim-core/dist');
+const srcDir = path.join(candidateDir, 'game/packages/sim-core/src');
 
 const REGEX_PREFIX_KEYWORDS = new Set([
   'return',
@@ -505,7 +505,7 @@ for (const file of allSrcFiles) {
   if (file.endsWith('.ts')) {
     tsFiles.push(file);
   } else {
-    violations.push(`${rel}: disallowed non-.ts file inside packages/sim-core/src/`);
+    violations.push(`${rel}: disallowed non-.ts file inside game/packages/sim-core/src/`);
   }
 }
 
@@ -533,7 +533,7 @@ if (trustedSimDistArg && fs.existsSync(trustedSimDistArg)) {
   const actualRel = distJs.map((f) => path.relative(trustedSimDistArg, f));
   if (JSON.stringify(expectedRel) !== JSON.stringify(actualRel)) {
     violations.push(
-      `sim-core/dist file list mismatch vs packages/sim-core/src (expected ${expectedRel.length}, found ${actualRel.length})`,
+      `sim-core/dist file list mismatch vs game/packages/sim-core/src (expected ${expectedRel.length}, found ${actualRel.length})`,
     );
   }
   for (const file of distJs) {
@@ -542,28 +542,42 @@ if (trustedSimDistArg && fs.existsSync(trustedSimDistArg)) {
   }
 }
 
-// Verify vendor copy in candidate apps/web/dist/vendor/sim-core (if present) matches trusted dist byte-for-byte
-const candidateVendor = path.join(candidateDir, 'apps/web/dist/vendor/sim-core');
-if (trustedSimDistArg && fs.existsSync(candidateVendor) && fs.existsSync(trustedSimDistArg)) {
+function verifyByteParity(targetDir, targetLabel) {
+  if (!trustedSimDistArg || !fs.existsSync(targetDir) || !fs.existsSync(trustedSimDistArg)) {
+    return;
+  }
+  if (path.resolve(targetDir) === path.resolve(trustedSimDistArg)) {
+    return;
+  }
   const trustedFiles = collectAllFiles(trustedSimDistArg).filter((f) => f.endsWith('.js'));
-  const vendorFiles = collectAllFiles(candidateVendor).filter((f) => f.endsWith('.js'));
+  const targetFiles = collectAllFiles(targetDir).filter((f) => f.endsWith('.js'));
   const trustedRel = trustedFiles.map((f) => path.relative(trustedSimDistArg, f));
-  const vendorRel = vendorFiles.map((f) => path.relative(candidateVendor, f));
+  const targetRel = targetFiles.map((f) => path.relative(targetDir, f));
 
-  if (JSON.stringify(trustedRel) !== JSON.stringify(vendorRel)) {
-    violations.push('apps/web/dist/vendor/sim-core file list mismatch vs freshly built sim-core/dist');
+  if (JSON.stringify(trustedRel) !== JSON.stringify(targetRel)) {
+    violations.push(`${targetLabel} file list mismatch vs freshly built sim-core/dist`);
   } else {
     for (const rel of trustedRel) {
       const a = fs.readFileSync(path.join(trustedSimDistArg, rel));
-      const b = fs.readFileSync(path.join(candidateVendor, rel));
+      const b = fs.readFileSync(path.join(targetDir, rel));
       if (!a.equals(b)) {
         violations.push(
-          `apps/web/dist/vendor/sim-core/${rel}: byte mismatch vs freshly built sim-core/dist/${rel}`,
+          `${targetLabel}/${rel}: byte mismatch vs freshly built sim-core/dist/${rel}`,
         );
       }
     }
   }
 }
+
+// Verify candidate dist and browser vendor copies (when present) match trusted sim-core/dist byte-for-byte
+verifyByteParity(
+  path.join(candidateDir, 'game/packages/sim-core/dist'),
+  'game/packages/sim-core/dist',
+);
+verifyByteParity(
+  path.join(candidateDir, 'game/apps/web/dist/vendor/sim-core'),
+  'game/apps/web/dist/vendor/sim-core',
+);
 
 if (violations.length > 0) {
   console.error('[verify:lint] Purity/determinism violations detected:');

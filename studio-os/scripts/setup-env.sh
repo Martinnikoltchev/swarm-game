@@ -42,21 +42,21 @@ if ! git config --local --get-all remote.origin.fetch 2>/dev/null | grep -Fqx '+
   echo "[setup-env] Added origin fetch refspec for round/* branches."
 fi
 
-# 4. Install workspace JS/TS dependencies when package.json exists
-if [ -f "package.json" ]; then
-  if [ -f "pnpm-lock.yaml" ]; then
-    pnpm install --frozen-lockfile
+# 4. Install Layer 3 game workspace JS/TS dependencies when game/package.json exists
+if [ -f "game/package.json" ]; then
+  if [ -f "game/pnpm-lock.yaml" ]; then
+    pnpm --dir game install --frozen-lockfile
   else
-    pnpm install
+    pnpm --dir game install
   fi
 
-  # 5. Ensure Playwright Chromium is installed when playwright is present
-  if pnpm exec playwright --version >/dev/null 2>&1; then
+  # 5. Ensure Playwright Chromium is installed when playwright is present in game/
+  if pnpm --dir game exec playwright --version >/dev/null 2>&1; then
     echo "[setup-env] Ensuring Playwright Chromium browser binary is installed..."
-    pnpm exec playwright install chromium --with-deps >/dev/null 2>&1 || pnpm exec playwright install chromium
+    pnpm --dir game exec playwright install chromium --with-deps >/dev/null 2>&1 || pnpm --dir game exec playwright install chromium
   fi
 else
-  echo "[setup-env] No package.json yet (pre-scaffold stage) — skipping pnpm install."
+  echo "[setup-env] No game/package.json yet (pre-scaffold stage) — skipping pnpm install."
 fi
 
 # 6. Prepare clean outside-repo directory for blind Player-Only evaluations

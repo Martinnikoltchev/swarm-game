@@ -1,0 +1,21 @@
+3.0.0
+
+# Autonomous Game Studio OS — Changelog
+
+## 3.0.0 (2027-01-01)
+- Split repository cleanly into 3 layers + thin root adapters:
+  - **Root Adapters** (`AGENTS.md`, `.agents/`, `.github/workflows/`): thin, 100% game- and engine-agnostic platform wiring.
+  - **Layer 1 (`studio-os/`)**: portable, 100% game- and engine-agnostic Studio OS (`VERSION`, appendable `PLATFORM.md`, `skills/`, `scripts/`, `harness/`, `schemas/`).
+  - **Layer 2 (`project/`)**: rebuild-durable game identity (`project.json`), immutable Founder intent (`ROOT_ASK.md`), design & technical specs (`spec/`), rolling state (`state/`), and firewalled benchmarks (`benchmarks/`).
+  - **Layer 3 (`game/`)**: self-contained, rebuildable game implementation, asset pipeline (`content/{recipes,baked,drafts}` + `ASSETS.md`), and firewalled game verification suite (`game/checks/`).
+- Hardened `studio-os/scripts/land.sh` write firewall with `--no-renames` diff inspection, protected `project/benchmarks/` and `project/project.json`, and 2-tier self-test enforcement (`studio-os/harness/self-test-os.mjs` + `game/checks/self-test.mjs`).
+- Added `studio-os/harness/check-layer-hygiene.mjs` to mechanically enforce Layer 1 purity, block nested `AGENTS.md`/`GEMINI.md` files, and verify baked-asset/reference provenance.
+- Moved machine/environment facts into appendable `studio-os/PLATFORM.md` and read release-note recipients from `project/project.json` instead of hardcoding emails in skills.
+
+## 2.1.0 (2027-01-01)
+- Replaced multi-MB dual-vault replay ceremony with protocol-invariant semantic replays + compact `protocol-lock.json`.
+- Added real-input browser E2E, live layout/rAF telemetry, playable multi-tier spatial bot matrices (including positive winnability canary), acoustic DSP sanity checks, opaque blind staging (`stage-blind.py`), and online GitHub Actions CI (`ci-online.yml`).
+- Enforced single audited PR merge path (`gh pr merge --merge --delete-branch`) with zero direct `HEAD:main` push fallback.
+
+## 1.0.0 (2026-12-31)
+- Initial autonomous game studio bootstrap, blind-judge rules, write firewall, and daily silence/drift heartbeat alarm.

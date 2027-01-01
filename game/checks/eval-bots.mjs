@@ -16,14 +16,14 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
  *   5. `random_drafter`  — Draft-Impact Swap diagnostic (identical micro to skilled_synergy, random draft)
  *
  * Usage:
- *   node packages/verify/eval-bots.mjs <sim_dist_dir> [--seeds=20] [--json]
+ *   node game/checks/eval-bots.mjs [sim_dist_dir] [--seeds=20] [--json]
  */
 const rawArgs = isMainThread ? process.argv.slice(2) : [];
 const jsonFlag = rawArgs.includes('--json');
 const seedArg = rawArgs.find((a) => a.startsWith('--seeds='));
 const positional = rawArgs.filter((a) => !a.startsWith('--'));
 const simDistArg = isMainThread
-  ? (positional[0] ?? 'packages/sim-core/dist')
+  ? (positional[0] ?? 'game/packages/sim-core/dist')
   : workerData.simDistArg;
 const SEED_COUNT = isMainThread
   ? (seedArg ? Math.max(4, Number.parseInt(seedArg.split('=')[1], 10) || 20) : 20)
@@ -940,7 +940,7 @@ if (jsonFlag) {
 }
 
 // =============================================================================
-// Blocking Canaries (registered in studio/ratchets.json)
+// Blocking Canaries (registered in project/benchmarks/ratchets.json)
 // =============================================================================
 
 // 1. Structural Failure Canary A: afk_idle MUST lose 100% of seeds quickly

@@ -21,9 +21,9 @@ import { pathToFileURL } from 'node:url';
  * Objective DSP sanity only; subjective mix/sound feel remains "unjudged" until heard.
  *
  * Usage:
- *   node packages/verify/verify-audio.mjs <web_dist_js_dir> <sim_dist_dir>
+ *   node game/checks/verify-audio.mjs [web_dist_js_dir] [sim_dist_dir]
  */
-const [, , webJsArg = 'apps/web/dist/js', simDistArg = 'packages/sim-core/dist'] = process.argv;
+const [, , webJsArg = 'game/apps/web/dist/js', simDistArg = 'game/packages/sim-core/dist'] = process.argv;
 
 const sim = await import(pathToFileURL(path.join(path.resolve(simDistArg), 'index.js')).href);
 const audio = await import(pathToFileURL(path.join(path.resolve(webJsArg), 'audio-synth.js')).href);

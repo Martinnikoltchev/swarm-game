@@ -7,7 +7,7 @@ randomized alpha/beta pairs via `stage-blind.py` outside the repository:
   - `placebo`: real build vs. invisible-metadata-only twin (mean pixel delta <= 0.1)
 
 Usage:
-  python3 packages/verify/calibration/calibrate-judges.py <web_dist_dir> [--mode both|sensitivity|placebo]
+  python3 game/checks/calibration/calibrate-judges.py <web_dist_dir> [--mode both|sensitivity|placebo]
 """
 from __future__ import annotations
 
@@ -21,10 +21,8 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageStat
 
-CALIBRATION_DIR = Path(__file__).resolve().parent
-VERIFY_DIR = CALIBRATION_DIR.parent
-CAPTURE_REEL = VERIFY_DIR / "capture-reel.py"
-STAGE_BLIND = VERIFY_DIR / "stage-blind.py"
+CAPTURE_REEL = Path(__file__).resolve().parents[1] / "capture-reel.py"
+STAGE_BLIND = Path(__file__).resolve().parents[3] / "studio-os" / "harness" / "stage-blind.py"
 
 DEGRADED_STYLE_TAG = (
     "<style id='cal-degrade'>"
@@ -92,7 +90,7 @@ def mean_abs_pixel_diffs(dir_a: Path, dir_b: Path) -> dict[str, float]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate & blind-stage Sensitivity and Placebo calibration pairs.")
-    parser.add_argument("web_dist_dir", type=Path, help="Path to built apps/web/dist directory.")
+    parser.add_argument("web_dist_dir", type=Path, help="Path to built game/apps/web/dist directory.")
     parser.add_argument(
         "--mode",
         choices=("both", "sensitivity", "placebo"),

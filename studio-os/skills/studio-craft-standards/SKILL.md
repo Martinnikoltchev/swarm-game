@@ -5,7 +5,7 @@ description: Timeless craft sensibilities separating a 9/10 commercial game from
 
 # Studio Craft Standards
 
-AI prototypes almost always fail in the same way: competent logic wrapped in floaty movement, muted feedback, unreadable crowds, clumsy menus, and half-replaced art. Current game specifics live in `studio/GAME_DESIGN.md`; apply these timeless craft principles in service of how the game actually feels in hands.
+AI prototypes almost always fail in the same way: competent logic wrapped in floaty movement, muted feedback, unreadable crowds, clumsy menus, and half-replaced art. Current game specifics live in `project/spec/GAME_DESIGN.md`; apply these timeless craft principles in service of how the game actually feels in hands.
 
 - **Feel is part of the mechanic:** Without crisp movement, anticipation, hit-stop, knockback, and punchy sound, great ideas test as boring. Tune timing, silhouette, camera impulse, particles, and sound together in one coherent pass.
 - **Say it without text:** Every important state change should read directly on the entity or world that changed.
@@ -15,4 +15,4 @@ AI prototypes almost always fail in the same way: competent logic wrapped in flo
 - **Choices must show on screen:** Invisible small percentage tweaks are not real choices. Protect weird, skillful build-arounds instead of flattening everything into identical output curves.
 - **Keep the opening alive—without Frame-0 ambushes:** Start on a clean front door so players engage intentionally, then make Minute 1 immediately gripping with rising and falling tension rather than a flat drone or early menu wall.
 - **Controller and keyboard first, then mouse:** Real 2D focus navigation, zero dead ends, zero overlapping panels, modal-gated hotkeys (no accidental run-wipes), snappy menu cadence.
-- **Done means the whole player surface:** Picture, motion, sound, copy, controls, and playable balance—never ship half-finished visible replacements. Log every new image, atlas, mesh, shader pack, sound, or font immediately in `studio/ASSETS.md` with its source and terms (leaving commercial/AI-disclosure attestation to the Founder).
+- **Done means the whole player surface:** Picture, motion, sound, copy, controls, and playable balance—never ship half-finished visible replacements. Keep asset generators in `game/content/recipes/`, shipped assets in `game/content/baked/`, scratch/AI tries strictly in gitignored `game/content/drafts/`, and log every new image, atlas, mesh, shader pack, sound, or font immediately in `game/content/ASSETS.md` with its source and terms (leaving commercial/AI-disclosure attestation to the Founder).

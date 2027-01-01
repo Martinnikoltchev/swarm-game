@@ -5,19 +5,19 @@
     {
       "id": "hard_floor.zero_crashes_or_softlocks",
       "why_it_exists": "Players must never hit unhandled runtime crashes, hung wave spawners, or frozen rooms.",
-      "enforced_by": "scripts/check.sh (unit tests, verify-replay-vault.mjs fuzz, verify-browser.py zero console/page/HTTP errors)",
+      "enforced_by": "studio-os/scripts/check.sh -> game/checks/check-game.sh (unit tests, game/checks/verify-replay-vault.mjs fuzz, game/checks/verify-browser.py zero console/page/HTTP errors)",
       "what_makes_it_obsolete": "Never obsolete."
     },
     {
       "id": "hard_floor.lossless_saves_and_migrations",
       "why_it_exists": "Player progression, unlocks, and mid-run state must survive version upgrades, serialization round-trips, death, and disconnects intact.",
-      "enforced_by": "scripts/check.sh (verify-replay-vault.mjs deepStrictEqual serializeState/deserializeState round-trips, sim-core SaveEnvelope migration tests)",
+      "enforced_by": "studio-os/scripts/check.sh -> game/checks/check-game.sh (game/checks/verify-replay-vault.mjs deepStrictEqual serializeState/deserializeState round-trips, sim-core SaveEnvelope migration tests)",
       "what_makes_it_obsolete": "Never obsolete."
     },
     {
       "id": "hard_floor.bit_exact_determinism_and_sync",
       "why_it_exists": "Same build, seed, and inputs must produce identical state hashes across JS engines so replays and lockstep co-op never desync.",
-      "enforced_by": "scripts/check.sh (lint-sim-core.mjs, verify-replay-vault.mjs, protocol-lock.json, Node<->Chrome parity) + .github/workflows/ci-online.yml (Node V8<->WebKit<->Firefox parity)",
+      "enforced_by": "studio-os/scripts/check.sh -> game/checks/check-game.sh (game/checks/lint-sim-core.mjs, game/checks/verify-replay-vault.mjs, game/packages/sim-core/protocol-lock.json, Node<->Chrome parity) + game/checks/ci-online.sh (Node V8<->WebKit<->Firefox parity)",
       "what_makes_it_obsolete": "Never obsolete."
     },
     {
@@ -33,7 +33,7 @@
       "status": "blocking",
       "human_confirmation": "not confirmed by people",
       "why_it_exists": "Prevents nondeterministic JS APIs, invalid intra-core imports, and silent TypeScript interface bugs (like undefined RenderState fields) from shipping.",
-      "enforced_by": "scripts/check.sh (packages/verify/lint-sim-core.mjs) + .github/workflows/ci-online.yml (strict tsc --noEmit)",
+      "enforced_by": "studio-os/scripts/check.sh (game/checks/lint-sim-core.mjs) + game/checks/ci-online.sh (strict tsc --noEmit)",
       "what_makes_it_obsolete": "Never obsolete while sim-core is TypeScript."
     },
     {
@@ -41,7 +41,7 @@
       "status": "blocking",
       "human_confirmation": "not confirmed by people",
       "why_it_exists": "Ensures every player command actually mutates simulation state (catching silent no-ops), keeps stepSim strictly non-mutating, and flags unintentional protocol or balance drift via compact protocol-lock.json.",
-      "enforced_by": "scripts/check.sh (packages/verify/verify-replay-vault.mjs + packages/verify/protocol-lock.json)",
+      "enforced_by": "studio-os/scripts/check.sh (game/checks/verify-replay-vault.mjs + game/packages/sim-core/protocol-lock.json)",
       "what_makes_it_obsolete": "Retire only if replaced by a strictly broader protocol-invariant harness."
     },
     {
@@ -49,7 +49,7 @@
       "status": "blocking",
       "human_confirmation": "not confirmed by people",
       "why_it_exists": "Proves standing still with a strong band loses and dodging without building a band loses—protecting core action-strategy tension.",
-      "enforced_by": "scripts/check.sh (packages/verify/eval-bots.mjs: afk_idle & no_band_kiter)",
+      "enforced_by": "studio-os/scripts/check.sh (game/checks/eval-bots.mjs: afk_idle & no_band_kiter)",
       "what_makes_it_obsolete": "Re-examine only if core game genre or lose rules fundamentally change."
     },
     {
@@ -57,7 +57,7 @@
       "status": "blocking",
       "human_confirmation": "not confirmed by people",
       "why_it_exists": "Proves an active, synergistic player build can actually defeat the Boss at a non-zero rate—catching silent impossible-difficulty regressions.",
-      "enforced_by": "scripts/check.sh (packages/verify/eval-bots.mjs: skilled_synergy)",
+      "enforced_by": "studio-os/scripts/check.sh (game/checks/eval-bots.mjs: skilled_synergy)",
       "what_makes_it_obsolete": "Expand across maps/difficulty tiers as new maps ship; never retire for Map 1."
     },
     {
@@ -65,7 +65,7 @@
       "status": "blocking",
       "human_confirmation": "not confirmed by people",
       "why_it_exists": "Catches broken keyboard/mouse/gamepad navigation in overlays, accidental run-wipe keys, overlapping or clipped controls across 1280x800 and 1920x1080 viewports, and frame-pacing stalls.",
-      "enforced_by": "scripts/check.sh (packages/verify/verify-browser.py real-input E2E, layout overlap/clipping, and rAF p95/p99 checks)",
+      "enforced_by": "studio-os/scripts/check.sh (game/checks/verify-browser.py real-input E2E, layout overlap/clipping, and rAF p95/p99 checks)",
       "what_makes_it_obsolete": "Never obsolete; expand as new screens and input modes ship."
     },
     {
@@ -73,9 +73,9 @@
       "status": "blocking",
       "human_confirmation": "not confirmed by people",
       "why_it_exists": "Prevents NaN/silent audio renders, uncontrolled clipping, and severe voice-cap starvation over the live mixer while subjective audio craft remains unjudged until genuinely heard.",
-      "enforced_by": "scripts/check.sh (packages/verify/verify-audio.mjs acoustic DSP telemetry check)",
+      "enforced_by": "studio-os/scripts/check.sh (game/checks/verify-audio.mjs acoustic DSP telemetry check)",
       "what_makes_it_obsolete": "Complement (do not delete) once real multimodal audio perception or human listening confirms mix craft."
     }
   ],
-  "notes": "No invented pre-play numeric bands. Every blocking gate in scripts/check.sh and .github/workflows/ci-online.yml is registered transparently here. How checks earn blocking status and get ruled blindly lives in .agents/skills/studio-judging/SKILL.md."
+  "notes": "No invented pre-play numeric bands. Every blocking gate in studio-os/scripts/check.sh, game/checks/check-game.sh, and game/checks/ci-online.sh is registered transparently here. How checks earn blocking status and get ruled blindly lives in studio-os/skills/studio-judging/SKILL.md."
 }

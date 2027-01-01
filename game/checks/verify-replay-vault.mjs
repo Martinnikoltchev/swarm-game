@@ -15,19 +15,25 @@ import { pathToFileURL } from 'node:url';
  *    SaveEnvelope migration/import/export checks, negative tampering rejections, and fuzzing.
  *
  * Usage:
- *   node packages/verify/verify-replay-vault.mjs <sim_dist_dir> <protocol_lock_json> [--update-lock]
+ *   node game/checks/verify-replay-vault.mjs [sim_dist_dir] [protocol_lock_json] [--update-lock]
  */
 const rawArgs = process.argv.slice(2);
+if (rawArgs.includes('--help') || rawArgs.includes('-h')) {
+  console.log(
+    'Usage: node game/checks/verify-replay-vault.mjs [sim_dist_dir] [protocol_lock_json] [--update-lock]',
+  );
+  process.exit(0);
+}
 const updateLock = rawArgs.includes('--update-lock');
 const positional = rawArgs.filter((a) => a !== '--update-lock');
-const [simDistArg, lockArg] = positional;
-
-if (!simDistArg || !lockArg) {
+if (positional.length > 2) {
   console.error(
-    'Usage: node verify-replay-vault.mjs <sim_dist_dir> <protocol_lock_json> [--update-lock]',
+    'Usage: node game/checks/verify-replay-vault.mjs [sim_dist_dir] [protocol_lock_json] [--update-lock]',
   );
   process.exit(2);
 }
+const simDistArg = positional[0] ?? 'game/packages/sim-core/dist';
+const lockArg = positional[1] ?? 'game/packages/sim-core/protocol-lock.json';
 
 const simEntry = pathToFileURL(path.join(path.resolve(simDistArg), 'index.js')).href;
 const sim = await import(simEntry);
@@ -1039,6 +1045,13 @@ if (lock.schema_version !== 2) {
   process.exit(1);
 }
 
+if (lock.inputProfile !== 'rational_periodic_v1') {
+  console.error(
+    `[verify:protocol] Unsupported inputProfile '${String(lock.inputProfile)}' (expected 'rational_periodic_v1').`,
+  );
+  process.exit(1);
+}
+
 if (lock.protocolVersion !== sim.SIM_PROTOCOL_VERSION) {
   console.error(
     `[verify:protocol] Protocol version/hash binding mismatch! Lock expects v${lock.protocolVersion}, candidate reports v${sim.SIM_PROTOCOL_VERSION}.`,
@@ -1049,7 +1062,7 @@ if (lock.protocolVersion !== sim.SIM_PROTOCOL_VERSION) {
 if (lock.protocolHash !== sim.SIM_PROTOCOL_HASH) {
   console.error(
     `[verify:protocol] Protocol hash changed! Lock expects ${lock.protocolHash}, candidate reports ${sim.SIM_PROTOCOL_HASH}. ` +
-      'Run with --update-lock in a standalone protected PR after intentional protocol changes.',
+      'Run `node game/checks/verify-replay-vault.mjs game/packages/sim-core/dist game/packages/sim-core/protocol-lock.json --update-lock` after intentional balance or protocol changes.',
   );
   process.exit(1);
 }
@@ -1059,16 +1072,73 @@ if (!Array.isArray(lock.traces) || lock.traces.length === 0) {
   process.exit(1);
 }
 
+const MIN_GOLDEN_TICKS = 420;
+const lockByName = new Map();
+for (const trace of lock.traces) {
+  if (!trace || typeof trace.name !== 'string' || trace.name.length === 0) {
+    console.error('[verify:protocol] Protocol lock contains an unnamed trace entry.');
+    process.exit(1);
+  }
+  if (lockByName.has(trace.name)) {
+    console.error(`[verify:protocol] Duplicate golden trace '${trace.name}' in protocol-lock.json.`);
+    process.exit(1);
+  }
+  lockByName.set(trace.name, trace);
+}
+
+// Enforce ALL 5 required golden trace IDs, minimum tick lengths (>= 420), seeds, intervals, and options
+for (const spec of GOLDEN_TRACE_SPECS) {
+  const expected = lockByName.get(spec.name);
+  if (!expected) {
+    console.error(
+      `[verify:protocol] Missing required golden trace '${spec.name}' in protocol-lock.json ` +
+        `(required: ${GOLDEN_TRACE_SPECS.map((s) => s.name).join(', ')}).`,
+    );
+    process.exit(1);
+  }
+  const minTicks = Math.max(MIN_GOLDEN_TICKS, spec.ticks);
+  if (!Number.isInteger(expected.ticks) || expected.ticks < minTicks) {
+    console.error(
+      `[verify:protocol] Required golden trace '${spec.name}' has invalid tick length ${String(expected.ticks)} (minimum ${minTicks}).`,
+    );
+    process.exit(1);
+  }
+  if (expected.seed !== spec.seed) {
+    console.error(
+      `[verify:protocol] Required golden trace '${spec.name}' seed mismatch: expected ${spec.seed}, got ${String(expected.seed)}.`,
+    );
+    process.exit(1);
+  }
+  if (expected.checkpointInterval !== spec.checkpointInterval) {
+    console.error(
+      `[verify:protocol] Required golden trace '${spec.name}' checkpointInterval mismatch: expected ${spec.checkpointInterval}, got ${String(expected.checkpointInterval)}.`,
+    );
+    process.exit(1);
+  }
+  assert.deepStrictEqual(
+    expected.options,
+    spec.options,
+    `[verify:protocol] Required golden trace '${spec.name}' options tampered in protocol-lock.json`,
+  );
+}
+
 const genByName = new Map(generatedTraces.map((t) => [t.name, t]));
 for (const expected of lock.traces) {
   const { name } = expected;
-  if (typeof expected.finalHash !== 'string' || expected.finalHash.length === 0) {
-    throw new Error(`[verify:protocol] Trace '${name}' is missing required finalHash.`);
+  if (!Number.isInteger(expected.ticks) || expected.ticks < MIN_GOLDEN_TICKS) {
+    throw new Error(
+      `[verify:protocol] Trace '${name}' has invalid tick length ${String(expected.ticks)} (minimum ${MIN_GOLDEN_TICKS}).`,
+    );
+  }
+  if (typeof expected.finalHash !== 'string' || !/^[0-9a-f]{8}$/.test(expected.finalHash)) {
+    throw new Error(`[verify:protocol] Trace '${name}' is missing valid 8-hex finalHash.`);
   }
   if (!Array.isArray(expected.checkpoints) || expected.checkpoints.length === 0) {
     throw new Error(`[verify:protocol] Trace '${name}' is missing required checkpoints.`);
   }
-  let actual = genByName.get(name);
+  const precomputed = genByName.get(name);
+  let actual =
+    precomputed && precomputed.ticks === expected.ticks ? precomputed : null;
   if (!actual) {
     const inputs = buildGoldenInputs(expected.ticks, expected.options?.playerCount ?? 1);
     const replay = sim.createReplayLog(

@@ -12,7 +12,7 @@ Blind-judging invariants:
 - Fails closed (non-zero exit) if any required semantic scenario fails to reach target state.
 
 Usage:
-  python3 packages/verify/capture-reel.py <web_dist_dir> [out_dir]
+  python3 game/checks/capture-reel.py [web_dist_dir] [out_dir]
 """
 from __future__ import annotations
 
@@ -359,11 +359,11 @@ def capture_uniform_motion_strip(page: Any, out_dir: Path) -> dict[str, Any]:
 
 
 def main() -> int:
-    if len(sys.argv) < 2:
-        print("Usage: capture-reel.py <web_dist_dir> [out_dir]", file=sys.stderr)
-        return 2
+    if len(sys.argv) > 3 or any(arg in ("-h", "--help") for arg in sys.argv[1:]):
+        print("Usage: capture-reel.py [web_dist_dir] [out_dir]", file=sys.stderr)
+        return 2 if len(sys.argv) > 3 else 0
 
-    dist_dir = Path(sys.argv[1]).resolve()
+    dist_dir = Path(sys.argv[1] if len(sys.argv) >= 2 else "game/apps/web/dist").resolve()
     out_dir = Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/studio-blind-eval/reel").resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 

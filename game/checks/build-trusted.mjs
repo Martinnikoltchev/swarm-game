@@ -30,7 +30,7 @@ function collectFiles(dir, ext) {
   return results.sort();
 }
 
-function transpileDir(srcDir, destDir) {
+function transpileDir(srcDir, destDir, sourcePrefix) {
   const files = collectFiles(srcDir, '.ts');
   if (files.length === 0) {
     throw new Error(`No TypeScript source files found in ${srcDir}`);
@@ -39,7 +39,8 @@ function transpileDir(srcDir, destDir) {
   for (const file of files) {
     const rel = path.relative(srcDir, file);
     const source = fs.readFileSync(file, 'utf8');
-    const sourceUrl = path.relative(candidateDir, file).replaceAll('\\', '/');
+    // Layout-invariant package-relative sourceUrl ensures bit-exact parity with game/scripts/build.mjs.
+    const sourceUrl = `${sourcePrefix}/${rel.replaceAll('\\', '/')}`;
     const js = stripTypeScriptTypes(source, { mode: 'strip', sourceUrl });
     const dest = path.join(destDir, rel.replace(/\.ts$/, '.js'));
     fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -48,15 +49,37 @@ function transpileDir(srcDir, destDir) {
   return files.length;
 }
 
+function copyAssetTreeTrusted(srcDir, destDir) {
+  if (!fs.existsSync(srcDir) || !fs.statSync(srcDir).isDirectory()) return 0;
+  let copied = 0;
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    if (entry.name === '.gitkeep') continue;
+    const src = path.join(srcDir, entry.name);
+    if (entry.isSymbolicLink()) {
+      throw new Error(`Refusing symlink in static asset directory: ${src}`);
+    }
+    const dest = path.join(destDir, entry.name);
+    if (entry.isDirectory()) {
+      copied += copyAssetTreeTrusted(src, dest);
+    } else if (entry.isFile()) {
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(src, dest);
+      copied += 1;
+    }
+  }
+  return copied;
+}
+
 fs.rmSync(outDir, { recursive: true, force: true });
-const simSrc = path.join(candidateDir, 'packages/sim-core/src');
+const simSrc = path.join(candidateDir, 'game/packages/sim-core/src');
 const simDist = path.join(outDir, 'sim-core/dist');
-const webRoot = path.join(candidateDir, 'apps/web');
+const webRoot = path.join(candidateDir, 'game/apps/web');
 const webSrc = path.join(webRoot, 'src');
 const webDist = path.join(outDir, 'web/dist');
+const bakedAssetsSrc = path.join(candidateDir, 'game/content/baked');
 
-const simCount = transpileDir(simSrc, simDist);
-const webCount = transpileDir(webSrc, path.join(webDist, 'js'));
+const simCount = transpileDir(simSrc, simDist, 'sim-core/src');
+const webCount = transpileDir(webSrc, path.join(webDist, 'js'), 'web/src');
 
 // Stage trusted browser ESM vendor copy of all compiled sim-core modules
 const vendorSim = path.join(webDist, 'vendor/sim-core');
@@ -76,14 +99,13 @@ for (const asset of ['index.html', 'styles.css']) {
   fs.copyFileSync(src, path.join(webDist, asset));
 }
 
-// Copy any optional static assets under apps/web/assets if present
-const webAssetsSrc = path.join(webRoot, 'assets');
-if (fs.existsSync(webAssetsSrc) && fs.statSync(webAssetsSrc).isDirectory()) {
-  fs.cpSync(webAssetsSrc, path.join(webDist, 'assets'), { recursive: true });
-}
+// Copy optional static web assets and baked game content (excluding .gitkeep) into web/dist/assets
+const webAssetsDest = path.join(webDist, 'assets');
+copyAssetTreeTrusted(path.join(webRoot, 'assets'), webAssetsDest);
+copyAssetTreeTrusted(bakedAssetsSrc, webAssetsDest);
 
 // Copy sim-core unit tests into isolated outDir pointing at trusted ../dist/index.js
-const simTestsSrc = path.join(candidateDir, 'packages/sim-core/tests');
+const simTestsSrc = path.join(candidateDir, 'game/packages/sim-core/tests');
 if (fs.existsSync(simTestsSrc)) {
   const simTestsDst = path.join(outDir, 'sim-core/tests');
   fs.mkdirSync(simTestsDst, { recursive: true });

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Protected verification gate invoked by scripts/land.sh:
-#   bash "$base/scripts/check.sh" "$candidate_dir" "$base_dir"
+# Protected Layer 1 verification entrypoint invoked by studio-os/scripts/land.sh:
+#   bash "$base/studio-os/scripts/check.sh" "$candidate_dir" "$base_dir"
 #
-# Never executes candidate scripts/build.mjs, scripts/serve-web.mjs, or package.json scripts.
-# Everything runs using trusted tooling from "$base_dir" inside an isolated /tmp workspace.
+# Runs defense-in-depth Founder hard floors, Layer 1 hygiene & provenance checks,
+# and delegates to Layer 3 protected game checks ($base_dir/game/checks/check-game.sh)
+# when scaffolded.
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
@@ -13,51 +14,28 @@ fi
 
 CANDIDATE_DIR="$(cd "$1" && pwd)"
 BASE_DIR="$(cd "$2" && pwd)"
-VERIFY_DIR="$BASE_DIR/packages/verify"
-LOCK_PATH="$VERIFY_DIR/protocol-lock.json"
 
-echo "[check] Running Studio v2.1 trusted gate from base=$BASE_DIR against candidate=$CANDIDATE_DIR"
+echo "[check] Running Studio OS v3.0 trusted gate from base=$BASE_DIR against candidate=$CANDIDATE_DIR"
 
-# 1. Defense-in-depth Hard Floor guards
-if [ -f "$CANDIDATE_DIR/studio/HALT" ] || [ -f "$BASE_DIR/studio/HALT" ]; then
-  echo "[check] REFUSED: studio/HALT is present." >&2
+# 1. Defense-in-depth Founder Hard Floor guards
+if [ -f "$CANDIDATE_DIR/project/HALT" ] || [ -f "$BASE_DIR/project/HALT" ]; then
+  echo "[check] REFUSED: project/HALT is present." >&2
   exit 1
 fi
 
-cmp -s "$CANDIDATE_DIR/studio/ROOT_ASK.md" "$BASE_DIR/studio/ROOT_ASK.md" || {
-  echo "[check] REFUSED: studio/ROOT_ASK.md differs from origin/main (Founder-only)." >&2
+cmp -s "$CANDIDATE_DIR/project/ROOT_ASK.md" "$BASE_DIR/project/ROOT_ASK.md" || {
+  echo "[check] REFUSED: project/ROOT_ASK.md differs from origin/main (Founder-only)." >&2
   exit 1
 }
 
-if [ ! -f "$LOCK_PATH" ]; then
-  echo "[check] REFUSED: missing trusted protocol lock at $LOCK_PATH" >&2
-  exit 1
+# 2. Layer 1 purity, nested agent-doc guard, and asset/reference provenance check
+node "$BASE_DIR/studio-os/harness/check-layer-hygiene.mjs" "$CANDIDATE_DIR"
+
+# 3. Delegate to Layer 3 protected game checks when scaffolded
+if [ -f "$BASE_DIR/game/checks/check-game.sh" ]; then
+  bash "$BASE_DIR/game/checks/check-game.sh" "$CANDIDATE_DIR" "$BASE_DIR"
+else
+  echo "[check] Pre-scaffold mode: no game/checks/check-game.sh present yet."
 fi
-
-# 2. Isolated trusted build via base/packages/verify/build-trusted.mjs
-TMP_OUT="$(mktemp -d)"
-trap 'rm -rf "$TMP_OUT"' EXIT
-
-node "$VERIFY_DIR/build-trusted.mjs" "$CANDIDATE_DIR" "$TMP_OUT"
-
-# 3. Canonical purity/determinism lint + dist & vendor byte-equality check
-node "$VERIFY_DIR/lint-sim-core.mjs" "$CANDIDATE_DIR" "$TMP_OUT/sim-core/dist"
-
-# 4. Candidate unit tests executed against trusted-transpiled dist
-if [ -d "$TMP_OUT/sim-core/tests" ]; then
-  node --test "$TMP_OUT/sim-core/tests/"*.test.mjs
-fi
-
-# 5. Protocol-invariant semantic replay suite + compact protocol-lock.json gate
-node "$VERIFY_DIR/verify-replay-vault.mjs" "$TMP_OUT/sim-core/dist" "$LOCK_PATH"
-
-# 6. Multi-tier playable bot matrix (structural failure canaries + positive winnability canary)
-node "$VERIFY_DIR/eval-bots.mjs" "$TMP_OUT/sim-core/dist"
-
-# 7. Deterministic acoustic DSP mix sanity gate over shared live voice-capped mixer
-node "$VERIFY_DIR/verify-audio.mjs" "$TMP_OUT/web/dist/js" "$TMP_OUT/sim-core/dist"
-
-# 8. Independent headless Chrome real-input E2E, multi-viewport layout, rAF & Node<->Chrome parity gate
-python3 "$VERIFY_DIR/verify-browser.py" "$TMP_OUT/web/dist" "$LOCK_PATH"
 
 echo "[check] ALL TRUSTED GATES PASSED."

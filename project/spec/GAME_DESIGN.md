@@ -117,16 +117,33 @@ Splitting **fast Level-Up Payload Slotting** from **big Hot Kiln Guardian Rollin
 - **Gold Reserved Strictly for Merges:** Zero mundane gold trim. Molten gold marks 3-piece **Gild-Fused** completion only, shown via **gilded outlines, posture, and crests**—not screen-blocking unit size.
 - **Strict 5-Tier Co-op Visual Hierarchy:** **1. My Hero** (easiest thing on screen to find, with readable ceramic cracks + low-HP screen danger cue) → **2. My Band** (with crisp charging Chorus light) → **3. Friends' Bands** (dialed-back opacity/brightness) → **4. Distinct Enemy Families** (matte dark silhouettes + top-layer crimson danger rings) → **5. Floor** (low-noise terracotta, zero friendly puddles).
 - **Hearthstone Craft Priority & Priority-Mixed Ceramic Audio:** Invest $0 polish in **crisp card portraits**, **punchy hit-stop, shatter bursts & Kiln bell shockwaves**, and **tactile priority-mixed ceramic sound** (ascending Chorus chimes, ceramic crack/shatter cues, roaring Kiln chord on Gild-Fusing, pitch/velocity variation, stereo panning, and adaptive ambience/music stems, verified objectively by acoustic DSP telemetry while keeping subjective mix feel `"unjudged"` until truly heard).
-- **Asset Provenance & External Benchmark Gate:** Log every baked atlas, portrait, shader pack, audio stem, or reference in `studio/ASSETS.md` immediately; commercial rights and Steam AI disclosure belong strictly to the Founder. Before scaling content, judge real-engine captures blind against **`studio/references/concept_sunglaze_mood.jpg` + shipped genre rivals**—never judge visual readiness from internal `Round N vs Round N-1` A/B alone.
+- **Asset Provenance & External Benchmark Gate:** Log every baked atlas, portrait, shader pack, audio stem, or reference in `game/content/ASSETS.md` immediately; commercial rights and Steam AI disclosure belong strictly to the Founder. Before scaling content, judge real-engine captures blind against **`project/benchmarks/references/concept_sunglaze_mood.jpg` + shipped genre rivals**—never judge visual readiness from internal `Round N vs Round N-1` A/B alone.
 
 ---
 
 ## 6. Still Open (Empirical Questions)
 
-> Build order, studio modes (`Finding` / `Making` / `Finishing`), version exit questions, and idea arbitration live in `studio/ROADMAP.md`. *(Settled in `ROUND-006`: unified 3-slot Sideboard Shelf and Map 1 Resonant Stone Pillars.)*
+> Build order, studio modes (`Finding` / `Making` / `Finishing`), version exit questions, and idea arbitration live in `project/state/ROADMAP.md`. *(Settled in `ROUND-006`: unified 3-slot Sideboard Shelf and Map 1 Resonant Stone Pillars.)*
 
 *Explicitly open to empirical testing (never locked in spreadsheets upfront):*
-- **`surge_interest` spatial economy & Tier 2+ pool curve** (provisionally adopted in `ROUND-006`, explicitly reopened for real spatial `eval-bots.mjs` validation in `ROUND-012` after the retired abstract sweep's hardcoded tautology was caught).
+- **`surge_interest` spatial economy & Tier 2+ pool curve** (provisionally adopted in `ROUND-006`, explicitly reopened for real spatial `game/checks/eval-bots.mjs` validation in `ROUND-012` after the retired abstract sweep's hardcoded tautology was caught).
 - **Role-based 360° perimeter autonomy vs. aimed-rally band movement** on larger scrolling maps (10–15 min run pacing).
 - **Exact Kiln heat / Crisis Reheat cadence** and **Single-Slot Shard drop cadence** (balancing combat-to-pause ratio so early minutes feel kinetic, not menu-heavy).
 - **Hero lightweight auto-presence vs. pure band-as-weapon** feel once scrolling combat and Boss pacing are online.
+
+---
+
+## 7. Behavioral Regression Invariants (Survive Any Code Rebuild)
+
+*Engine-agnostic gameplay, UX, and determinism truths earned through prior rounds and audits. Any subsystem rewrite or clean-slate rebuild of `game/` MUST preserve every invariant below:*
+
+1. **Clean Title Front Door (Zero Frame-0 Ambush):** Runs always open on a Title Screen with zero active enemy damage until the player starts—never Frame-0 AFK losses.
+2. **Simultaneous Failure Canaries & Positive Winnability:** Standing still with a strong band MUST lose, dodging without building a band MUST lose, and an active synergistic build MUST beat the Boss at a non-zero rate—verified strictly in full spatial simulation, never hardcoded abstract shortcuts.
+3. **Non-Mutating Deterministic Core & Lossless Snapshots:** Stepping the simulation never mutates input state, excludes cosmetic FX from authoritative state hashes, derives protocol hashes automatically from live rules/catalogs, and round-trips save/state snapshots losslessly across JS engines.
+4. **Every Player Command Must Observably Mutate State:** All Level-Up, Hot Kiln, Sideboard, Shard, Lock, Sell, and Chorus-order commands must execute real state changes (zero silent no-ops), block selling the final guardian, and transfer held payloads losslessly on sell or swap.
+5. **Exact Shop Lock & Honest Economy Semantics:** Locking preserves unbought Kiln offers across one visit, auto-clears on arrival, and marks only preserved cards; unlocked purchases mark only the bought slot sold; interest pips and currency readouts match real payout math.
+6. **True 360° Role-Based Band Spacing & Interruptible Heavy Swings:** Guardians hold role-based perimeter arcs around the Hero (no target-dogpiling onto empty ground, no glued center pileup), while Heavy swings are slow, range-checked, unmistakably telegraphed in crimson, and interruptible ONLY by a full-band Charging Chorus Strike.
+7. **Stacking Payloads & Zero Friendly Floor Puddles:** Every payload works meaningfully on both Guardians and the Hero, double-slotting on a 2-slot Guardian genuinely stacks, and friendly effects leave zero persistent floor puddles that hide crimson enemy danger rings.
+8. **Controller-First 2D Focus & Modal-Gated Hotkeys:** Title, Level-Up, Hot Kiln, Pause, and End overlays share a real 2D focus state machine across gamepad, keyboard, and mouse with zero dead ends, zero overlapping/clipped controls at `1280×800` and `1920×1080`, and strictly modal-gated restart/wipe hotkeys.
+9. **Whole-Surface Visual Cohesion & External Benchmark Honesty (`Hard Floor #4`):** Never mix upgraded and legacy unit/portrait/VFX art bars on screen (`>=2/3` blind-judge partial-replacement flags block live merge), and never treat internal self-A/B wins as visual readiness without blind evaluation against external mood and shipped-rival references.
+10. **Clean Arena Framing & Bounded Priority-Mixed Audio:** Combat arenas hold clean 16:9/16:10 framing with zero wall-clipped VFX/telegraphs or Boss-bar overlaps, and live audio runs through one voice-capped priority mixer producing finite, non-silent, non-clipped output with zero dropped critical Tier-3 cues.

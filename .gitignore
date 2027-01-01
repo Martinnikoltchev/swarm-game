@@ -10,5 +10,7 @@ coverage/
 .DS_Store
 __pycache__/
 *.pyc
-# Ignored ONLY while workspace has zero dependencies (see studio/DECISIONS.md); remove & commit before adding any npm dep.
+# Strictly gitignored scratch renders, exploratory drafts, and AI tries (never committed)
+game/content/drafts/
+# Ignored ONLY while workspace has zero dependencies (see project/state/DECISIONS.md); remove & commit before adding any npm dep.
 pnpm-lock.yaml

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Land a round/* branch cleanly onto main via a SINGLE audited PR merge path.
-# - Mechanically enforces studio/HALT, exact immutability of studio/ROOT_ASK.md,
-#   and the expanded write firewall (protected governance/gate/instrument files
-#   must land in their own standalone branch, never alongside game/app code).
-# - For game branches, runs origin/main's trusted scripts/check.sh.
+# - Mechanically enforces project/HALT, exact immutability of project/ROOT_ASK.md,
+#   and the Studio v3.0 write firewall using --no-renames (protected OS, benchmark,
+#   adapter, and check paths must land in their own standalone branch, never alongside
+#   game code).
+# - For game branches, runs origin/main's trusted studio-os/scripts/check.sh.
 # - For standalone protected branches, runs BOTH origin/main's trusted check
-#   (when origin/main itself is healthy) AND the candidate's own scripts/check.sh
-#   + packages/verify/self-test.mjs before allowing merge.
+#   (when origin/main itself is healthy) AND candidate studio-os/scripts/check.sh
+#   + studio-os/harness/self-test-os.mjs + (when present) game/checks/self-test.mjs.
 # - Uses ONLY `gh pr create` + `gh pr merge --merge --delete-branch` (NO direct
 #   `git push origin HEAD:main` fallback). Fails closed if PR merge fails.
 set -euo pipefail
@@ -36,8 +37,8 @@ trap cleanup EXIT
 
 git worktree add -q --detach "$base" origin/main
 
-if [ -f "$base/studio/HALT" ] || [ -f "studio/HALT" ]; then
-  echo "[land] Refused: studio/HALT is present." >&2
+if [ -f "$base/project/HALT" ] || [ -f "project/HALT" ]; then
+  echo "[land] Refused: project/HALT is present." >&2
   exit 1
 fi
 
@@ -46,48 +47,48 @@ git merge -q --no-edit origin/main || {
   exit 1
 }
 
-# Verify studio/ROOT_ASK.md is strictly untouched by autonomous round/* branches (only Founder edits it)
-cmp -s studio/ROOT_ASK.md "$base/studio/ROOT_ASK.md" || {
-  echo "[land] Refused: studio/ROOT_ASK.md can only be edited by the Founder." >&2
+# Verify project/ROOT_ASK.md is strictly untouched by autonomous round/* branches (only Founder edits it)
+cmp -s project/ROOT_ASK.md "$base/project/ROOT_ASK.md" || {
+  echo "[land] Refused: project/ROOT_ASK.md can only be edited by the Founder." >&2
   exit 1
 }
 
-# Mechanically enforce the expanded write firewall:
-# Protected governance/gate/instrument paths cannot be modified in the same branch as game/app code.
-CHANGED_FILES="$(git diff --name-only origin/main...HEAD)"
+# Mechanically enforce the Studio v3.0 write firewall (with --no-renames to close rename bypasses):
+# Protected OS, benchmark, adapter, and check paths cannot be modified in the same branch as game code.
+CHANGED_FILES="$(git diff --no-renames --name-only origin/main...HEAD)"
 TOUCHED_PROTECTED=0
-TOUCHED_INSTRUMENT_CODE=0
-TOUCHED_NON_GOVERNANCE=0
+TOUCHED_CHECKS=0
+TOUCHED_GAME=0
 while IFS= read -r f; do
   [ -z "$f" ] && continue
   case "$f" in
-    scripts/land.sh|scripts/check.sh|packages/verify/*)
+    studio-os/PLATFORM.md|README.md|game/README.md|game/content/ASSETS.md) ;;
+    game/checks/*|studio-os/scripts/*|studio-os/harness/*)
       TOUCHED_PROTECTED=1
-      TOUCHED_INSTRUMENT_CODE=1
+      TOUCHED_CHECKS=1
       ;;
-    AGENTS.md|.agents/*|.github/*|studio/ratchets.json|studio/ops/ratchet_review_request.schema.json|studio/ops/ratchet_overrides.jsonl)
+    studio-os/*|AGENTS.md|.agents/*|.github/*|project/benchmarks/*|project/project.json)
       TOUCHED_PROTECTED=1
       ;;
-    studio/LOG.md|studio/DECISIONS.md|studio/ROADMAP.md|studio/TECH_DEFAULTS.md|studio/GAME_DESIGN.md|studio/ASSETS.md|studio/COMPETITOR_MAP.md|studio/rounds/*|studio/evals/*|studio/archive/*|README.md)
-      ;;
+    project/*) ;;
     *)
-      TOUCHED_NON_GOVERNANCE=1
+      TOUCHED_GAME=1
       ;;
   esac
 done <<< "$CHANGED_FILES"
 
-if [ "$TOUCHED_PROTECTED" -eq 1 ] && [ "$TOUCHED_NON_GOVERNANCE" -eq 1 ]; then
-  echo "[land] Refused: write firewall violation—protected governance/gate/instrument files (AGENTS.md, .agents/**, .github/**, ratchets, ratchet overrides/schema, check.sh, land.sh, packages/verify/**) must land in their own standalone branch, never alongside game/app code." >&2
+if [ "$TOUCHED_PROTECTED" -eq 1 ] && [ "$TOUCHED_GAME" -eq 1 ]; then
+  echo "[land] Refused: write firewall violation—protected governance/benchmark/check files (studio-os/** except PLATFORM.md, AGENTS.md, .agents/**, .github/**, project/benchmarks/**, project/project.json, game/checks/**) must land in their own standalone branch, never alongside game code." >&2
   exit 1
 fi
 
 # Run verification gates
 if [ "$TOUCHED_PROTECTED" -eq 1 ]; then
   echo "[land] Protected branch detected: validating against origin/main AND candidate self-verification."
-  if [ -f "$base/scripts/check.sh" ]; then
-    if ! bash "$base/scripts/check.sh" "$PWD" "$base"; then
-      if [ "$TOUCHED_INSTRUMENT_CODE" -eq 1 ] && ! bash "$base/scripts/check.sh" "$base" "$base"; then
-        echo "[land] Note: origin/main's check.sh is broken on origin/main itself; proceeding to enforce candidate check.sh + self-test.mjs." >&2
+  if [ -f "$base/studio-os/scripts/check.sh" ]; then
+    if ! bash "$base/studio-os/scripts/check.sh" "$PWD" "$base"; then
+      if [ "$TOUCHED_CHECKS" -eq 1 ] && ! bash "$base/studio-os/scripts/check.sh" "$base" "$base"; then
+        echo "[land] Note: origin/main's check.sh is broken on origin/main itself; proceeding to enforce candidate check.sh + self-tests." >&2
       else
         echo "[land] Refused by checks on origin/main." >&2
         exit 1
@@ -95,33 +96,40 @@ if [ "$TOUCHED_PROTECTED" -eq 1 ]; then
     fi
   fi
 
-  if [ -f "scripts/check.sh" ]; then
-    bash scripts/check.sh "$PWD" "$PWD" || {
-      echo "[land] Refused: candidate's own scripts/check.sh failed." >&2
+  if [ -f "studio-os/scripts/check.sh" ]; then
+    bash studio-os/scripts/check.sh "$PWD" "$PWD" || {
+      echo "[land] Refused: candidate's own studio-os/scripts/check.sh failed." >&2
       exit 1
     }
   else
-    echo "[land] Refused: protected branch is missing scripts/check.sh." >&2
+    echo "[land] Refused: protected branch is missing studio-os/scripts/check.sh." >&2
     exit 1
   fi
 
-  if [ -f "packages/verify/self-test.mjs" ]; then
-    node packages/verify/self-test.mjs || {
-      echo "[land] Refused: candidate's packages/verify/self-test.mjs failed." >&2
+  if [ -f "studio-os/harness/self-test-os.mjs" ]; then
+    node studio-os/harness/self-test-os.mjs || {
+      echo "[land] Refused: candidate's studio-os/harness/self-test-os.mjs failed." >&2
       exit 1
     }
   else
-    echo "[land] Refused: protected branch is missing packages/verify/self-test.mjs." >&2
+    echo "[land] Refused: protected branch is missing studio-os/harness/self-test-os.mjs." >&2
     exit 1
   fi
+
+  if [ -f "game/checks/self-test.mjs" ]; then
+    node game/checks/self-test.mjs || {
+      echo "[land] Refused: candidate's game/checks/self-test.mjs failed." >&2
+      exit 1
+    }
+  fi
 else
-  if [ -f "$base/scripts/check.sh" ]; then
-    bash "$base/scripts/check.sh" "$PWD" "$base" || {
+  if [ -f "$base/studio-os/scripts/check.sh" ]; then
+    bash "$base/studio-os/scripts/check.sh" "$PWD" "$base" || {
       echo "[land] Refused by checks on origin/main." >&2
       exit 1
     }
   else
-    echo "[land] Note: origin/main has no scripts/check.sh yet (pre-scaffold stage)."
+    echo "[land] Note: origin/main has no studio-os/scripts/check.sh yet (pre-scaffold stage)."
   fi
 fi
 

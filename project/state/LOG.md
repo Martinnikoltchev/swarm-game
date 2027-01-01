@@ -1,6 +1,6 @@
 # Studio Round Log
 
-> **Soft rolling-archive memory hygiene (no hard byte/char limits):** Keep the active recent window (~15–20 rounds) here in concise, signal-dense rows (no copy-pasted paragraphs). At ~5-round studio retros, archive older completed rounds into `studio/archive/`. Record active `Model / Env` (`AGY_UNATTENDED` state) mechanically on every round, and log landed PR/commit facts accurately from real observed outcomes (never pre-assuming HTTP 403 or inventing PR numbers before `scripts/land.sh` finishes).
+> **Soft rolling-archive memory hygiene (no hard byte/char limits):** Keep the active recent window (~15–20 rounds) here in concise, signal-dense rows (no copy-pasted paragraphs). At ~5-round studio retros, archive older completed rounds into `project/state/archive/`. Record active `Model / Env` (`AGY_UNATTENDED` state) mechanically on every round, and log landed PR/commit facts accurately from real observed outcomes (never pre-assuming HTTP 403 or inventing PR numbers before `studio-os/scripts/land.sh` finishes).
 
 | Round | Opened (UTC) | Model / Env | Branch | Trying | Ended | What a player would notice | What judges / bots said | What got in the way | Next |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

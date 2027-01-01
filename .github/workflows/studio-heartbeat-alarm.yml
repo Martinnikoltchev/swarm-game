@@ -32,8 +32,8 @@ jobs:
           set -euo pipefail
 
           # 1. Respect intentional Founder pause
-          if [ -f "studio/HALT" ]; then
-            echo "studio/HALT present — studio intentionally paused. Alarm suppressed."
+          if [ -f "project/HALT" ]; then
+            echo "project/HALT present — studio intentionally paused. Alarm suppressed."
             exit 0
           fi
 
@@ -79,9 +79,9 @@ jobs:
           echo "Newest real commit: $LATEST_INFO"
           echo "Commit age: ${AGE_HOURS}h (${AGE_SECONDS}s) | Threshold: ${MAX_SILENCE_HOURS}h"
 
-          if [ -f "studio/LOG.md" ]; then
-            echo "--- Recent studio/LOG.md ---"
-            tail -n 10 studio/LOG.md
+          if [ -f "project/state/LOG.md" ]; then
+            echo "--- Recent project/state/LOG.md ---"
+            tail -n 10 project/state/LOG.md
           fi
 
           if [ "$AGE_SECONDS" -gt "$MAX_SECONDS" ] || [ "$MAX_SILENCE_HOURS" -eq 0 ]; then
@@ -89,8 +89,8 @@ jobs:
             exit 1
           fi
 
-          # 4. Alive is not the same as shipping game progress: verify game code/assets (outside studio/meta/verify paths) changed on main within MAX_GAME_DAYS
-          GAME_EPOCH=$(git log -1 --format='%ct' refs/remotes/origin/main -- . ':!studio' ':!.agents' ':!.github' ':!AGENTS.md' ':!README.md' ':!scripts' ':!.gitignore' ':!packages/verify' || true)
+          # 4. Alive is not the same as shipping game progress: verify game code/assets (outside game/checks) changed on main within MAX_GAME_DAYS
+          GAME_EPOCH=$(git log -1 --format='%ct' refs/remotes/origin/main -- game/ ':!game/checks' || true)
           if [ -z "$GAME_EPOCH" ]; then
             GAME_EPOCH=$(git log --format='%ct' refs/remotes/origin/main | tail -1)
           fi
