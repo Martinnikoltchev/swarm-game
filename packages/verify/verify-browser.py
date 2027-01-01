@@ -120,19 +120,23 @@ def main() -> int:
                 print("[verify:browser] FAIL: browser accepted mismatched protocolHash", file=sys.stderr)
                 return 1
 
-            # 3. Canvas liveness check (PNG bytes must change after deterministic move + strike)
-            canvas = page.locator("#game-canvas")
+            # 3. Canvas liveness check (raw <canvas> framebuffer must change after deterministic move + strike,
+            # immune to floating DOM HUD bars or timers overlaid on a full-bleed canvas)
             page.evaluate(
                 "() => { window.__SUNGLAZE_RUNNER__.stepBatch([{ players: [{ moveX: 0, moveY: 0, strike: false, togglePause: false, restart: true }] }]); }"
             )
-            png_before = hashlib.sha256(canvas.screenshot()).hexdigest()
+            png_before = hashlib.sha256(
+                page.evaluate("() => document.getElementById('game-canvas').toDataURL('image/png')").encode("ascii")
+            ).hexdigest()
 
             sample_inputs = vault["replays"][1]["replay"]["inputs"][:24] if len(vault["replays"]) > 1 else vault["replays"][0]["replay"]["inputs"][:24]
             page.evaluate(
                 "(inputs) => { window.__SUNGLAZE_RUNNER__.stepBatch(inputs); window.__SUNGLAZE_RUNNER__.renderNow(); }",
                 sample_inputs,
             )
-            png_after = hashlib.sha256(canvas.screenshot()).hexdigest()
+            png_after = hashlib.sha256(
+                page.evaluate("() => document.getElementById('game-canvas').toDataURL('image/png')").encode("ascii")
+            ).hexdigest()
 
             if png_before == png_after:
                 print("[verify:browser] FAIL: canvas frame unchanged after deterministic move + strike!", file=sys.stderr)

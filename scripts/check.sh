@@ -49,9 +49,7 @@ SELECTED_VAULT="$(node --input-type=module -e "
   const sim = await import(pathToFileURL(path.resolve(process.argv[1], 'index.js')).href);
   const v = sim.SIM_PROTOCOL_VERSION;
   const h = sim.SIM_PROTOCOL_HASH;
-  if (v === 3 && h === 'edfd608c') {
-    console.log('v03-replay-vault.json');
-  } else if (v === 4 && h === '1637e927') {
+  if (v === 4 && h === '1637e927') {
     console.log('v04-replay-vault.json');
   } else {
     console.error('[check] REFUSED: unapproved (protocolVersion, protocolHash) pair: v' + v + ' / ' + h);

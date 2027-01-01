@@ -43,8 +43,8 @@ def main() -> int:
     out_dir = Path(sys.argv[3] if len(sys.argv) > 3 else "/tmp/studio-blind-eval").resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     vault_ver = vault.get("vaultVersion", 2)
-    if vault_ver < 3:
-        print(f"[capture] FAIL: retired vaultVersion={vault_ver}; v3+ vault required.", file=sys.stderr)
+    if vault_ver < 4:
+        print(f"[capture] FAIL: retired vaultVersion={vault_ver}; v4+ vault required.", file=sys.stderr)
         return 1
 
     handler = functools.partial(ConfinedHandler, directory=str(dist_dir))
