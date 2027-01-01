@@ -1,0 +1,8048 @@
+{
+  "schema_version": 1,
+  "protocolHash": "36b531ea",
+  "replays": [
+    {
+      "name": "idle_perimeter",
+      "replay": {
+        "formatVersion": 1,
+        "protocolHash": "36b531ea",
+        "seed": 10007,
+        "tickRate": 60,
+        "inputs": [
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          }
+        ],
+        "checkpoints": [
+          {
+            "tick": 45,
+            "stateHash": "50bc9e54"
+          },
+          {
+            "tick": 90,
+            "stateHash": "7915e5cf"
+          },
+          {
+            "tick": 135,
+            "stateHash": "92fedcc8"
+          },
+          {
+            "tick": 180,
+            "stateHash": "ff7cb942"
+          }
+        ],
+        "finalHash": "ff7cb942"
+      }
+    },
+    {
+      "name": "chorus_orbit_strikes",
+      "replay": {
+        "formatVersion": 1,
+        "protocolHash": "36b531ea",
+        "seed": 20261231,
+        "tickRate": 60,
+        "inputs": [
+          {
+            "players": [
+              {
+                "moveX": 1,
+                "moveY": 0,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.999,
+                "moveY": 0.045,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.996,
+                "moveY": 0.09,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.991,
+                "moveY": 0.135,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.984,
+                "moveY": 0.179,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.975,
+                "moveY": 0.223,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.964,
+                "moveY": 0.267,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.951,
+                "moveY": 0.31,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.936,
+                "moveY": 0.352,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.919,
+                "moveY": 0.394,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.9,
+                "moveY": 0.435,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.88,
+                "moveY": 0.475,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.858,
+                "moveY": 0.514,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.834,
+                "moveY": 0.552,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.808,
+                "moveY": 0.589,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.781,
+                "moveY": 0.625,
+                "strike": true,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.752,
+                "moveY": 0.659,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.721,
+                "moveY": 0.693,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.689,
+                "moveY": 0.724,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.656,
+                "moveY": 0.755,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.622,
+                "moveY": 0.783,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.586,
+                "moveY": 0.81,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.549,
+                "moveY": 0.836,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.511,
+                "moveY": 0.86,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.471,
+                "moveY": 0.882,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.431,
+                "moveY": 0.902,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.39,
+                "moveY": 0.921,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.348,
+                "moveY": 0.937,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.306,
+                "moveY": 0.952,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.263,
+                "moveY": 0.965,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.219,
+                "moveY": 0.976,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.175,
+                "moveY": 0.985,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.13,
+                "moveY": 0.991,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.086,
+                "moveY": 0.996,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.041,
+                "moveY": 0.999,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.004,
+                "moveY": 1,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.049,
+                "moveY": 0.999,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.094,
+                "moveY": 0.996,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.139,
+                "moveY": 0.99,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.183,
+                "moveY": 0.983,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.227,
+                "moveY": 0.974,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.271,
+                "moveY": 0.963,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.314,
+                "moveY": 0.949,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.356,
+                "moveY": 0.934,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.398,
+                "moveY": 0.917,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.439,
+                "moveY": 0.899,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.479,
+                "moveY": 0.878,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.518,
+                "moveY": 0.856,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.556,
+                "moveY": 0.831,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.593,
+                "moveY": 0.806,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.628,
+                "moveY": 0.778,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.663,
+                "moveY": 0.749,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.696,
+                "moveY": 0.718,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.727,
+                "moveY": 0.686,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.757,
+                "moveY": 0.653,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.786,
+                "moveY": 0.618,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.813,
+                "moveY": 0.582,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.838,
+                "moveY": 0.545,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.862,
+                "moveY": 0.507,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.884,
+                "moveY": 0.468,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.904,
+                "moveY": 0.427,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.922,
+                "moveY": 0.386,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.939,
+                "moveY": 0.344,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.953,
+                "moveY": 0.302,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.966,
+                "moveY": 0.259,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.977,
+                "moveY": 0.215,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.985,
+                "moveY": 0.171,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.992,
+                "moveY": 0.126,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.997,
+                "moveY": 0.082,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.999,
+                "moveY": 0.037,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -1,
+                "moveY": -0.008,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.999,
+                "moveY": -0.053,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.995,
+                "moveY": -0.098,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.99,
+                "moveY": -0.143,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.982,
+                "moveY": -0.187,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.973,
+                "moveY": -0.231,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.961,
+                "moveY": -0.275,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.948,
+                "moveY": -0.318,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.933,
+                "moveY": -0.36,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.916,
+                "moveY": -0.402,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.897,
+                "moveY": -0.443,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.876,
+                "moveY": -0.482,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.853,
+                "moveY": -0.521,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.829,
+                "moveY": -0.559,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.803,
+                "moveY": -0.596,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.775,
+                "moveY": -0.631,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.746,
+                "moveY": -0.666,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.716,
+                "moveY": -0.699,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.683,
+                "moveY": -0.73,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.65,
+                "moveY": -0.76,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.615,
+                "moveY": -0.789,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.579,
+                "moveY": -0.815,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.542,
+                "moveY": -0.841,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.503,
+                "moveY": -0.864,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.464,
+                "moveY": -0.886,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.424,
+                "moveY": -0.906,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.382,
+                "moveY": -0.924,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.34,
+                "moveY": -0.94,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.298,
+                "moveY": -0.955,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.255,
+                "moveY": -0.967,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.211,
+                "moveY": -0.978,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.167,
+                "moveY": -0.986,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.122,
+                "moveY": -0.993,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.077,
+                "moveY": -0.997,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.032,
+                "moveY": -0.999,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.013,
+                "moveY": -1,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.058,
+                "moveY": -0.998,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.102,
+                "moveY": -0.995,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.147,
+                "moveY": -0.989,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.191,
+                "moveY": -0.982,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.235,
+                "moveY": -0.972,
+                "strike": true,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.279,
+                "moveY": -0.96,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.322,
+                "moveY": -0.947,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.364,
+                "moveY": -0.931,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.406,
+                "moveY": -0.914,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.446,
+                "moveY": -0.895,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.486,
+                "moveY": -0.874,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.525,
+                "moveY": -0.851,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.563,
+                "moveY": -0.827,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.599,
+                "moveY": -0.801,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.635,
+                "moveY": -0.773,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.669,
+                "moveY": -0.743,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.702,
+                "moveY": -0.713,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.733,
+                "moveY": -0.68,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.763,
+                "moveY": -0.647,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.791,
+                "moveY": -0.612,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.818,
+                "moveY": -0.575,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.843,
+                "moveY": -0.538,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.866,
+                "moveY": -0.5,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.888,
+                "moveY": -0.46,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.908,
+                "moveY": -0.42,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.926,
+                "moveY": -0.379,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.942,
+                "moveY": -0.336,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.956,
+                "moveY": -0.294,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.968,
+                "moveY": -0.25,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.978,
+                "moveY": -0.207,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.987,
+                "moveY": -0.162,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.993,
+                "moveY": -0.118,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.997,
+                "moveY": -0.073,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 1,
+                "moveY": -0.028,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 1,
+                "moveY": 0.017,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.998,
+                "moveY": 0.062,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.994,
+                "moveY": 0.107,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.988,
+                "moveY": 0.151,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.981,
+                "moveY": 0.196,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.971,
+                "moveY": 0.239,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.959,
+                "moveY": 0.283,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.945,
+                "moveY": 0.326,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.93,
+                "moveY": 0.368,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.912,
+                "moveY": 0.409,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.893,
+                "moveY": 0.45,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.872,
+                "moveY": 0.49,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.849,
+                "moveY": 0.528,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.824,
+                "moveY": 0.566,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.798,
+                "moveY": 0.603,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.77,
+                "moveY": 0.638,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.741,
+                "moveY": 0.672,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.71,
+                "moveY": 0.705,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.677,
+                "moveY": 0.736,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.643,
+                "moveY": 0.765,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.608,
+                "moveY": 0.794,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.572,
+                "moveY": 0.82,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.535,
+                "moveY": 0.845,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.496,
+                "moveY": 0.868,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.456,
+                "moveY": 0.89,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.416,
+                "moveY": 0.909,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.375,
+                "moveY": 0.927,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.333,
+                "moveY": 0.943,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.29,
+                "moveY": 0.957,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.246,
+                "moveY": 0.969,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.203,
+                "moveY": 0.979,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.158,
+                "moveY": 0.987,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.114,
+                "moveY": 0.994,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.069,
+                "moveY": 0.998,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.024,
+                "moveY": 1,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.021,
+                "moveY": 1,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.066,
+                "moveY": 0.998,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.111,
+                "moveY": 0.994,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.155,
+                "moveY": 0.988,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.2,
+                "moveY": 0.98,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.244,
+                "moveY": 0.97,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.287,
+                "moveY": 0.958,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.33,
+                "moveY": 0.944,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.372,
+                "moveY": 0.928,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.413,
+                "moveY": 0.911,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.454,
+                "moveY": 0.891,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.493,
+                "moveY": 0.87,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.532,
+                "moveY": 0.847,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.57,
+                "moveY": 0.822,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.606,
+                "moveY": 0.795,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.641,
+                "moveY": 0.767,
+                "strike": true,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.675,
+                "moveY": 0.738,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.708,
+                "moveY": 0.707,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.739,
+                "moveY": 0.674,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.768,
+                "moveY": 0.64,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.796,
+                "moveY": 0.605,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.823,
+                "moveY": 0.569,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.847,
+                "moveY": 0.531,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.87,
+                "moveY": 0.492,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.892,
+                "moveY": 0.453,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.911,
+                "moveY": 0.412,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.929,
+                "moveY": 0.371,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.944,
+                "moveY": 0.329,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.958,
+                "moveY": 0.286,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.97,
+                "moveY": 0.242,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.98,
+                "moveY": 0.198,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.988,
+                "moveY": 0.154,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.994,
+                "moveY": 0.11,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.998,
+                "moveY": 0.065,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -1,
+                "moveY": 0.02,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -1,
+                "moveY": -0.025,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.998,
+                "moveY": -0.07,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.993,
+                "moveY": -0.115,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.987,
+                "moveY": -0.16,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.979,
+                "moveY": -0.204,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.969,
+                "moveY": -0.248,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.957,
+                "moveY": -0.291,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.943,
+                "moveY": -0.334,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.927,
+                "moveY": -0.376,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.909,
+                "moveY": -0.417,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.889,
+                "moveY": -0.458,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.868,
+                "moveY": -0.497,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.844,
+                "moveY": -0.536,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.82,
+                "moveY": -0.573,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.793,
+                "moveY": -0.609,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.765,
+                "moveY": -0.644,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.735,
+                "moveY": -0.678,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.704,
+                "moveY": -0.711,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.671,
+                "moveY": -0.741,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.637,
+                "moveY": -0.771,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.602,
+                "moveY": -0.799,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.565,
+                "moveY": -0.825,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.527,
+                "moveY": -0.85,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.489,
+                "moveY": -0.872,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.449,
+                "moveY": -0.894,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.408,
+                "moveY": -0.913,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.367,
+                "moveY": -0.93,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.325,
+                "moveY": -0.946,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.282,
+                "moveY": -0.96,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.238,
+                "moveY": -0.971,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.194,
+                "moveY": -0.981,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.15,
+                "moveY": -0.989,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.105,
+                "moveY": -0.994,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.061,
+                "moveY": -0.998,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.016,
+                "moveY": -1,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.029,
+                "moveY": -1,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.074,
+                "moveY": -0.997,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.119,
+                "moveY": -0.993,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.164,
+                "moveY": -0.987,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.208,
+                "moveY": -0.978,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.252,
+                "moveY": -0.968,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.295,
+                "moveY": -0.956,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.338,
+                "moveY": -0.941,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.38,
+                "moveY": -0.925,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.421,
+                "moveY": -0.907,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.461,
+                "moveY": -0.887,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.501,
+                "moveY": -0.866,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.539,
+                "moveY": -0.842,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.576,
+                "moveY": -0.817,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.613,
+                "moveY": -0.79,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.648,
+                "moveY": -0.762,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.681,
+                "moveY": -0.732,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.713,
+                "moveY": -0.701,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.744,
+                "moveY": -0.668,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.774,
+                "moveY": -0.634,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.801,
+                "moveY": -0.598,
+                "strike": true,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.827,
+                "moveY": -0.562,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.852,
+                "moveY": -0.524,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.875,
+                "moveY": -0.485,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.895,
+                "moveY": -0.445,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.915,
+                "moveY": -0.404,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.932,
+                "moveY": -0.363,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.947,
+                "moveY": -0.321,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.961,
+                "moveY": -0.278,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.972,
+                "moveY": -0.234,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.982,
+                "moveY": -0.19,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.989,
+                "moveY": -0.146,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.995,
+                "moveY": -0.101,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.998,
+                "moveY": -0.056,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 1,
+                "moveY": -0.011,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.999,
+                "moveY": 0.034,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.997,
+                "moveY": 0.079,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.992,
+                "moveY": 0.123,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.986,
+                "moveY": 0.168,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.977,
+                "moveY": 0.212,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.967,
+                "moveY": 0.256,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.954,
+                "moveY": 0.299,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.94,
+                "moveY": 0.342,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.924,
+                "moveY": 0.384,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.905,
+                "moveY": 0.425,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.885,
+                "moveY": 0.465,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.863,
+                "moveY": 0.504,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.84,
+                "moveY": 0.543,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.815,
+                "moveY": 0.58,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.788,
+                "moveY": 0.616,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.759,
+                "moveY": 0.651,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.729,
+                "moveY": 0.684,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.698,
+                "moveY": 0.716,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.665,
+                "moveY": 0.747,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.63,
+                "moveY": 0.776,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          }
+        ],
+        "checkpoints": [
+          {
+            "tick": 30,
+            "stateHash": "a6f14c09"
+          },
+          {
+            "tick": 60,
+            "stateHash": "8ad38671"
+          },
+          {
+            "tick": 90,
+            "stateHash": "ac41fab2"
+          },
+          {
+            "tick": 120,
+            "stateHash": "44ead3b2"
+          },
+          {
+            "tick": 150,
+            "stateHash": "0b7c61e2"
+          },
+          {
+            "tick": 180,
+            "stateHash": "f18ae2e2"
+          },
+          {
+            "tick": 210,
+            "stateHash": "bc581a26"
+          },
+          {
+            "tick": 240,
+            "stateHash": "48faee77"
+          },
+          {
+            "tick": 270,
+            "stateHash": "a8e6a276"
+          },
+          {
+            "tick": 300,
+            "stateHash": "c77d9553"
+          }
+        ],
+        "finalHash": "c77d9553"
+      }
+    },
+    {
+      "name": "pause_restart_edges",
+      "replay": {
+        "formatVersion": 1,
+        "protocolHash": "36b531ea",
+        "seed": 99991,
+        "tickRate": 60,
+        "inputs": [
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": true,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": true,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": true,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": 0.894,
+                "moveY": -0.447,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": true,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": true
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          },
+          {
+            "players": [
+              {
+                "moveX": -0.7,
+                "moveY": 0.7,
+                "strike": false,
+                "togglePause": false,
+                "restart": false
+              }
+            ]
+          }
+        ],
+        "checkpoints": [
+          {
+            "tick": 40,
+            "stateHash": "253402d3"
+          },
+          {
+            "tick": 80,
+            "stateHash": "617c7363"
+          },
+          {
+            "tick": 120,
+            "stateHash": "2b75b558"
+          },
+          {
+            "tick": 160,
+            "stateHash": "7bc308ff"
+          },
+          {
+            "tick": 200,
+            "stateHash": "9e5a2714"
+          },
+          {
+            "tick": 240,
+            "stateHash": "84d1ace9"
+          }
+        ],
+        "finalHash": "84d1ace9"
+      }
+    }
+  ]
+}
