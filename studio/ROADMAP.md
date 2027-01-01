@@ -22,8 +22,7 @@
 
 Work inside this stack proceeds with zero extra arbitration; off-stack ideas enter Section 3 first.
 
-1. **`ROUND-005` Standalone Studio Retro (`studio-round-cycle` §5):** Settle `ROUND-003`'s on-loan PR-sync / `land.sh` fallback changes, retire `v01-replay-vault.json` from `approvedVaults`, add `pnpm-lock.yaml` hygiene to `.gitignore` (if zero-dep stays default), run a fresh Reverse-Intent Audit against `ROOT_ASK.md`, and keep/revert strictly by evidence.
-2. **`v0.3` Drafting, Hot Kilns & Economy Finding (`Finding`):** Build deterministic **Level-Up 5-card Payload Slotting** (with live strike preview inside the guardian core, keeping the Zero-Puddle rule), **Walk-to-XP/Gold drops**, **Hot Kilns** (Crisis Reheat, Guardian Pieces, **Gild-Fusing** introducing molten gold exclusively for 3-piece ascension, compact 2–3 slot Sideboard Shelf, Gold rolling), reveal **`SHARDS`** HUD once Single-Slot Shards enter combat risk drops, add Map 1's first device + Minute-0 Boss silhouette, and empirically compare **Kiln-Tier Scaling alone vs. Surge/Kiln Interest**. Alongside: run a timeboxed rigid-jointed 2.5D look/motion spike (logged in `studio/ASSETS.md`) preparing `v0.4`'s 10-second real-engine clip.
+1. **`v0.3` Drafting, Hot Kilns & Economy Finding (`Finding`):** Build deterministic **Level-Up 5-card Payload Slotting** (with live strike preview inside the guardian core, keeping the Zero-Puddle rule), **Walk-to-XP/Gold drops**, **Hot Kilns** (Crisis Reheat, Guardian Pieces, **Gild-Fusing** introducing molten gold exclusively for 3-piece ascension, compact 2–3 slot Sideboard Shelf, Gold rolling), reveal **`SHARDS`** HUD once Single-Slot Shards enter combat risk drops, add Map 1's first device + Minute-0 Boss silhouette, and empirically compare **Kiln-Tier Scaling alone vs. Surge/Kiln Interest**. Fold in `ROUND-005` Reverse-Intent Audit fixes: clarify `BROKEN` vs. `BREAKS` copy, make Hero sprite ceramic cracks unmistakable at low `INTEGRITY`, and raise `CHORUS FULL` bar contrast (while trimming redundant `FULL` badge text if cleaner). Alongside: run a timeboxed rigid-jointed 2.5D look/motion spike (logged in `studio/ASSETS.md`) preparing `v0.4`'s 10-second real-engine clip.
 
 ## 3. Ideas Waiting (Product Lead Arbitration Queue)
 
@@ -38,8 +37,9 @@ Any specialist, judge, or retro drops off-stack ideas here (1–2 lines) rather 
 
 Steered by Product Lead and built by **Instrument Keeper** right before a milestone needs it—never premature empty factories, never mid-sprint scrambling:
 
-- **Before `v0.2`:** Replay-to-clip & Reel capture, rough WebAudio SFX harness, Idle-Hero & No-Band canary bots, and an initial rigid-jointed 2.5D pipeline test with license check (`studio/ASSETS.md`).
-- **Before `v0.4`:** Automated daylight telegraph contrast & 4-squad VFX overdraw checks, plus rival store-page/clip reference capture for the Window.
+- **Completed (`v0.2` + `ROUND-005`):** Replay-to-keyframe capture (`capture-reel.py` w/ unconditional `freezeLoop`), procedural WebAudio SFX probe (audio kept `"unjudged"`), Idle-Hero & No-Band canary bots, `v02`-only vault lock + exact-reason `self-test.mjs`.
+- **Before `v0.3` graduation:** Update `capture-reel.py` to film real Chorus Strike, Heavy break-ring, Bastion, Level-Up, Hot Kiln, and Loss states (default `0/18/161` ticks missed Strike/Heavy/Bastion); **attach Reel PNGs directly to GitHub Releases** (`v0.1.0`/`v0.2.0` had `assets: []`) so long-horizon comparisons work.
+- **Before `v0.4`:** Real-time motion capture (e.g., `ffmpeg` WebM/filmstrip so motion leaves `"unjudged"`), automated daylight telegraph contrast & 4-squad VFX overdraw checks, rival store-page/clip reference capture for the Window, and an initial rigid-jointed 2.5D pipeline test with license check (`studio/ASSETS.md`).
 - **Before `v0.6`:** Multi-client lockstep soak harness (packet jitter, reconnect, shared-pause sync, relay bandwidth cost model).
 
 ## 5. Only the Founder Can Do
