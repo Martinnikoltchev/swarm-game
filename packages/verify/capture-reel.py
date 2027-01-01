@@ -2,8 +2,8 @@
 """Deterministic invariant keyframe capture for blind evaluation & the Reel (protected path).
 
 Uses an isolated stdlib static server on an ephemeral port and deterministic replay steps.
-For v0.2+ (protocolHash != legacy v01 '36b531ea'), strictly requires window.__SUNGLAZE_RUNNER__.freezeLoop(true)
-so requestAnimationFrame can never drift ticks backward between captures.
+Strictly requires window.__SUNGLAZE_RUNNER__.freezeLoop(true) so requestAnimationFrame
+can never drift ticks backward between captures.
 """
 from __future__ import annotations
 
@@ -14,8 +14,6 @@ import sys
 import threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-
-LEGACY_V01_HASH = "36b531ea"
 
 
 class ConfinedHandler(http.server.SimpleHTTPRequestHandler):
@@ -65,16 +63,14 @@ def main() -> int:
             page.goto(f"http://127.0.0.1:{port}/", wait_until="networkidle")
             page.wait_for_function("() => Boolean(window.__SUNGLAZE_RUNNER__)")
 
-            proto = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getProtocolHash()")
             has_freeze = page.evaluate("() => typeof window.__SUNGLAZE_RUNNER__.freezeLoop === 'function'")
-            if proto != LEGACY_V01_HASH and not has_freeze:
+            if not has_freeze:
                 print(
-                    f"[capture] FAIL: protocol {proto} requires freezeLoop(true) to prevent monotonic tick drift.",
+                    "[capture] FAIL: runner requires freezeLoop(true) to prevent monotonic tick drift.",
                     file=sys.stderr,
                 )
                 return 1
-            if has_freeze:
-                page.evaluate("() => window.__SUNGLAZE_RUNNER__.freezeLoop(true)")
+            page.evaluate("() => window.__SUNGLAZE_RUNNER__.freezeLoop(true)")
 
             frames = [
                 ("01_launch.png", 0, False),
