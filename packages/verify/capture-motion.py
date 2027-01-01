@@ -175,11 +175,12 @@ def main() -> int:
         "gildFusedCombat": {"captured": False},
         "postStrikeAutonomy": {"captured": False},
         "peakVfxFrame": {"captured": False, "score": -1.0},
+        "lockFreeze": {"captured": False},
+        "sellAndTargets": {"captured": False},
         "motionStrip": {"captured": False, "frameCount": 0, "durationSec": 10.0},
     }
 
-    best_vfx_score = -1.0
-    best_vfx_img: Image.Image | None = None
+    vfx_candidates: list[tuple[float, int, Image.Image, dict]] = []
 
     try:
         with sync_playwright() as p:
@@ -230,24 +231,30 @@ def main() -> int:
                 )
 
             def maybe_record_peak_vfx(s: dict, pass_name: str) -> None:
-                nonlocal best_vfx_score, best_vfx_img
                 sc = score_vfx_frame(s)
-                if sc > best_vfx_score:
-                    best_vfx_score = sc
-                    page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
-                    best_vfx_img = snap_image()
-                    summary["peakVfxFrame"] = {
-                        "captured": True,
-                        "pass": pass_name,
-                        "tick": s["tick"],
-                        "score": round(sc, 2),
-                        "enemies": len(s["enemies"]),
-                        "bursts": [
-                            {"kind": b["kind"], "gilded": b["gilded"], "isAuto": b["isAuto"]}
-                            for b in s["bursts"]
-                            if b["alpha01"] >= 0.25
-                        ],
-                    }
+                if sc <= 0:
+                    return
+                if len(vfx_candidates) >= 8 and sc <= vfx_candidates[-1][0]:
+                    return
+                if any(abs(c[1] - s["tick"]) < 12 and c[0] >= sc for c in vfx_candidates):
+                    return
+                page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
+                info = {
+                    "captured": True,
+                    "pass": pass_name,
+                    "tick": s["tick"],
+                    "score": round(sc, 2),
+                    "enemies": len(s["enemies"]),
+                    "bursts": [
+                        {"kind": b["kind"], "gilded": b["gilded"], "isAuto": b["isAuto"]}
+                        for b in s["bursts"]
+                        if b["alpha01"] >= 0.25
+                    ],
+                }
+                vfx_candidates[:] = [c for c in vfx_candidates if abs(c[1] - s["tick"]) >= 12]
+                vfx_candidates.append((sc, s["tick"], snap_image(), info))
+                vfx_candidates.sort(key=lambda c: c[0], reverse=True)
+                del vfx_candidates[8:]
 
             def nav_vec(s: dict, i: int, seek_kiln: bool) -> tuple[float, float, bool]:
                 hx, hy = s["hero"]["x"], s["hero"]["y"]
@@ -418,6 +425,11 @@ def main() -> int:
             reroll_done = False
             kiln_affordable_saved = False
             swap_saved = False
+            lock_state = "idle"  # idle -> locked_bought -> done
+            lock_before_img: Image.Image | None = None
+            lock_after_buy_img: Image.Image | None = None
+            locked_expected_cards: list = []
+            sell_targets_saved = False
             mount_kiln_img: Image.Image | None = None
             mounted_payload_label = ""
             mounted_target_label = ""
@@ -427,23 +439,25 @@ def main() -> int:
             shard_ever_seen = 0
             sideboard_puts = 0
 
-            for i in range(9500):
+            for i in range(11000):
                 if s["economy"]["shards"] > shard_ever_seen:
                     shard_ever_seen = s["economy"]["shards"]
 
+                v4_done = True if vault_ver < 4 else (lock_state == "done" and sell_targets_saved)
                 all_done = (
                     reroll_done
                     and kiln_affordable_saved
                     and swap_saved
                     and combo_saved
                     and gild_attack_saved
+                    and v4_done
                 )
                 if all_done:
                     break
 
                 if s["phase"] in ("lost", "victory"):
                     # Fresh deterministic seed retry via switching band only if still missing core proofs
-                    s = reset(boss_sec=130, band="bastion" if i > 4500 else "vanguard")
+                    s = reset(boss_sec=130, band="bastion" if i > 5000 else "vanguard")
                     continue
 
                 if s["phase"] == "level_up" and s["pendingLevelUp"]:
@@ -517,7 +531,10 @@ def main() -> int:
                             if sl["kind"] == "guardian":
                                 owned_kinds.add(sl["guardian"]["kind"])
                         empty_sb = next((idx for idx, sl in enumerate(s["sideboard"]) if sl["kind"] == "empty"), -1)
-                        unowned_idx = next((idx for idx, k in enumerate(s["pendingKiln"]["cards"]) if k not in owned_kinds), -1)
+                        unowned_idx = next(
+                            (idx for idx, k in enumerate(s["pendingKiln"]["cards"]) if k is not None and k not in owned_kinds),
+                            -1,
+                        )
                         if empty_sb >= 0 and unowned_idx >= 0 and s["guardians"]:
                             bought_kind = s["pendingKiln"]["cards"][unowned_idx]
                             s = step(0, 0, draft_cmd={"type": "kiln_buy", "cardIndex": unowned_idx, "toSideboard": True})
@@ -556,6 +573,43 @@ def main() -> int:
                                 }
                                 swap_saved = True
 
+                    # (b2) v4 Sell/Refund & inline Sideboard targets proof (sell reserve guardian after swap!)
+                    if vault_ver >= 4 and swap_saved and not sell_targets_saved:
+                        sb_guard_idx = next((idx for idx, sl in enumerate(s["sideboard"]) if sl["kind"] == "guardian"), -1)
+                        if sb_guard_idx >= 0:
+                            sold_kind = s["sideboard"][sb_guard_idx]["guardian"]["kind"]
+                            gold_before = s["economy"]["gold"]
+                            page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
+                            before_sell_img = snap_image()
+                            s = step(
+                                0,
+                                0,
+                                draft_cmd={
+                                    "type": "kiln_sell_guardian",
+                                    "target": {"kind": "sideboard", "sideboardIndex": sb_guard_idx},
+                                },
+                            )
+                            gold_after = s["economy"]["gold"]
+                            page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
+                            after_sell_img = snap_image()
+                            make_before_after(
+                                before_sell_img,
+                                after_sell_img,
+                                f"Sell/Refund & Targets  |  Sold reserve {sold_kind}: {gold_before}g -> {gold_after}g",
+                                left_label=f"BEFORE ({gold_before}g, Shelf: {sold_kind})",
+                                right_label=f"AFTER ({gold_after}g, +{gold_after - gold_before}g)",
+                            ).save(out_dir / "proof_v03_sell_and_targets.png")
+                            summary["sellAndTargets"] = {
+                                "captured": True,
+                                "tick": s["tick"],
+                                "soldKind": sold_kind,
+                                "goldBefore": gold_before,
+                                "goldAfter": gold_after,
+                                "refund": gold_after - gold_before,
+                                "canSellActive": s["economy"].get("canSellActive"),
+                            }
+                            sell_targets_saved = True
+
                     # (c) Real Sideboard payload mount onto a standing guardian (preferring elemental combo match!)
                     if mount_kiln_img is None and s["guardians"]:
                         active_payloads = [p for g in s["guardians"] for p in g["payloads"]]
@@ -589,43 +643,95 @@ def main() -> int:
                             mount_kiln_img = snap_image()
                             mount_tick = s["tick"]
 
-                    # (d) Chase 3-piece Gild-Fuse naturally with remaining earned Gold!
-                    for _act in range(10):
-                        if s["phase"] != "kiln" or not s["pendingKiln"]:
-                            break
-                        gold = s["economy"]["gold"]
-                        pcost = s["economy"]["pieceCost"]
-                        rcost = s["economy"]["rollCost"]
-                        cards = s["pendingKiln"]["cards"]
-                        owned_pieces = {g["kind"]: g["pieces"] for g in s["guardians"]}
-                        for sl in s["sideboard"]:
-                            if sl["kind"] == "guardian":
-                                owned_pieces[sl["guardian"]["kind"]] = sl["guardian"]["pieces"]
-                        if gold >= pcost:
-                            ranked = sorted(
-                                range(len(cards)),
-                                key=lambda idx: (
-                                    0 if owned_pieces.get(cards[idx], 0) == 2 else
-                                    1 if owned_pieces.get(cards[idx], 0) == 1 else
-                                    2 if (owned_pieces.get(cards[idx], 0) == 0 and len(s["guardians"]) < 4) else 3
-                                ),
-                            )
-                            best_idx = ranked[0]
-                            best_kind = cards[best_idx]
-                            if owned_pieces.get(best_kind, 0) in (1, 2) or (owned_pieces.get(best_kind, 0) == 0 and len(s["guardians"]) < 4):
-                                s = step(0, 0, draft_cmd={"type": "kiln_buy", "cardIndex": best_idx})
-                                continue
-                        if gold >= pcost + rcost:
-                            s = step(0, 0, draft_cmd={"type": "kiln_roll"})
+                    # (c2) v4 Lock/Freeze verification across two Kiln visits:
+                    # Visit 1: Lock -> Buy 1 slot -> verify 4 unbought + Sold slot -> close WITHOUT rolling.
+                    # Visit 2: Verify exact 4 unbought cards persisted (unlocked/sold slot refilled on reopen)!
+                    if vault_ver >= 4 and lock_state == "locked_bought" and s["pendingKiln"]:
+                        reopened_cards = list(s["pendingKiln"]["cards"])
+                        page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
+                        reopened_img = snap_image()
+                        kept_match = all(
+                            exp is None or reopened_cards[idx] == exp
+                            for idx, exp in enumerate(locked_expected_cards)
+                            if idx < len(reopened_cards)
+                        )
+                        make_before_after(
+                            lock_after_buy_img if lock_after_buy_img is not None else reopened_img,
+                            reopened_img,
+                            f"Shop Lock Persistence  |  4 Unbought Kept={kept_match}",
+                            left_label="VISIT 1 (Locked + Bought 1)",
+                            right_label="VISIT 2 (Reopened: 4 Kept)",
+                        ).save(out_dir / "proof_v03_lock_freeze.png")
+                        summary["lockFreeze"] = {
+                            "captured": True,
+                            "tick": s["tick"],
+                            "lockedExpectedCards": locked_expected_cards,
+                            "reopenedCards": reopened_cards,
+                            "keptUnboughtCardsMatch": kept_match,
+                            "stillLockedOnReopen": s["pendingKiln"].get("locked", False),
+                        }
+                        # Unlock after proof so normal gild chase can proceed
+                        if s["pendingKiln"].get("locked"):
+                            s = step(0, 0, draft_cmd={"type": "kiln_toggle_lock"})
+                        lock_state = "done"
+
+                    if vault_ver >= 4 and kiln_affordable_saved and sell_targets_saved and lock_state == "idle" and s["pendingKiln"]:
+                        cards_now = list(s["pendingKiln"]["cards"])
+                        non_null = [idx for idx, c in enumerate(cards_now) if c is not None]
+                        if len(non_null) >= 4 and s["economy"]["gold"] >= pcost:
+                            page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
+                            lock_before_img = snap_image()
+                            if not s["pendingKiln"].get("locked"):
+                                s = step(0, 0, draft_cmd={"type": "kiln_toggle_lock"})
+                            buy_idx = non_null[0]
+                            s = step(0, 0, draft_cmd={"type": "kiln_buy", "cardIndex": buy_idx, "toSideboard": False})
+                            locked_expected_cards = list(s["pendingKiln"]["cards"]) if s["pendingKiln"] else []
+                            page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
+                            lock_after_buy_img = snap_image()
+                            lock_state = "locked_bought"
+                            s = step(0, 0, draft_cmd={"type": "kiln_close"})
                             continue
-                        break
+
+                    # (d) Chase 3-piece Gild-Fuse naturally with remaining earned Gold (skip while locked_bought!)
+                    if lock_state != "locked_bought":
+                        for _act in range(10):
+                            if s["phase"] != "kiln" or not s["pendingKiln"]:
+                                break
+                            gold = s["economy"]["gold"]
+                            pcost = s["economy"]["pieceCost"]
+                            rcost = s["economy"]["rollCost"]
+                            cards = s["pendingKiln"]["cards"]
+                            owned_pieces = {g["kind"]: g["pieces"] for g in s["guardians"]}
+                            for sl in s["sideboard"]:
+                                if sl["kind"] == "guardian":
+                                    owned_pieces[sl["guardian"]["kind"]] = sl["guardian"]["pieces"]
+                            valid_indices = [idx for idx, c in enumerate(cards) if c is not None]
+                            if gold >= pcost and valid_indices:
+                                ranked = sorted(
+                                    valid_indices,
+                                    key=lambda idx: (
+                                        0 if owned_pieces.get(cards[idx], 0) == 2 else
+                                        1 if owned_pieces.get(cards[idx], 0) == 1 else
+                                        2 if (owned_pieces.get(cards[idx], 0) == 0 and len(s["guardians"]) < 4) else 3
+                                    ),
+                                )
+                                best_idx = ranked[0]
+                                best_kind = cards[best_idx]
+                                if owned_pieces.get(best_kind, 0) in (1, 2) or (owned_pieces.get(best_kind, 0) == 0 and len(s["guardians"]) < 4):
+                                    s = step(0, 0, draft_cmd={"type": "kiln_buy", "cardIndex": best_idx})
+                                    continue
+                            if gold >= pcost + rcost:
+                                s = step(0, 0, draft_cmd={"type": "kiln_roll"})
+                                continue
+                            break
 
                     s = step(0, 0, draft_cmd={"type": "kiln_close"})
                     continue
 
                 # Running combat
                 has_gilded = any(g["gilded"] and not g["shattered"] for g in s["guardians"])
-                need_kiln = (not kiln_affordable_saved) or (not swap_saved) or (mount_kiln_img is None) or (not has_gilded)
+                need_v4_kiln = vault_ver >= 4 and (lock_state != "done" or not sell_targets_saved)
+                need_kiln = (not kiln_affordable_saved) or (not swap_saved) or (mount_kiln_img is None) or (not has_gilded) or need_v4_kiln
                 mx, my, inter = nav_vec(s, i, seek_kiln=need_kiln)
                 windup = any(e["role"] == "heavy" and e["intent"] == "windup" for e in s["enemies"])
                 should_strike = bool(s["chorus"]["readyFull"] and (windup or has_gilded or mount_kiln_img is not None or i % 24 == 0))
@@ -685,8 +791,13 @@ def main() -> int:
                     "targetGuardian": mounted_target_label,
                 }
 
-            if best_vfx_img is not None:
-                best_vfx_img.save(out_dir / "proof_v04_peak_vfx.png")
+            gild_tick = summary["gildFusedCombat"].get("tick") if isinstance(summary["gildFusedCombat"], dict) else None
+            chosen_vfx = next((c for c in vfx_candidates if c[1] != gild_tick), None)
+            if chosen_vfx is None and vfx_candidates:
+                chosen_vfx = vfx_candidates[0]
+            if chosen_vfx is not None:
+                chosen_vfx[2].save(out_dir / "proof_v04_peak_vfx.png")
+                summary["peakVfxFrame"] = chosen_vfx[3]
 
             summary["maxShardsObserved"] = shard_ever_seen
             browser.close()
