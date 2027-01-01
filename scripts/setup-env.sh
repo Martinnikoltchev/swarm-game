@@ -27,12 +27,19 @@ fi
 if command -v gh >/dev/null 2>&1; then
   GH_BIN="$(command -v gh)"
   if "$GH_BIN" auth status >/dev/null 2>&1; then
-    git config --local credential.https://github.com.helper ""
+    git config --local --unset-all credential.https://github.com.helper || true
+    git config --local --add credential.https://github.com.helper ""
     git config --local --add credential.https://github.com.helper "!$GH_BIN auth git-credential"
     echo "[setup-env] GitHub CLI ($GH_BIN) authenticated and repo-local git credential helper configured."
   else
     echo "[setup-env] Note: gh not authenticated in this shell (relying on preconfigured git remote)."
   fi
+fi
+
+# 3b. Ensure single-branch cloud clones also fetch open round/* branches (prevents duplicate PRs)
+if ! git config --local --get-all remote.origin.fetch 2>/dev/null | grep -Fqx '+refs/heads/round/*:refs/remotes/origin/round/*'; then
+  git config --local --add remote.origin.fetch '+refs/heads/round/*:refs/remotes/origin/round/*'
+  echo "[setup-env] Added origin fetch refspec for round/* branches."
 fi
 
 # 4. Install workspace JS/TS dependencies when package.json exists
