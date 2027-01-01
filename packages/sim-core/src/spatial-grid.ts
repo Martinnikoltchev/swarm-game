@@ -41,7 +41,7 @@ export function buildEnemySpatialGrid(
     cells[i] = [];
   }
 
-  let maxRadius = COMBAT_CONSTANTS.swarmerRadius;
+  let maxRadius: number = COMBAT_CONSTANTS.swarmerRadius;
   const maxCol = cols - 1;
   const maxRow = rows - 1;
   for (let i = 0; i < enemies.length; i += 1) {
