@@ -18,9 +18,12 @@
 | **`v0.9`** | Finishing | **Nothing new goes in.** If ten strangers bought this cold on Steam, who would bounce and why? | Cold-launch full-run critiques, long-horizon Reel comparisons, eliminating every worst remaining friction point. |
 | **`v1.0`** | Release | Ready for Founder signoff and commercial Steam launch? | Founder reviews Window/release notes and presses the store button (mobile evaluated only after Steam traction). |
 
-## 2. Active Version Priority Stack (`ROUND-011+` — Strictly ONE Open `Finding` Question Per Round)
+## 2. Active Milestone Cut & Priority Stack (`ROUND-011+` — Strictly ONE Open `Finding` Question Per Round)
 
-Work inside this stack proceeds with zero extra arbitration; off-stack ideas enter Section 3 first. Never tangle `v0.4` and `v0.3` in the same round.
+> **Active Milestone Cut (`v0.4` → `v0.3` Finding Graduation):** Prove SUNGLAZE stops a skeptical player scrolling in 10 real-engine seconds (`v0.4`) and delivers deep, replayable drafting & 10–15 min map pacing (`v0.3`) before scaling into full Map 1 `Making` (`v0.5`). Everything beyond proving look + core depth waits in §3.
+> **#1 Gap Blocking Graduation Right Now *(refresh from live game/judges every round)*:** `v0.4` scored `0/9` commercial scroll-stop and hit a `3/3` Hard Floor #4 partial-cast seam under procedural Canvas 2D; needs a unified WebGL2 2.5D shader + cohesive cast/portrait pipeline judged blind against `concept_sunglaze_mood.jpg` + shipped rivals.
+
+Work closing the Active Milestone Cut proceeds with zero extra arbitration; drop off-stack discoveries into Section 3 (`Pending Arbitration`) so they get reprioritized at the next ~5-round retro or graduation without derailing open builds. Never tangle `v0.4` and `v0.3` in the same round.
 
 1. **`ROUND-011` (`v0.4` Architectural Rethink — 2-Strike Rule Triggered!):**
    - Because 3 consecutive Canvas 2D Bezier rounds scored **`0/9`** on commercial scroll-stop and hit a `3/3` Hard Floor #4 partial-cast seam, execute a clean **WebGL2 2.5D stylized cel/glaze/lighting shader + unified cast/portrait pipeline spike** behind `ArenaRenderer` and `PortraitProvider` (offline headless Chrome 158 confirmed `webgl2: true`).
