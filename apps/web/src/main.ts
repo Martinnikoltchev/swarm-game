@@ -164,7 +164,7 @@ function recordAndPlayEvents(nextState: SimState): void {
 }
 
 function updateBandButtons(band: BandId): void {
-  btnBandCycle.textContent = band === 'bastion' ? 'Bastion' : 'Vanguard';
+  btnBandCycle.textContent = band === 'bastion' ? 'Bastion · B' : 'Vanguard · B';
   pauseBandVanguard.classList.toggle('active', band === 'vanguard');
   pauseBandBastion.classList.toggle('active', band === 'bastion');
   lostBandVanguard.classList.toggle('active', band === 'vanguard');
@@ -216,7 +216,7 @@ function updateHud(): void {
   updateBandButtons(rs.bandId);
 
   btnMute.classList.toggle('muted', audio.isMuted());
-  btnMute.textContent = audio.isMuted() ? 'MUTE' : 'SFX';
+  btnMute.textContent = audio.isMuted() ? 'SFX OFF' : 'SFX ON';
 
   elPauseOverlay.hidden = rs.phase !== 'paused';
   elLostOverlay.hidden = rs.phase !== 'lost';

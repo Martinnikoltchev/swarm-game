@@ -93,6 +93,9 @@ export class SunlitArenaRenderer {
     this.drawGuardians(ctx, state);
     this.drawHero(ctx, state);
     this.drawBursts(ctx, state);
+    if (state.chorus.mode === 'chorus') {
+      this.drawGuardianBadges(ctx, state);
+    }
 
     ctx.restore();
   }
@@ -219,7 +222,23 @@ export class SunlitArenaRenderer {
   private drawHazards(ctx: CanvasRenderingContext2D, state: RenderState): void {
     for (const hz of state.hazards) {
       const p = hz.progress01;
-      // Outer crimson warning rim
+
+      // Subtle dashed ember arc linking active Thrower caster -> landing crimson ring
+      if (hz.sourceX !== null && hz.sourceY !== null) {
+        const mx = (hz.sourceX + hz.x) * 0.5;
+        const my = (hz.sourceY + hz.y) * 0.5 - 32;
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = 'rgba(255, 70, 96, 0.58)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(hz.sourceX, hz.sourceY - 8);
+        ctx.quadraticCurveTo(mx, my, hz.x, hz.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Outer crimson warning fill
       ctx.fillStyle = 'rgba(218, 22, 54, 0.14)';
       ctx.beginPath();
       ctx.arc(hz.x, hz.y, hz.radius, 0, Math.PI * 2);
@@ -227,15 +246,22 @@ export class SunlitArenaRenderer {
 
       // Sweeping danger fill converging to rim
       const innerR = Math.max(4, hz.radius * p);
-      ctx.fillStyle = `rgba(255, 42, 72, ${(0.18 + p * 0.34).toFixed(3)})`;
+      ctx.fillStyle = `rgba(255, 42, 72, ${(0.18 + p * 0.36).toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(hz.x, hz.y, innerR, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = '#ff2f4f';
+      // Outer base ring + bright radial fuse countdown arc
+      ctx.strokeStyle = 'rgba(255, 47, 79, 0.45)';
       ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.arc(hz.x, hz.y, hz.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ff2f4f';
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.arc(hz.x, hz.y, hz.radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
       ctx.stroke();
 
       ctx.strokeStyle = '#ffe0e5';
@@ -439,7 +465,8 @@ export class SunlitArenaRenderer {
         ctx.arc(r * 0.45, 0, 3.1, 0, Math.PI * 2);
         ctx.fill();
       } else if (e.role === 'thrower') {
-        // Taller kiln-urn caster with flared shoulder mantle & glowing crimson ember orb
+        // Taller kiln-urn caster (1.28x visual authority) with flared mantle & glowing crimson ember orb
+        ctx.scale(1.28, 1.28);
         ctx.fillStyle = e.hitFlash01 > 0.2 ? '#fff2e4' : '#3a2024';
         ctx.beginPath();
         ctx.moveTo(0, -r * 1.32);
@@ -687,20 +714,30 @@ export class SunlitArenaRenderer {
       ctx.lineWidth = 1.6;
       ctx.stroke();
 
-      // Sequence badge in Chorus mode only (stays unlabelled in flat mode)
-      if (state.chorus.mode === 'chorus') {
-        const badgeY = r + 15;
-        ctx.fillStyle = 'rgba(42, 22, 14, 0.80)';
-        ctx.beginPath();
-        ctx.arc(0, badgeY, 7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#f8f2e7';
-        ctx.font = 'bold 9.5px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(String(g.slotIndex + 1), 0, badgeY + 0.5);
-      }
+      ctx.restore();
+    }
+  }
 
+  private drawGuardianBadges(ctx: CanvasRenderingContext2D, state: RenderState): void {
+    for (const g of state.guardians) {
+      if (g.shattered) continue;
+      const pulseScale = 1 + g.pulse01 * 0.22;
+      const r = g.radius * pulseScale;
+      const bx = g.x - r * 0.85;
+      const by = g.y - r * 0.92;
+      ctx.save();
+      ctx.fillStyle = 'rgba(42, 22, 14, 0.92)';
+      ctx.beginPath();
+      ctx.arc(bx, by, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = g.lit ? '#fff6cf' : '#c8b8a2';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = '#f8f2e7';
+      ctx.font = 'bold 9.5px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(g.slotIndex + 1), bx, by + 0.5);
       ctx.restore();
     }
   }
@@ -855,7 +892,7 @@ export class SunlitArenaRenderer {
         ctx.lineTo(len * 0.96, 0);
         ctx.stroke();
       } else if (b.kind === 'guardian_ram') {
-        // Bold kiln-ochre heavy ram cone + shockwave ring + terracotta sparks
+        // Bold kiln-ochre heavy ram shockwave + directional forward chevron (distinct from interrupt sunburst)
         ctx.strokeStyle = '#f29e4c';
         ctx.globalAlpha = a * (b.isAuto ? 0.72 : 0.94);
         ctx.lineWidth = b.isAuto ? 6 : 11;
@@ -865,24 +902,26 @@ export class SunlitArenaRenderer {
         ctx.lineTo(b.targetX, b.targetY);
         ctx.stroke();
 
-        ctx.fillStyle = '#e6862e';
-        ctx.globalAlpha = a * (b.isAuto ? 0.30 : 0.44);
+        ctx.fillStyle = '#d97622';
+        ctx.globalAlpha = a * (b.isAuto ? 0.28 : 0.44);
         ctx.beginPath();
         ctx.arc(b.targetX, b.targetY, b.radius, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#fff2d6';
-        ctx.globalAlpha = a * 0.95;
-        ctx.lineWidth = 4 * a + 1.5;
+        ctx.strokeStyle = '#ffdfb0';
+        ctx.globalAlpha = a * 0.94;
+        ctx.lineWidth = 3.5 * a + 1.5;
         ctx.stroke();
 
-        // Radial shock-ticks distinguishing ram impact from soft circle
-        for (let k = 0; k < 6; k += 1) {
-          const ka = b.angle + (k / 6) * Math.PI * 2;
-          ctx.beginPath();
-          ctx.moveTo(b.targetX + Math.cos(ka) * (b.radius * 0.78), b.targetY + Math.sin(ka) * (b.radius * 0.78));
-          ctx.lineTo(b.targetX + Math.cos(ka) * (b.radius * 1.18), b.targetY + Math.sin(ka) * (b.radius * 1.18));
-          ctx.stroke();
-        }
+        // Directional double shockwave crescent toward ram direction
+        ctx.save();
+        ctx.translate(b.targetX, b.targetY);
+        ctx.rotate(b.angle);
+        ctx.strokeStyle = '#ffba66';
+        ctx.lineWidth = 5 * a + 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, b.radius * 1.12, -0.85, 0.85);
+        ctx.stroke();
+        ctx.restore();
       } else if (b.kind === 'guardian_volley') {
         // Vivid plum feathered spread darts (3 or 5 rays) using true distance (targetX/targetY)
         const trueRange = Math.max(60, Math.hypot(b.targetX - b.x, b.targetY - b.y));

@@ -301,6 +301,8 @@ export interface RenderState {
     y: number;
     radius: number;
     progress01: number;
+    sourceX: number | null;
+    sourceY: number | null;
   }>;
   bursts: Array<{
     id: number;

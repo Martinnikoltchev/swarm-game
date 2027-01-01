@@ -1681,13 +1681,18 @@ export function getRenderState(state: SimState): RenderState {
         e.intent === 'windup' &&
         detHypot(e.x - state.hero.x, e.y - state.hero.y) <= HEAVY_INTERRUPT_RANGE,
     })),
-    hazards: state.hazards.map((hz) => ({
-      id: hz.id,
-      x: hz.x,
-      y: hz.y,
-      radius: hz.radius,
-      progress01: detClamp(hz.ageTicks / detMax(1, hz.maxAgeTicks), 0, 1),
-    })),
+    hazards: state.hazards.map((hz) => {
+      const source = state.enemies.find((e) => e.id === hz.sourceEnemyId);
+      return {
+        id: hz.id,
+        x: hz.x,
+        y: hz.y,
+        radius: hz.radius,
+        progress01: detClamp(hz.ageTicks / detMax(1, hz.maxAgeTicks), 0, 1),
+        sourceX: source ? source.x : null,
+        sourceY: source ? source.y : null,
+      };
+    }),
     bursts: state.bursts.map((b) => ({
       id: b.id,
       x: b.x,

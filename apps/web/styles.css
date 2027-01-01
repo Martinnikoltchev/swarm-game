@@ -134,27 +134,27 @@ body {
 }
 
 .slot-pip[data-glaze='cobalt'] {
-  border-color: rgba(34, 101, 173, 0.65);
-  color: #164376;
-  background: #dce5f0;
+  border-color: #1f5c9e;
+  color: #154070;
+  background: #cddbef;
 }
 
 .slot-pip[data-glaze='celadon'] {
-  border-color: rgba(47, 155, 132, 0.65);
-  color: #1c6b5b;
-  background: #daeae6;
+  border-color: #217a67;
+  color: #145447;
+  background: #cae2dc;
 }
 
 .slot-pip[data-glaze='ochre'] {
-  border-color: rgba(180, 92, 28, 0.65);
-  color: #7c3d11;
-  background: #f0dfd1;
+  border-color: #9e4f16;
+  color: #6b330c;
+  background: #ead1be;
 }
 
 .slot-pip[data-glaze='plum'] {
-  border-color: rgba(121, 59, 123, 0.65);
-  color: #502452;
-  background: #eadbe9;
+  border-color: #68316b;
+  color: #461e47;
+  background: #e1cae0;
 }
 
 .slot-pip.lit[data-glaze='cobalt'] { background: var(--cobalt); color: #fff; }
