@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SUNGLAZE — v0.1 Deterministic Runner</title>
+    <title>SUNGLAZE</title>
     <link
       rel="icon"
       type="image/svg+xml"
@@ -21,37 +21,39 @@
   <body>
     <main class="shell">
       <header class="hud-row" aria-label="Game status">
-        <section class="pill chorus-pill">
-          <div class="brand-line">
-            <span class="title-mark">SUNGLAZE</span>
-            <span class="stage-tag">v0.1 · Runner</span>
-          </div>
-          <div class="chorus-meter" aria-label="Chorus light charge">
-            <span class="meter-title">Chorus</span>
-            <div class="chorus-slots" id="chorus-slots">
-              <span class="slot-pip" data-slot="0" title="Slot 1: Lion">1</span>
-              <span class="slot-pip" data-slot="1" title="Slot 2: Crane">2</span>
+        <section class="pill brand-pill">
+          <span class="title-mark">SUNGLAZE</span>
+          <div class="integrity-row" aria-label="Hero ceramic integrity">
+            <span class="meter-title">Integrity</span>
+            <div class="crack-pips" id="crack-pips">
+              <span class="pip" data-pip="0"></span>
+              <span class="pip" data-pip="1"></span>
+              <span class="pip" data-pip="2"></span>
+              <span class="pip" data-pip="3"></span>
             </div>
-            <div class="chorus-track">
-              <div class="chorus-fill" id="chorus-fill"></div>
-            </div>
-            <span class="chorus-label" id="chorus-label">FULL</span>
           </div>
         </section>
 
-        <section class="pill stats-pill" aria-label="Run counters">
-          <div class="stat">
-            <span class="stat-k">Strikes</span>
-            <span class="stat-v" id="stat-strikes">0</span>
+        <section class="pill strike-pill" aria-label="Strike charge">
+          <span class="meter-title" id="strike-title">Chorus</span>
+          <div class="chorus-slots" id="chorus-slots">
+            <span class="slot-pip" data-slot="0" title="Slot 1">1</span>
+            <span class="slot-pip" data-slot="1" title="Slot 2">2</span>
           </div>
+          <div class="chorus-track">
+            <div class="chorus-fill" id="chorus-fill"></div>
+          </div>
+          <span class="chorus-label" id="chorus-label">FULL</span>
+        </section>
+
+        <section class="pill stats-pill" aria-label="Run progress">
+          <span class="stat-time" id="stat-time">0:00</span>
           <div class="stat">
-            <span class="stat-k">Cleared</span>
+            <span class="stat-k">Broken</span>
             <span class="stat-v" id="stat-defeated">0</span>
           </div>
-          <div class="stat">
-            <span class="stat-k">Mode</span>
-            <span class="stat-v status-badge" id="runner-status">LIVE</span>
-          </div>
+          <button type="button" class="btn-band" id="btn-band-cycle" title="Switch band (B / LB·RB)">Vanguard · B</button>
+          <button type="button" class="btn-icon" id="btn-mute" title="Toggle sound (M)" aria-label="Toggle sound">SFX ON</button>
         </section>
       </header>
 
@@ -59,36 +61,74 @@
         <canvas
           id="game-canvas"
           tabindex="0"
-          aria-label="SUNGLAZE sunlit kiln-craft arena. Move with WASD, Arrow keys, or left stick. Press Space or A to strike, P or Start to pause, R or Y to restart."
+          aria-label="SUNGLAZE arena. Move with WASD, Arrow keys, or left stick. Press Space or A to strike, B to switch band, M to mute, P or Start to pause, R or Y to restart."
         ></canvas>
 
-        <div class="pause-overlay" id="pause-overlay" hidden>
-          <div class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-heading">
+        <div class="overlay" id="pause-overlay" hidden>
+          <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="pause-heading">
             <h2 id="pause-heading">Paused</h2>
-            <p class="pause-sub">Simulation tick frozen at <span id="pause-tick">0</span>.</p>
-            <div class="pause-actions">
-              <button type="button" class="btn btn-primary" id="btn-resume">Resume</button>
-              <button type="button" class="btn" id="btn-pause-restart">Restart</button>
+            <div class="band-picker" role="group" aria-label="Choose band">
+              <button type="button" class="band-opt" data-band="vanguard" id="pause-band-vanguard">
+                <strong>Vanguard</strong>
+                <span>Lion · Crane</span>
+              </button>
+              <button type="button" class="band-opt" data-band="bastion" id="pause-band-bastion">
+                <strong>Bastion</strong>
+                <span>Boar · Owl</span>
+              </button>
+            </div>
+            <div class="overlay-actions">
+              <button type="button" class="btn btn-primary" id="btn-resume">Resume (P)</button>
+              <button type="button" class="btn" id="btn-pause-restart">Restart (R)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="overlay" id="lost-overlay" hidden>
+          <div class="overlay-card lost-card" role="dialog" aria-modal="true" aria-labelledby="lost-heading">
+            <h2 id="lost-heading">Hero Shattered</h2>
+            <p class="lost-cause" id="lost-cause">Broken by the horde.</p>
+            <div class="lost-summary">
+              <div><span class="stat-k">Time</span><strong id="lost-time">0:00</strong></div>
+              <div><span class="stat-k">Broken</span><strong id="lost-defeated">0</strong></div>
+              <div><span class="stat-k">Breaks</span><strong id="lost-interrupts">0</strong></div>
+              <div><span class="stat-k">Band Lost</span><strong id="lost-shattered">0</strong></div>
+            </div>
+            <div class="band-picker" role="group" aria-label="Choose band">
+              <button type="button" class="band-opt" data-band="vanguard" id="lost-band-vanguard">
+                <strong>Vanguard</strong>
+                <span>Lion · Crane</span>
+              </button>
+              <button type="button" class="band-opt" data-band="bastion" id="lost-band-bastion">
+                <strong>Bastion</strong>
+                <span>Boar · Owl</span>
+              </button>
+            </div>
+            <div class="overlay-actions">
+              <button type="button" class="btn btn-primary" id="btn-lost-restart">Play Again (R / A)</button>
             </div>
           </div>
         </div>
       </section>
 
-      <footer class="hud-row footer-row" aria-label="Controls and replay diagnostics">
+      <footer class="hud-row footer-row" aria-label="Controls">
         <div class="pill controls-hint">
-          <span><strong>Move</strong> WASD / Arrows / Stick</span>
-          <span><strong>Strike</strong> Space / J / A</span>
-          <span><strong>Pause</strong> P / Esc / Start</span>
-          <span><strong>Restart</strong> R / Y</span>
+          <span><kbd>WASD</kbd> / <kbd class="pad-cap">Stick</kbd> Move</span>
+          <span><kbd>Space</kbd> / <kbd class="pad-cap">A</kbd> Strike</span>
+          <span><kbd>B</kbd> / <kbd class="pad-cap">LB·RB</kbd> Band</span>
+          <span><kbd>P</kbd> / <kbd class="pad-cap">Start</kbd> Pause</span>
+          <span><kbd>R</kbd> Restart</span>
+          <span><kbd>M</kbd> Sound</span>
         </div>
 
-        <div class="pill diag-bar" aria-label="Replay diagnostics (development runner)">
+        <div class="pill diag-bar" id="dev-bar" hidden aria-label="Replay diagnostics">
           <span class="mono-item">proto <strong id="diag-proto">--------</strong></span>
           <span class="mono-item">tick <strong id="diag-tick">0</strong></span>
           <span class="mono-item">hash <strong id="diag-hash">--------</strong></span>
+          <span class="mono-item status-badge" id="runner-status">LIVE</span>
           <div class="diag-actions">
             <button type="button" class="btn" id="btn-record">Record</button>
-            <button type="button" class="btn" id="btn-play-replay" disabled>Play Replay</button>
+            <button type="button" class="btn" id="btn-play-replay" disabled>Play</button>
             <button type="button" class="btn" id="btn-stop-replay" hidden>Stop</button>
             <button type="button" class="btn" id="btn-pause">Pause</button>
             <button type="button" class="btn" id="btn-restart">Restart</button>
