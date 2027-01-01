@@ -192,7 +192,7 @@ function formatTime(sec: number): string {
 function formatLossCause(cause: LossCause | null): string {
   if (cause === 'boss') return 'Shattered by the Kiln-Warden.';
   if (cause === 'heavy') return "Shattered by a Heavy's swing.";
-  if (cause === 'thrower') return 'Caught inside a Thrower crimson ring.';
+  if (cause === 'thrower') return 'Caught inside a crimson caster ring.';
   if (cause === 'swarmer') return 'Overwhelmed by the perimeter swarm.';
   return 'Your last ceramic seal cracked.';
 }
@@ -289,7 +289,9 @@ function rebuildLevelUpDom(): void {
     const btnPick = document.createElement('button');
     btnPick.type = 'button';
     btnPick.className = 'btn-mini buy';
-    btnPick.textContent = 'Slot';
+    const curTarget = targets[lvlFocusTargetIdx];
+    const shortTarget = curTarget ? curTarget.label.replace(/^\d+\s*·\s*/, '').replace(/\s*\(.*\)$/, '') : 'Hero';
+    btnPick.textContent = idx === lvlFocusCard ? `Slot → ${shortTarget}` : 'Slot';
     btnPick.addEventListener('click', (ev) => {
       ev.stopPropagation();
       const targetRef = targets[lvlFocusTargetIdx]?.ref ?? { kind: 'hero' };
@@ -385,7 +387,8 @@ function rebuildKilnDom(): void {
     const isFullPivot = currentPieces === 0 && state.guardians.length >= 4;
 
     const card = document.createElement('div');
-    card.className = `draft-tile${idx === kilnFocusCard ? ' focused' : ''}${isGildNext ? ' gild3' : isUpgrade2 ? ' upgrade2' : ''}`;
+    const canAfford = state.gold >= ECONOMY_RULES.pieceCost;
+    card.className = `draft-tile${idx === kilnFocusCard ? ' focused' : ''}${isGildNext ? (canAfford ? ' gild3' : ' gild3 unaffordable') : isUpgrade2 ? ' upgrade2' : ''}`;
     card.addEventListener('mouseenter', () => {
       kilnFocusCard = idx;
     });
@@ -521,6 +524,7 @@ function updateHud(): void {
   const rs = getRenderState(state);
   const inDraft = rs.phase === 'level_up' || rs.phase === 'kiln';
   sampler.setOverlayActive(inDraft);
+  document.querySelector('.shell')?.classList.toggle('modal-open', rs.phase !== 'running');
 
   const remaining = rs.hero.maxCracks - rs.hero.crackCount;
   for (const pip of elCrackPips) {

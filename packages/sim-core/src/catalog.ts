@@ -47,7 +47,7 @@ export const GUARDIAN_CATALOG: Record<GuardianKind, GuardianCatalogEntry> = {
     maxCracks: 4,
     roleTag: 'WIDE CLEAVE',
     weaknessTag: 'SHORT VS RANGED',
-    gildTitle: 'Twin Whirlwind',
+    gildTitle: 'TWIN WHIRLWIND',
   },
   crane: {
     kind: 'crane',
@@ -63,7 +63,7 @@ export const GUARDIAN_CATALOG: Record<GuardianKind, GuardianCatalogEntry> = {
     maxCracks: 4,
     roleTag: 'PIERCE LANCE',
     weaknessTag: 'THIN FLANK',
-    gildTitle: 'Tri-Lance Fan',
+    gildTitle: 'TRI-LANCE FAN',
   },
   boar: {
     kind: 'boar',
@@ -79,7 +79,7 @@ export const GUARDIAN_CATALOG: Record<GuardianKind, GuardianCatalogEntry> = {
     maxCracks: 4,
     roleTag: 'HEAVY RAM',
     weaknessTag: 'SLOW CADENCE',
-    gildTitle: 'Seismic Double',
+    gildTitle: 'SEISMIC DOUBLE',
   },
   owl: {
     kind: 'owl',
@@ -95,7 +95,7 @@ export const GUARDIAN_CATALOG: Record<GuardianKind, GuardianCatalogEntry> = {
     maxCracks: 4,
     roleTag: 'SPREAD VOLLEY',
     weaknessTag: 'LOW SINGLE BREAK',
-    gildTitle: 'Seven-Ray Fan',
+    gildTitle: 'SEVEN-RAY FAN',
   },
   ibis: {
     kind: 'ibis',
@@ -111,7 +111,7 @@ export const GUARDIAN_CATALOG: Record<GuardianKind, GuardianCatalogEntry> = {
     maxCracks: 4,
     roleTag: 'BOOMERANG',
     weaknessTag: 'RETURN DELAY',
-    gildTitle: 'Twin Cross-Arc',
+    gildTitle: 'TWIN CROSS-ARC',
   },
   tortoise: {
     kind: 'tortoise',
@@ -127,7 +127,7 @@ export const GUARDIAN_CATALOG: Record<GuardianKind, GuardianCatalogEntry> = {
     maxCracks: 5,
     roleTag: 'SHELL PULSE',
     weaknessTag: 'SHORT REACH',
-    gildTitle: 'Resonant Dome',
+    gildTitle: 'RESONANT DOME',
   },
 };
 
@@ -160,7 +160,7 @@ export const PAYLOAD_CATALOG: Record<PayloadId, PayloadCatalogEntry> = {
   crescendo_echo: {
     id: 'crescendo_echo',
     label: 'Echo',
-    tag: 'COPY PREV',
+    tag: 'ECHOES PREV',
     color: '#dfd8ff',
     accent: '#8a7be0',
     pairWith: null,
@@ -168,7 +168,7 @@ export const PAYLOAD_CATALOG: Record<PayloadId, PayloadCatalogEntry> = {
   breaker_wedge: {
     id: 'breaker_wedge',
     label: 'Break-Wedge',
-    tag: 'HEAVY ×2',
+    tag: '×2 VS HEAVIES',
     color: '#e6d3b3',
     accent: '#a3814e',
     pairWith: null,
@@ -176,7 +176,7 @@ export const PAYLOAD_CATALOG: Record<PayloadId, PayloadCatalogEntry> = {
   seeded_burst: {
     id: 'seeded_burst',
     label: 'Bloom-Seed',
-    tag: 'LATE HIT POP',
+    tag: 'POPS NEXT HIT',
     color: '#8bd454',
     accent: '#4a8522',
     pairWith: null,
@@ -184,7 +184,7 @@ export const PAYLOAD_CATALOG: Record<PayloadId, PayloadCatalogEntry> = {
   tempo_spark: {
     id: 'tempo_spark',
     label: 'Quick-Kiln',
-    tag: '+35% CHARGE',
+    tag: '+35% FASTER',
     color: '#fff4d6',
     accent: '#d9a452',
     pairWith: null,
@@ -192,7 +192,7 @@ export const PAYLOAD_CATALOG: Record<PayloadId, PayloadCatalogEntry> = {
   twin_arc: {
     id: 'twin_arc',
     label: 'Split-Arc',
-    tag: '+30% SHAPE',
+    tag: '+30% REACH/ARC',
     color: '#b8f2dc',
     accent: '#2c9674',
     pairWith: null,
@@ -200,7 +200,7 @@ export const PAYLOAD_CATALOG: Record<PayloadId, PayloadCatalogEntry> = {
   resin_coat: {
     id: 'resin_coat',
     label: 'Resin',
-    tag: 'SLOW · PAIR',
+    tag: 'SLOW · +EMBER',
     color: '#b8783e',
     accent: '#734419',
     pairWith: 'kiln_ember',
@@ -208,7 +208,7 @@ export const PAYLOAD_CATALOG: Record<PayloadId, PayloadCatalogEntry> = {
   kiln_ember: {
     id: 'kiln_ember',
     label: 'Ember',
-    tag: 'BURN · PAIR',
+    tag: 'BURN · +RESIN',
     color: '#ff7b3b',
     accent: '#b53f10',
     pairWith: 'resin_coat',
@@ -216,7 +216,7 @@ export const PAYLOAD_CATALOG: Record<PayloadId, PayloadCatalogEntry> = {
   tide_surge: {
     id: 'tide_surge',
     label: 'Tide',
-    tag: 'SHOVE · PAIR',
+    tag: 'SHOVE · +EMBER',
     color: '#48b8d6',
     accent: '#1b6d85',
     pairWith: 'kiln_ember',
@@ -224,7 +224,7 @@ export const PAYLOAD_CATALOG: Record<PayloadId, PayloadCatalogEntry> = {
 };
 
 export const ECONOMY_RULES = {
-  startingGold: 4,
+  startingGold: 6,
   pieceCost: 6,
   rollCost: 2,
   shardRerollCost: 1,

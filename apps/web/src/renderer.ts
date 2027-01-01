@@ -140,6 +140,8 @@ export class SunlitArenaRenderer {
     this.drawArenaFloor(ctx, state.arena.halfWidth, state.arena.halfHeight);
     if (!state.boss.spawned && !state.boss.defeated) {
       this.drawParapetBossSilhouette(ctx, state);
+    } else if (state.boss.spawned && !state.boss.defeated) {
+      this.drawActiveBossAlcoveBar(ctx, state);
     }
     this.drawKilns(ctx, state);
     this.drawPillars(ctx, state);
@@ -406,6 +408,46 @@ export class SunlitArenaRenderer {
     ctx.restore();
   }
 
+  private drawActiveBossAlcoveBar(ctx: CanvasRenderingContext2D, state: RenderState): void {
+    const halfH = state.arena.halfHeight;
+    const barW = 160;
+    const hp = Math.max(0, Math.min(1, state.boss.hpRatio));
+    ctx.save();
+    ctx.translate(0, -halfH - 22);
+    ctx.fillStyle = '#2d1a14';
+    ctx.strokeStyle = '#ff4b64';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-barW / 2, -10, barW, 20, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#d92644';
+    ctx.beginPath();
+    ctx.roundRect(-barW / 2 + 2, -8, Math.max(0, (barW - 4) * hp), 16, 5);
+    ctx.fill();
+
+    // Carapace Shard break notches at 33% & 66% (rim ticks so label stays crisp)
+    ctx.strokeStyle = 'rgba(255, 245, 230, 0.85)';
+    ctx.lineWidth = 1.8;
+    for (const frac of [0.33, 0.66]) {
+      const nx = -barW / 2 + 2 + (barW - 4) * frac;
+      ctx.beginPath();
+      ctx.moveTo(nx, -8);
+      ctx.lineTo(nx, -4);
+      ctx.moveTo(nx, 4);
+      ctx.lineTo(nx, 8);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#fff8ee';
+    ctx.font = 'bold 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`KILN-WARDEN  ${Math.round(hp * 100)}%`, 0, 0.5);
+    ctx.restore();
+  }
+
   private drawKilns(ctx: CanvasRenderingContext2D, state: RenderState): void {
     for (const k of state.kilns) {
       ctx.save();
@@ -426,9 +468,9 @@ export class SunlitArenaRenderer {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Heat progress arc (or dwell trigger ring when player stands inside hot Kiln)
+      // Heat progress arc (calm warm sand-brass so Kilns never resemble crimson/orange enemy danger!)
       if (!k.hot) {
-        ctx.strokeStyle = k.heat01 > 0.5 ? '#e88b48' : '#b89f80';
+        ctx.strokeStyle = k.heat01 > 0.5 ? '#d9b57e' : '#a8967c';
         ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.arc(0, 0, r + 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k.heat01);
@@ -1016,11 +1058,16 @@ export class SunlitArenaRenderer {
       ctx.fill();
       ctx.fillStyle = bodyFill;
       ctx.beginPath();
-      ctx.moveTo(0, -r * 1.2);
-      ctx.lineTo(r * 0.98, -r * 0.3);
-      ctx.lineTo(r * 0.74, r * 0.9);
-      ctx.lineTo(-r * 0.74, r * 0.9);
-      ctx.lineTo(-r * 0.98, -r * 0.3);
+      ctx.moveTo(0, -r * 1.24);
+      ctx.lineTo(r * 0.42, -r * 0.72);
+      ctx.lineTo(r * 1.08, -r * 0.62);
+      ctx.lineTo(r * 0.82, 0);
+      ctx.lineTo(r * 0.96, r * 0.64);
+      ctx.lineTo(0, r * 0.96);
+      ctx.lineTo(-r * 0.96, r * 0.64);
+      ctx.lineTo(-r * 0.82, 0);
+      ctx.lineTo(-r * 1.08, -r * 0.62);
+      ctx.lineTo(-r * 0.42, -r * 0.72);
       ctx.closePath();
       ctx.fill();
     } else if (kind === 'crane') {
@@ -1063,12 +1110,15 @@ export class SunlitArenaRenderer {
       ctx.fill();
       ctx.fillStyle = bodyFill;
       ctx.beginPath();
-      ctx.moveTo(0, -r * 1.12);
-      ctx.lineTo(r * 1.05, -r * 0.56);
-      ctx.lineTo(r * 0.92, r * 0.62);
-      ctx.lineTo(0, r * 1.08);
-      ctx.lineTo(-r * 0.92, r * 0.62);
-      ctx.lineTo(-r * 1.05, -r * 0.56);
+      ctx.moveTo(-r * 0.78, -r * 1.18);
+      ctx.lineTo(-r * 0.24, -r * 0.68);
+      ctx.lineTo(r * 0.24, -r * 0.68);
+      ctx.lineTo(r * 0.78, -r * 1.18);
+      ctx.lineTo(r * 1.2, r * 0.16);
+      ctx.lineTo(r * 0.62, r * 0.98);
+      ctx.lineTo(0, r * 0.76);
+      ctx.lineTo(-r * 0.62, r * 0.98);
+      ctx.lineTo(-r * 1.2, r * 0.16);
       ctx.closePath();
       ctx.fill();
     } else if (kind === 'ibis') {
@@ -1616,11 +1666,17 @@ export function drawGuardianPortrait(canvas: HTMLCanvasElement, kind: GuardianKi
   ctx.lineWidth = gilded ? 3.2 : 2;
   ctx.beginPath();
   if (kind === 'lion') {
-    ctx.moveTo(0, -r * 1.15);
-    ctx.lineTo(r * 0.98, -r * 0.25);
-    ctx.lineTo(r * 0.72, r * 0.9);
-    ctx.lineTo(-r * 0.72, r * 0.9);
-    ctx.lineTo(-r * 0.98, -r * 0.25);
+    // Jagged sunlit mane crown
+    ctx.moveTo(0, -r * 1.24);
+    ctx.lineTo(r * 0.42, -r * 0.72);
+    ctx.lineTo(r * 1.05, -r * 0.62);
+    ctx.lineTo(r * 0.8, 0);
+    ctx.lineTo(r * 0.96, r * 0.62);
+    ctx.lineTo(0, r * 0.96);
+    ctx.lineTo(-r * 0.96, r * 0.62);
+    ctx.lineTo(-r * 0.8, 0);
+    ctx.lineTo(-r * 1.05, -r * 0.62);
+    ctx.lineTo(-r * 0.42, -r * 0.72);
   } else if (kind === 'crane') {
     ctx.moveTo(0, -r * 1.2);
     ctx.lineTo(r * 1.15, -2);
@@ -1635,12 +1691,16 @@ export function drawGuardianPortrait(canvas: HTMLCanvasElement, kind: GuardianKi
     ctx.lineTo(r * 0.75, -r * 0.75);
     ctx.lineTo(r * 0.9, r * 0.8);
   } else if (kind === 'owl') {
-    ctx.moveTo(0, -r * 1.08);
-    ctx.lineTo(r * 1.02, -r * 0.52);
-    ctx.lineTo(r * 0.9, r * 0.62);
-    ctx.lineTo(0, r * 1.06);
-    ctx.lineTo(-r * 0.9, r * 0.62);
-    ctx.lineTo(-r * 1.02, -r * 0.52);
+    // Wide scalloped ear-tufts & drooping twin feathered wings
+    ctx.moveTo(-r * 0.78, -r * 1.18);
+    ctx.lineTo(-r * 0.24, -r * 0.68);
+    ctx.lineTo(r * 0.24, -r * 0.68);
+    ctx.lineTo(r * 0.78, -r * 1.18);
+    ctx.lineTo(r * 1.18, r * 0.16);
+    ctx.lineTo(r * 0.62, r * 0.98);
+    ctx.lineTo(0, r * 0.76);
+    ctx.lineTo(-r * 0.62, r * 0.98);
+    ctx.lineTo(-r * 1.18, r * 0.16);
   } else if (kind === 'ibis') {
     ctx.moveTo(0, -r * 1.24);
     ctx.quadraticCurveTo(r * 1.15, -r * 0.3, r * 0.6, r * 0.82);
