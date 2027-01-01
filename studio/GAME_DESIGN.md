@@ -1,6 +1,6 @@
 # SUNGLAZE *(Working Title)* — Living Game Design Document
 
-**Archetype:** *Vanguard Squad* (Survivors-like × Auto-Battler) · **Aesthetic:** *SUNGLAZE* (Sunlit Mediterranean Kiln-Craft; League/Hearthstone neutral-vibrant mood — NOT dark/melancholy, NOT cute/blocky, ZERO WoW) · **Platforms:** Steam/PC primary (controller-first + Steam Deck), zero-install Web playtests, Mobile later as a port · **Budget:** **$0 external art & $0 marketing** · **Status:** `v0.3` / `v0.4` Finding — full-bleed courtyard + 3/4 oblique miniatures + layered VFX + espresso/bronze HUD won blind A/B `3–0` (`ROUND-008`, `surge_interest` economy, *"not confirmed by people"*; audio & continuous video motion `"unjudged"`)
+**Archetype:** *Vanguard Squad* (Survivors-like × Auto-Battler) · **Aesthetic:** *SUNGLAZE* (Sunlit Mediterranean Kiln-Craft; League/Hearthstone neutral-vibrant mood — NOT dark/melancholy, NOT cute/blocky, ZERO WoW) · **Platforms:** Steam/PC primary (controller-first + Steam Deck), zero-install Web playtests, Mobile later as a port · **Budget:** **$0 external art & $0 marketing** · **Status:** `v0.3` / `v0.4` Finding — Shop Lock/Freeze, Sell/Refund, multi-target Sideboard, sculpted `Kiln-Warden`/`Heavy`/`Lion`/`Owl`/payload art, explosive combos & floating callouts won blind A/B `3–0` (`ROUND-009`, `proto 4`, `surge_interest`, *"not confirmed by people"*; audio & continuous 60 Hz motion `"unjudged"`)
 
 > Every choice below carries its *reason*. Where playtesting hasn't happened yet, we state shape and intent—never fake hard-coded numbers. If real play or testing disproves a reason, change the design and update this document in the same change.
 
@@ -76,8 +76,8 @@ Splitting **fast Level-Up Payload Slotting** from **big Hot Kiln Guardian Rollin
   - **3rd Piece:** **Gild-Fuses her whole in molten gold**, visually ascending her outline/crest and transforming her signature behavior!
 - **Zero-Friction Full-Band Pivots:** Kilns keep offering unowned guardians; replacing someone in a full band **refunds that guardian's Gold** and **transfers all her held payloads** cleanly onto the newcomer (even if temporarily over slot count!), or moves her to your compact Sideboard Shelf so pivoting never feels punishing.
 
-### Currencies & Economy (Tested Honestly in `v0.3`)
-1. **Gold (In-Run Kiln Wallet):** Shared full pickup in co-op, spent individually at Hot Kilns to buy Guardian Pieces and roll the 5-card Kiln tray. Keep Gold tight enough that finishing your chase 3-piece golden guardian is thrilling, not guaranteed. *(`v0.3` tests whether **Kiln-Tier Scaling** alone creates strong save-vs-spend tension across ~3–4 Kilns, or whether **Surge/Kiln Interest** sharpens saving even further—keeping whichever creates richer decisions.)*
+### Currencies & Economy (`proto 4` — `surge_interest` Adopted, *"not confirmed by people"*)
+1. **Gold (In-Run Kiln Wallet):** Shared full pickup in co-op, spent individually at Hot Kilns to buy Guardian Pieces (`6g`), roll the 5-card Kiln tray (`2g`), or **Lock/Freeze** unbought offers across Kiln visits (`L`; sold slots refill next visit while locked unbought cards hold). Selling active (last-guardian blocked) or reserve guardians refunds full Gold and transfers all payloads losslessly. Interest pays `+1g` per `5g` held (capped `+4g`, 4 diamond pips) alongside `Tier` base stipends (`surge_interest` validated over `kiln_tier` in `ROUND-006`).
 2. **Single-Slot Reroll Shard (Layered After Gold Sings):** Earned strictly from **combat risk** (Elites, dangerous map events). Rerolls **ONE specific card slot** at a Kiln (or Level-Up) while preserving the other 4 untouched—a surgical decision Gold cannot buy.
 3. **Meta-Currency (Out-of-Run):** Permanent progression & unlocks between runs.
 
