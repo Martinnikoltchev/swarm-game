@@ -21,6 +21,7 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 
 git fetch -q origin main
+BASE_SHA="$(git rev-parse origin/main)"
 
 base="$(mktemp -d)"
 cleanup() {
@@ -81,6 +82,46 @@ else
   echo "[land] Note: origin/main has no scripts/check.sh yet (pre-scaffold stage)."
 fi
 
-git push -q origin HEAD:main
-git branch -f main HEAD
-echo "[land] Landed $CURRENT_BRANCH cleanly onto main."
+if PUSH_ERR="$(git push -q origin HEAD:main 2>&1)"; then
+  git branch -f main HEAD
+  echo "[land] Landed $CURRENT_BRANCH cleanly onto main."
+elif grep -Eq 'HTTP(/1\.[01]|/2)? 403|returned error: 403|403 Forbidden' <<< "$PUSH_ERR"; then
+  echo "$PUSH_ERR" >&2
+  echo "[land] Note: direct main push returned HTTP 403 after all gates passed; using PR merge path." >&2
+  git push -u -q origin "$CURRENT_BRANCH"
+  if ! command -v gh >/dev/null 2>&1; then
+    echo "[land] Refused: gh CLI unavailable to open/merge PR after HTTP 403 on main (branch pushed)." >&2
+    exit 1
+  fi
+  OPEN_PR="$(gh pr list --head "$CURRENT_BRANCH" --state open --json url,baseRefName,isDraft --jq '.[0] // empty')"
+  if [ -n "$OPEN_PR" ]; then
+    PR_BASE="$(jq -r '.baseRefName' <<< "$OPEN_PR")"
+    PR_URL="$(jq -r '.url' <<< "$OPEN_PR")"
+    PR_DRAFT="$(jq -r '.isDraft' <<< "$OPEN_PR")"
+    if [ "$PR_BASE" != "main" ]; then
+      echo "[land] Refused: open PR $PR_URL targets '$PR_BASE', not 'main'. Retarget it first." >&2
+      exit 1
+    fi
+    if [ "$PR_DRAFT" = "true" ]; then
+      gh pr ready "$PR_URL"
+    fi
+  else
+    PR_URL="$(gh pr create --base main --head "$CURRENT_BRANCH" --fill)"
+  fi
+  git fetch -q origin main
+  if [ "$(git rev-parse origin/main)" != "$BASE_SHA" ]; then
+    echo "[land] Refused: origin/main moved after gates ran ($BASE_SHA -> $(git rev-parse origin/main)). Re-run land.sh (PR left open: $PR_URL)." >&2
+    exit 1
+  fi
+  gh pr merge "$PR_URL" --merge --match-head-commit "$(git rev-parse HEAD)" || {
+    echo "[land] PR ready but auto-merge failed (leaving unmerged cleanly): $PR_URL" >&2
+    exit 1
+  }
+  git fetch -q origin main
+  git branch -f main origin/main
+  echo "[land] Landed $CURRENT_BRANCH cleanly onto main via $PR_URL."
+else
+  echo "$PUSH_ERR" >&2
+  echo "[land] Push to main failed." >&2
+  exit 1
+fi
