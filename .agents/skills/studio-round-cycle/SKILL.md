@@ -8,10 +8,10 @@ description: How one autonomous session runs a round from waking up to leaving a
 Treat this as judgment guidance, never a rigid checklist.
 
 ## 1. Boot, Check Live Work & See the Game
-- Sync `origin/main` and stop immediately if `studio/HALT` exists. Confirm a strong reasoning model is active and log which model ran.
-- Read the tail of `studio/LOG.md` and inspect the newest `round/*` branch:
-  - If an open round moved within the last ~1 hour, another session is active—leave cleanly with zero edits.
-  - If an open round has gone quiet (>1–2 hours with no push), finish, resume, or cleanly drop and close its log row before starting anything new.
+- Sync `origin/main` **and** `round/*` (`git fetch origin main '+refs/heads/round/*:refs/remotes/origin/round/*'`), check open PRs (`gh pr list --state open --json number,title,headRefName,baseRefName,updatedAt`), and stop immediately if `studio/HALT` exists. Confirm a strong reasoning model is active and log which model ran.
+- Read the tail of `studio/LOG.md` on `origin/main` **and** inspect the newest `round/*` branch / open PR (since `main`'s log lags behind open PRs whenever direct `main` push returns HTTP 403):
+  - If an active in-progress round moved within the last ~1 hour, another session is active—leave cleanly with zero edits.
+  - If a round is finished/PR-pending or went quiet (>1–2 hours with no push), reconcile, merge, resume, or cleanly drop/close its log row before starting anything new—never spawn a duplicate round PR.
 - **See the real game before directing:** Watch the Reel (if any), play today's build, and review recent bot/judge findings. Read `studio/ROOT_ASK.md`, `studio/ROADMAP.md`, `studio/GAME_DESIGN.md`, and `studio/DECISIONS.md`. Ask across all craft pillars: *if ten strangers bought this cold on Steam, who would say no—and why?*
 
 ## 2. Choose ONE Round in the Version's Gear
@@ -24,7 +24,7 @@ Treat this as judgment guidance, never a rigid checklist.
 - If several honest tries at the same problem yield `"no clear difference"`, rethink or cut cleanly rather than polishing a dead end.
 
 ## 3. Claim in the Open, Branch, Build & Push As You Go
-- **Claim on `main` FIRST, then branch:** Push one tiny commit to `main` (subject tagged `[skip-heartbeat]` so a dead claim cannot fool the silence alarm) adding your open row to `studio/LOG.md`: round, UTC time, `round/*` branch, and what you are trying. If the push is refused, someone claimed first—fetch and look again, never force-push. Immediately create your `round/*` branch **from that claimed `main` commit** (preventing merge conflicts on `studio/LOG.md`).
+- **Claim in the open FIRST, then branch:** Push one tiny commit to `main` (subject tagged `[skip-heartbeat]` so a dead claim cannot fool the silence alarm) adding your open row to `studio/LOG.md`: round, UTC time, `round/*` branch, and what you are trying. If the push is refused as a race, fetch and look again—never force-push. If direct `main` push is blocked by proxy HTTP 403, claim by pushing your `round/*` branch with the open `studio/LOG.md` row and opening one draft/active PR so other fresh VMs see the lock immediately.
 - **Push as you go:** Cloud VMs can vanish at any moment; commit and push checkpoints to `round/*` continuously. Commit Product Lead's pre-implementation `studio/features/FEAT-NNN.md` before craft edits begin.
 - **Staff a problem-shaped team** (typically 2–6 strong collaborators from `.agents/agents/`): Product Lead (feature brief + upfront expected check shifts), Craft Specialists (crossing code/art/audio/UI freely), Instrument Keeper (capture, bots, checks, blind staging), and Blind Judges.
 - **Multi-agent execution (`swarm` + isolated `invoke_subagent`):**
@@ -33,8 +33,8 @@ Treat this as judgment guidance, never a rigid checklist.
 
 ## 4. Judge, Update Docs, Land Atomically & Close Cleanly
 - Have the work judged independently (`studio-judging`), then decide cleanly: **land**, **sharpen once**, or **drop**.
-- **If landing (`improved & landed`):** On your `round/*` branch **before** running `land.sh`, update only the changed lines in `studio/GAME_DESIGN.md`, `studio/ROADMAP.md`, and `studio/DECISIONS.md`, delete completed `studio/features/FEAT-NNN.md`, and close your `studio/LOG.md` row—then commit and run **`bash scripts/land.sh`** so code, docs, and the closed log land atomically in one gated push (which also syncs local `main`).
-- **If dropping or out of time/quota:** Push any WIP on `round/*`, then fast-forward `main` (`git fetch origin main && git checkout main && git merge --ff-only origin/main`), close your `studio/LOG.md` row (plus a lesson in `studio/DECISIONS.md` if an idea was disproved), and push `main` (tag pure crash/quota-only closes `[skip-heartbeat]` so repeated empty stalls cannot mask the 28h silence alarm).
+- **If landing (`improved & landed`):** On your `round/*` branch **before** running `land.sh`, update only the changed lines in `studio/GAME_DESIGN.md`, `studio/ROADMAP.md`, and `studio/DECISIONS.md`, delete completed `studio/features/FEAT-NNN.md`, and close your `studio/LOG.md` row—then commit and run **`bash scripts/land.sh`** so code, docs, and the closed log land atomically in one gated push (which also syncs local `main`). If direct `git push origin main` returns proxy HTTP 403 *after* all `land.sh` checks pass, push `round/*`, open/update one PR (`gh pr create`), and merge via **`gh pr merge --merge`** (never `--admin` or squashing protected + game branches together), then fast-forward local `main`.
+- **If dropping or out of time/quota:** Push any WIP on `round/*`, then fast-forward `main` (`git fetch origin main && git checkout main && git merge --ff-only origin/main`), close your `studio/LOG.md` row (plus a lesson in `studio/DECISIONS.md` if an idea was disproved), and push `main` (or merge a tiny doc-only PR if `main` push returns HTTP 403; tag pure crash/quota-only closes `[skip-heartbeat]` so repeated empty stalls cannot mask the 28h silence alarm).
 
 ## 5. Standalone Studio Rounds (Every ~5 Rounds or When Progress Stalls)
 Run a dedicated round about the studio itself (never bundled into a game commit), led by a fresh session reading `studio/LOG.md`, `studio/ops/ratchet_overrides.jsonl`, and `studio/ROADMAP.md`'s Capability Horizon:
