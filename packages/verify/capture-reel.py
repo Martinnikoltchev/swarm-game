@@ -87,12 +87,18 @@ def main() -> int:
             save("03_heavy_breakring.png", """() => {
               const a = window.__SUNGLAZE_RUNNER__;
               a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2 });
-              for (let i = 0; i < 900; i++) {
+              for (let i = 0; i < 1200; i++) {
                 const s = a.getSnapshot();
                 if (s.phase === 'level_up') { a.stepBatch([{ players: [{ moveX: 0, moveY: 0, strike: false, togglePause: false, restart: false, draftCmd: { type: 'level_pick', cardIndex: 0, target: { kind: 'guardian', slotIndex: 0 } } }] }]); continue; }
                 if (s.phase === 'kiln') { a.stepBatch([{ players: [{ moveX: 0, moveY: 0, strike: false, togglePause: false, restart: false, draftCmd: { type: 'kiln_close' } }] }]); continue; }
+                if (s.phase === 'lost') break;
                 if (s.enemies.some(e => e.role === 'heavy' && e.intent === 'windup') && s.chorus.readyFull) { a.renderNow(); return 'heavy_windup tick=' + a.getTick(); }
-                a.stepBatch([{ players: [{ moveX: Math.cos(i*0.05)*0.55, moveY: Math.sin(i*0.05)*0.55, strike: false, togglePause: false, restart: false }] }]);
+                let mx = Math.cos(i*0.04)*0.68, my = Math.sin(i*0.04)*0.62;
+                let rx = 0, ry = 0;
+                for (const hz of s.hazards) { const dx = s.hero.x - hz.x, dy = s.hero.y - hz.y, d = Math.hypot(dx, dy); if (d > 0.1 && d < hz.radius + 44) { rx += (dx/d)*2.2; ry += (dy/d)*2.2; } }
+                for (const e of s.enemies) { const dx = s.hero.x - e.x, dy = s.hero.y - e.y, d = Math.hypot(dx, dy); if (d > 0.1 && d < 105) { const w = (105 - d) / 105; rx += (dx/d)*w*2.5; ry += (dy/d)*w*2.5; } }
+                const rl = Math.hypot(rx, ry); if (rl > 0.1) { mx = rx / rl; my = ry / rl; }
+                a.stepBatch([{ players: [{ moveX: mx, moveY: my, strike: false, togglePause: false, restart: false }] }]);
               }
               return 'fallback tick=' + a.getTick();
             }""")
