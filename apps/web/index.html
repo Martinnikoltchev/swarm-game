@@ -20,65 +20,66 @@
   </head>
   <body>
     <main class="shell">
-      <header class="hud-row" aria-label="Game status">
-        <section class="pill brand-pill">
-          <span class="title-mark">SUNGLAZE</span>
-          <span class="brand-sep" aria-hidden="true"></span>
-          <div class="integrity-row" aria-label="Hero ceramic integrity">
-            <span class="meter-title">Integrity</span>
-            <div class="crack-pips" id="crack-pips">
-              <span class="pip" data-pip="0"></span>
-              <span class="pip" data-pip="1"></span>
-              <span class="pip" data-pip="2"></span>
-              <span class="pip" data-pip="3"></span>
-            </div>
-          </div>
-          <div class="level-wrap" aria-label="Level progress">
-            <span class="meter-title" id="stat-level">LV 1</span>
-            <div class="xp-track"><div class="xp-fill" id="xp-fill"></div></div>
-          </div>
-        </section>
-
-        <section class="pill strike-pill" aria-label="Strike charge">
-          <span class="meter-title" id="strike-title">Chorus</span>
-          <div class="chorus-slots" id="chorus-slots">
-            <span class="slot-pip" data-slot="0" title="Slot 1">1</span>
-            <span class="slot-pip" data-slot="1" title="Slot 2">2</span>
-            <span class="slot-pip" data-slot="2" title="Slot 3" hidden>3</span>
-            <span class="slot-pip" data-slot="3" title="Slot 4" hidden>4</span>
-          </div>
-          <div class="chorus-track" id="chorus-track">
-            <div class="chorus-fill" id="chorus-fill"></div>
-            <div class="chorus-dividers" id="chorus-dividers"></div>
-          </div>
-          <span class="chorus-label" id="chorus-label">READY</span>
-        </section>
-
-        <section class="pill stats-pill" aria-label="Run progress and resources">
-          <span class="curr curr-gold" title="Gold for Hot Kilns">
-            <i class="icon-coin" aria-hidden="true"></i>
-            <strong id="stat-gold">6</strong>
-          </span>
-          <span class="curr curr-shard" title="Shards for single-slot rerolls">
-            <i class="icon-shard" aria-hidden="true"></i>
-            <strong id="stat-shards">0</strong>
-          </span>
-          <span class="stat-time" id="stat-time">0:00</span>
-          <div class="stat">
-            <span class="stat-k">Defeated</span>
-            <span class="stat-v" id="stat-defeated">0</span>
-          </div>
-          <button type="button" class="btn-band" id="btn-band-cycle" title="Switch band (B / LB·RB)">Vanguard</button>
-          <button type="button" class="btn-icon" id="btn-mute" title="Toggle sound (M)" aria-label="Toggle sound">SFX ON</button>
-        </section>
-      </header>
-
       <section class="arena-frame">
         <canvas
           id="game-canvas"
           tabindex="0"
           aria-label="SUNGLAZE arena. Move with WASD, Arrow keys, or left stick. Press Space or A to strike, E or X to ring a hot Kiln, B to switch band, M to mute, P or Start to pause, R to restart."
         ></canvas>
+
+        <!-- Diegetic bronze & glazed-ceramic HUD plaques floating cleanly over full-bleed courtyard -->
+        <header class="hud-row hud-overlay-top" aria-label="Game status">
+          <section class="plaque brand-plaque">
+            <span class="title-mark">SUNGLAZE</span>
+            <span class="brand-sep" aria-hidden="true"></span>
+            <div class="integrity-row" aria-label="Hero ceramic integrity">
+              <span class="meter-title">Integrity</span>
+              <div class="crack-pips" id="crack-pips">
+                <span class="pip" data-pip="0"></span>
+                <span class="pip" data-pip="1"></span>
+                <span class="pip" data-pip="2"></span>
+                <span class="pip" data-pip="3"></span>
+              </div>
+            </div>
+            <div class="level-wrap" aria-label="Level progress">
+              <span class="meter-title" id="stat-level">LV 1</span>
+              <div class="xp-track"><div class="xp-fill" id="xp-fill"></div></div>
+            </div>
+          </section>
+
+          <section class="plaque strike-plaque" aria-label="Strike charge">
+            <span class="meter-title" id="strike-title">Chorus</span>
+            <div class="chorus-slots" id="chorus-slots">
+              <span class="slot-pip" data-slot="0" title="Slot 1">1</span>
+              <span class="slot-pip" data-slot="1" title="Slot 2">2</span>
+              <span class="slot-pip" data-slot="2" title="Slot 3" hidden>3</span>
+              <span class="slot-pip" data-slot="3" title="Slot 4" hidden>4</span>
+            </div>
+            <div class="chorus-track" id="chorus-track">
+              <div class="chorus-fill" id="chorus-fill"></div>
+              <div class="chorus-dividers" id="chorus-dividers"></div>
+            </div>
+            <span class="chorus-label" id="chorus-label">READY</span>
+          </section>
+
+          <section class="plaque stats-plaque" aria-label="Run progress and resources">
+            <span class="curr curr-gold" title="Gold for Hot Kilns">
+              <i class="icon-coin" aria-hidden="true"></i>
+              <strong id="stat-gold">6</strong>
+            </span>
+            <span class="curr curr-shard" title="Shards for single-slot rerolls">
+              <i class="icon-shard" aria-hidden="true"></i>
+              <strong id="stat-shards">0</strong>
+            </span>
+            <span class="stat-time" id="stat-time">0:00</span>
+            <div class="stat">
+              <span class="stat-k">Defeated</span>
+              <span class="stat-v" id="stat-defeated">0</span>
+            </div>
+            <button type="button" class="btn-band" id="btn-band-cycle" title="Switch band (B / LB·RB)">Vanguard</button>
+            <button type="button" class="btn-icon" id="btn-mute" title="Toggle sound (M)" aria-label="Toggle sound">SFX ON</button>
+          </section>
+        </header>
 
         <!-- BEAT A: Level-Up 5-Card Payload Slotting + Live Chorus Preview -->
         <div class="overlay" id="levelup-overlay" hidden>
@@ -128,7 +129,7 @@
             </div>
 
             <div class="tray-section">
-              <div class="section-label">Guardian Pieces <small>(2nd = +Slot · 3rd = Gild-Fused · Full band refunds &amp; transfers · <i class="icon-shard icon-shard-sm"></i>1 Slot rerolls 1 card)</small></div>
+              <div class="section-label">Guardian Pieces <small>(2nd = +Slot · 3rd = Gild-Fused · Full band refunds &amp; transfers · ↻ <i class="icon-shard icon-shard-sm"></i>1 rerolls 1 card)</small></div>
               <div class="cards-row" id="kiln-cards"></div>
             </div>
 
@@ -204,33 +205,33 @@
             </div>
           </div>
         </div>
-      </section>
 
-      <footer class="hud-row footer-row" aria-label="Controls">
-        <div class="pill controls-hint">
-          <span><kbd>WASD</kbd> / <kbd class="pad-cap">Stick</kbd> Move</span>
-          <span><kbd>Space</kbd> / <kbd class="pad-cap">A</kbd> Strike</span>
-          <span><kbd>E</kbd> / <kbd class="pad-cap">X</kbd> Hot Kiln</span>
-          <span><kbd>B</kbd> Band</span>
-          <span><kbd>P</kbd> Pause</span>
-          <span><kbd>R</kbd> Restart</span>
-          <span><kbd>M</kbd> Sound</span>
-        </div>
-
-        <div class="pill diag-bar" id="dev-bar" hidden aria-label="Replay diagnostics">
-          <span class="mono-item">proto <strong id="diag-proto">--------</strong></span>
-          <span class="mono-item">tick <strong id="diag-tick">0</strong></span>
-          <span class="mono-item">hash <strong id="diag-hash">--------</strong></span>
-          <span class="mono-item status-badge" id="runner-status">LIVE</span>
-          <div class="diag-actions">
-            <button type="button" class="btn" id="btn-record">Record</button>
-            <button type="button" class="btn" id="btn-play-replay" disabled>Play</button>
-            <button type="button" class="btn" id="btn-stop-replay" hidden>Stop</button>
-            <button type="button" class="btn" id="btn-pause">Pause</button>
-            <button type="button" class="btn" id="btn-restart">Restart</button>
+        <footer class="hud-row hud-overlay-bottom footer-row" aria-label="Controls">
+          <div class="plaque controls-hint">
+            <span><kbd>WASD</kbd> / <kbd class="pad-cap">Stick</kbd> Move</span>
+            <span><kbd>Space</kbd> / <kbd class="pad-cap">A</kbd> Strike</span>
+            <span><kbd>E</kbd> / <kbd class="pad-cap">X</kbd> Hot Kiln</span>
+            <span><kbd>B</kbd> Band</span>
+            <span><kbd>P</kbd> Pause</span>
+            <span><kbd>R</kbd> Restart</span>
+            <span><kbd>M</kbd> Sound</span>
           </div>
-        </div>
-      </footer>
+
+          <div class="plaque diag-bar" id="dev-bar" hidden aria-label="Replay diagnostics">
+            <span class="mono-item">proto <strong id="diag-proto">--------</strong></span>
+            <span class="mono-item">tick <strong id="diag-tick">0</strong></span>
+            <span class="mono-item">hash <strong id="diag-hash">--------</strong></span>
+            <span class="mono-item status-badge" id="runner-status">LIVE</span>
+            <div class="diag-actions">
+              <button type="button" class="btn" id="btn-record">Record</button>
+              <button type="button" class="btn" id="btn-play-replay" disabled>Play</button>
+              <button type="button" class="btn" id="btn-stop-replay" hidden>Stop</button>
+              <button type="button" class="btn" id="btn-pause">Pause</button>
+              <button type="button" class="btn" id="btn-restart">Restart</button>
+            </div>
+          </div>
+        </footer>
+      </section>
     </main>
 
     <script type="module" src="./js/main.js"></script>

@@ -323,8 +323,8 @@ function rebuildLevelUpDom(): void {
       const btnRe = document.createElement('button');
       btnRe.type = 'button';
       btnRe.className = 'btn-mini shard';
-      btnRe.innerHTML = '<i class="icon-shard icon-shard-sm" aria-hidden="true"></i>1 Slot';
-      btnRe.title = 'Reroll this slot only (1 Shard)';
+      btnRe.innerHTML = '↻ <i class="icon-shard icon-shard-sm" aria-hidden="true"></i>1';
+      btnRe.title = 'Reroll this card only (1 Shard)';
       btnRe.addEventListener('click', (ev) => {
         ev.stopPropagation();
         sendDraftCmdNow({ type: 'shard_reroll', cardIndex: idx });
@@ -362,17 +362,28 @@ function rebuildKilnDom(): void {
   btnKilnRoll.textContent = `Reroll ${ECONOMY_RULES.rollCost}g`;
   btnKilnRoll.disabled = state.gold < ECONOMY_RULES.rollCost;
 
-  // Active Chorus Line reorder row
+  // Active Chorus Line reorder row (with compact sculpted beast portraits!)
   elKilnLine.innerHTML = '';
   state.guardians.forEach((g, idx) => {
     const slot = document.createElement('div');
     slot.className = `line-slot${g.gilded ? ' gilded' : ''}`;
+
+    const left = document.createElement('div');
+    left.className = 'line-left';
+    const miniPort = document.createElement('canvas');
+    miniPort.className = 'line-portrait';
+    miniPort.width = 48;
+    miniPort.height = 48;
+    drawGuardianPortrait(miniPort, g.kind, g.gilded);
+    left.appendChild(miniPort);
+
     const info = document.createElement('div');
     info.className = 'line-info';
     const pips = g.gilded ? 'GILD-FUSED' : `${g.pieces}/3 pieces`;
     const payloads = g.payloads.map((p) => PAYLOAD_CATALOG[p].label).join(' · ') || 'Empty core';
     info.innerHTML = `<strong>${idx + 1}. ${g.label}</strong><span class="line-pips">${pips} · ${payloads}</span>`;
-    slot.appendChild(info);
+    left.appendChild(info);
+    slot.appendChild(left);
 
     const ctrls = document.createElement('div');
     ctrls.style.display = 'flex';
@@ -463,6 +474,12 @@ function rebuildKilnDom(): void {
     meta.className = 'tile-meta';
     meta.textContent = isGildNext ? def.gildTitle : def.roleTag;
 
+    const statsLine = document.createElement('div');
+    statsLine.className = 'tile-stats';
+    statsLine.textContent = isGildNext
+      ? `DMG ${def.strikeDamage}+ · Gilded`
+      : `Strike ${def.strikeDamage} · Auto ${def.autoDamage} · ${def.weaknessTag.toLowerCase()}`;
+
     const actions = document.createElement('div');
     actions.className = 'tile-actions';
     const btnBuy = document.createElement('button');
@@ -483,8 +500,8 @@ function rebuildKilnDom(): void {
       const btnRe = document.createElement('button');
       btnRe.type = 'button';
       btnRe.className = 'btn-mini shard';
-      btnRe.innerHTML = '<i class="icon-shard icon-shard-sm" aria-hidden="true"></i>1 Slot';
-      btnRe.title = 'Reroll this slot only (1 Shard)';
+      btnRe.innerHTML = '↻ <i class="icon-shard icon-shard-sm" aria-hidden="true"></i>1';
+      btnRe.title = 'Reroll this card only (1 Shard)';
       btnRe.addEventListener('click', () => sendDraftCmdNow({ type: 'shard_reroll', cardIndex: idx }));
       actions.appendChild(btnRe);
     }
@@ -493,6 +510,7 @@ function rebuildKilnDom(): void {
     card.appendChild(pipsRow);
     card.appendChild(tag);
     card.appendChild(meta);
+    card.appendChild(statsLine);
     card.appendChild(actions);
     elKilnCards.appendChild(card);
   });

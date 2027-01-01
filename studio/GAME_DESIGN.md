@@ -1,6 +1,6 @@
 # SUNGLAZE *(Working Title)* — Living Game Design Document
 
-**Archetype:** *Vanguard Squad* (Survivors-like × Auto-Battler) · **Aesthetic:** *SUNGLAZE* (Sunlit Mediterranean Kiln-Craft; League/Hearthstone neutral-vibrant mood — NOT dark/melancholy, NOT cute/blocky, ZERO WoW) · **Platforms:** Steam/PC primary (controller-first + Steam Deck), zero-install Web playtests, Mobile later as a port · **Budget:** **$0 external art & $0 marketing** · **Status:** `v0.3` / `v0.4` Finding — procedural sculpted glazed-ceramic art spike won blind A/B `3–0` (`ROUND-007`, `surge_interest` economy, *"not confirmed by people"*; audio & continuous video motion `"unjudged"`)
+**Archetype:** *Vanguard Squad* (Survivors-like × Auto-Battler) · **Aesthetic:** *SUNGLAZE* (Sunlit Mediterranean Kiln-Craft; League/Hearthstone neutral-vibrant mood — NOT dark/melancholy, NOT cute/blocky, ZERO WoW) · **Platforms:** Steam/PC primary (controller-first + Steam Deck), zero-install Web playtests, Mobile later as a port · **Budget:** **$0 external art & $0 marketing** · **Status:** `v0.3` / `v0.4` Finding — full-bleed courtyard + 3/4 oblique miniatures + layered VFX + espresso/bronze HUD won blind A/B `3–0` (`ROUND-008`, `surge_interest` economy, *"not confirmed by people"*; audio & continuous video motion `"unjudged"`)
 
 > Every choice below carries its *reason*. Where playtesting hasn't happened yet, we state shape and intent—never fake hard-coded numbers. If real play or testing disproves a reason, change the design and update this document in the same change.
 
