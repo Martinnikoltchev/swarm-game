@@ -22,12 +22,10 @@
 
 Work inside this stack proceeds with zero extra arbitration; off-stack ideas enter Section 3 first.
 
-1. **`ROUND-010` Standalone Studio Retro** *(scheduled ~every 5 rounds)*:
-   - Settle `ROUND-005` on-loan `self-test.mjs` exact-reason assertions, run Reverse-Intent Audit across governance & `v0.3`/`v0.4` criteria, and audit blind-judge staging hygiene.
-2. **`v0.4` Whole-Cast Art Cohesion & Scroll-Stop (`Finding` — *Hard Floor #4 seam flagged by 3/3 judges*):**
-   - Bring **`Hero`, `Ibis`, `Tortoise`, `Boar`, beetles, beehive kilns, pillars, courtyard bricks, moat caustics/foam, corner flora/props, and lighting shafts** up to the exact same mature sculpted ceramic/enamel bar as `Lion`/`Owl`/`Heavy`/`Kiln-Warden` together; clamp telegraphs/cleave arcs inside arena walls; visibly differentiate `Live Preview` payload deltas (`Resin` vs `Tide` vs `Ember` vs `Echo`); evaluate looser spatial swarm leash & denser 10s opening drama.
-3. **`v0.3` Scaling Depth & Shop Polish (`Finding`):**
-   - Expand Hot Kiln **Tier 2+ differentiation** (beyond stipend bump — tiered costs/rarities/unlocks or shared guardian trait/family links across an expanded roster toward `~12`), fix 3–4 guardian Active Line / Sideboard button scaling, clarify `LOCKED` ribbon on freshly refilled slots, fix `Split-Arc` narrow text & orphan wraps, and restore/confirm `PAIR · 6g` + `SYNERGY · <GUARDIAN>` badges.
+1. **`v0.4` Whole-Cast Art Cohesion & Scroll-Stop (`Finding` — *Hard Floor #4 seam flagged by 3/3 judges*):**
+   - Bring **`Hero`, `Ibis`, `Tortoise`, `Boar`, beetles, beehive kilns, pillars, courtyard bricks, moat caustics/foam, corner flora/props, and lighting shafts** up to the exact same mature sculpted ceramic/enamel bar as `Lion`/`Owl`/`Heavy`/`Kiln-Warden` together; **clamp telegraphs/cleave arcs inside arena walls** (`02`/`03` bottom-edge clip); fix **Boss horn / `KILN-WARDEN 100%` bar overlap** (`08`); investigate **`09_loss_overlay` missing pedestals / kiln ring shift** & kiln glow color language (`07` yellow vs `10` red); visibly differentiate `Live Preview` payload deltas and fix misleading **`RESIN SLOW · +EMBER`** preview badge (`05`); add low-HP vignette (`07`); evaluate looser spatial swarm leash & denser 10s opening drama.
+2. **`v0.3` Scaling Depth, Terminology & Pacing Clarity (`Finding` — *run isolated from `v0.4` where practical so rounds stop tangling both*):**
+   - Expand Hot Kiln **Tier 2+ differentiation** (beyond stipend bump — tiered costs/rarities/unlocks or shared guardian trait/family links across an expanded roster toward `~12`), fix 3–4 guardian Active Line / Sideboard button scaling, clarify `LOCKED` ribbon on freshly refilled slots, fix `Split-Arc` narrow text & orphan wraps (`Brittle`/`Steam`), restore/confirm `PAIR · 6g` + `SYNERGY · <GUARDIAN>` badges, and fold **`ROUND-010` Reverse-Intent catches**: reconcile **`+1g Interest` text vs 2 lit gold diamonds at `10g`**, add per-card shard-reroll keybind hint on Hot Kiln (`06`), untangle overloaded **`"Band"`** wording (`B Band` preset switch mid-combat vs roster vs `BAND LOST`), trim non-kiln jargon (`Payload`/`Holder`/`Sideboard`/`Interrupts`), and pace early pauses (`0:08` Level-Up / `0:18` full shop) so combat leads first.
 
 ## 3. Ideas Waiting (Product Lead Arbitration Queue)
 
@@ -35,6 +33,7 @@ Any specialist, judge, or retro drops off-stack ideas here (1–2 lines) rather 
 
 - **Pending Arbitration:** *(Empty)*
 - **Parked (`v0.2` fallback / `v0.4` test):** Looser spatial swarm leash / aim-rally check (`Intent` noted 360° *targeting* works while *positions* hug Hero closely).
+- **Parked (`v0.5`):** Cold-launch title/settings front door & Pause audio/controls menu (`ROUND-010` Reverse-Intent Audit flagged `01_launch` dropping straight into `0:00` and `10_paused` lacking mute/controls).
 - **Parked (`v0.5`):** Diver / flanking enemy role once Swarmers, Throwers, and Heavies sing on Map 1.
 - **Parked (`v0.5`):** Cross-run meta-currency & unlock feedback on defeat/victory screen (`Intent` judge noted gap vs League Swarm loop).
 - **Parked (`v0.5`):** Risk-reward payload trade-offs & negative quirks (*Brotato*-style) once Tier 2+ pool & archetype tags land.
@@ -44,8 +43,9 @@ Any specialist, judge, or retro drops off-stack ideas here (1–2 lines) rather 
 
 Steered by Product Lead and built by **Instrument Keeper** right before a milestone needs it—never premature empty factories, never mid-sprint scrambling:
 
-- **Completed (`v0.2`–`ROUND-009`):** Replay-to-keyframe capture (`capture-reel.py` v0.3/v0.4 beats w/ unconditional `freezeLoop` + `03_heavy_breakring` evasion), `capture-motion.py` (distinct `peakVfxFrame` tick `1377` vs `gildFusedCombat` `2085`, `lockFreeze` two-visit persistence proof, `sellAndTargets` `+6g` refund proof, `sideboardSwap`, `mountAndCombo`, `shardReroll`, `hotKilnAffordable`, `postStrikeAutonomy`, 16-frame 10s contact sheet), procedural WebAudio SFX probe (`"unjudged"`), Idle-Hero & No-Band canary bots, `v04` holdout vault (`PROTO 4 1637e927`) + exact-reason `self-test.mjs`.
-- **Before `v0.4` graduation:** (1) `view_file` renders `.webp` as a **static single frame** — keep continuous motion `"unjudged"` unless true multi-frame video perception verifies motion. (2) Queue automated daylight telegraph contrast & 4-squad VFX overdraw checks, rival store-page/clip reference capture for the Window, and attach real Reel PNGs to GitHub Releases. (3) Consider adding a `capture-reel.py` state showing `SYNERGY · <GUARDIAN>` / `PAIR · 6g` and `B Band` / `4`-guardian cramped-layout stress view.
+- **Completed (`v0.2`–`ROUND-010`):** Replay-to-keyframe capture (`capture-reel.py` v0.3/v0.4 beats w/ unconditional `freezeLoop` + `03_heavy_breakring` evasion), `capture-motion.py` (distinct `peakVfxFrame` tick `1377` vs `gildFusedCombat` `2085`, `lockFreeze` two-visit persistence proof, `sellAndTargets` `+6g` refund proof, `sideboardSwap`, `mountAndCombo`, `shardReroll`, `hotKilnAffordable`, `postStrikeAutonomy`, 16-frame 10s contact sheet), procedural WebAudio SFX probe (`"unjudged"`), Idle-Hero & No-Band canary bots, `v04` holdout vault (`PROTO 4 1637e927`) + exact-reason `self-test.mjs` (`KEEP` settled `ROUND-010`), opaque blind staging (`stage-blind.py`, *on loan* until `ROUND-015`).
+- **Before `v0.4` graduation:** (1) `view_file` renders `.webp` as a **static single frame** — keep continuous motion `"unjudged"` unless true multi-frame video perception verifies motion. (2) **Window Release catch-up:** `v0.4.0-preview` (`ROUND-007`) lags two `3–0` wins (`ROUND-008`/`009`) and all 4 GitHub Releases have **`assets: []`** — attach real Reel PNGs + runnable build zip when advancing the Window! (3) Queue automated daylight telegraph contrast & 4-squad VFX overdraw checks, rival store-page/clip reference capture, and a `capture-reel.py` state showing `SYNERGY · <GUARDIAN>` / `PAIR · 6g` + `4`-guardian layout stress view.
+- **Before `v0.5`:** Full 15-min Map 1 pacing soak bot measuring combat-vs-modal-pause ratio (guards against early shop-wall fatigue flagged in `ROUND-010` Reverse-Intent Audit).
 - **Before `v0.6`:** Multi-client lockstep soak harness (packet jitter, reconnect, shared-pause sync, relay bandwidth cost model).
 
 ## 5. Only the Founder Can Do
