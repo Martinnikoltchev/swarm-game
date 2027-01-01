@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Additive 10-second real-engine motion & v0.3 active-feature proof capturer (protected path).
+"""Additive 10-second real-engine motion, v0.3 graduation & v0.4 VFX proof capturer (protected path).
 
 Runs strictly read-only through window.__SUNGLAZE_RUNNER__ using real deterministic player inputs
 (zero state mutation, zero simulation cheats). Generates outside the repository:
   - 10s_motion_strip.png (4x4 chronological contact sheet across 600 ticks = 10.0s @ 60 Hz)
-  - 10s_motion_preview.webp (animated WebP clip for human/release preview)
+  - 10s_motion_preview.webp (animated WebP clip for human/release preview; static in view_file)
   - proof_v03_shard_reroll_lvl.png (side-by-side before/after proving 1-slot surgical reroll)
-  - proof_v03_hot_kiln_populated.png (Hot Kiln with populated Sideboard + Shard/upgrade options)
-  - proof_v03_gild_fused_combat.png (on-field 3/3 Gild-Fused guardian firing molten gold)
+  - proof_v03_hot_kiln_affordable.png (populated Hot Kiln captured WHILE gold >= pieceCost)
+  - proof_v03_hot_kiln_populated.png (copy of affordable tray for backwards compatibility)
+  - proof_v03_sideboard_swap.png (before/after proving reserve guardian Swap onto Chorus Line)
+  - proof_v03_mount_and_combo.png (before/after proving sideboard mount -> on-field combo burst)
+  - proof_v03_gild_fused_combat.png (active Gild-Fused guardian ATTACK burst vs live enemies)
   - proof_v03_post_strike_autonomy.png (guardians covering distinct 360° lanes post-Strike)
-  - motion_proof_summary.json (exact ticks, cards before/after reroll, achieved/missed flags)
+  - proof_v04_peak_vfx.png (highest-spectacle live combat frame w/ layered bursts & threats)
+  - motion_proof_summary.json (exact ticks, cards, achieved/missed flags)
 """
 from __future__ import annotations
 
@@ -17,12 +21,34 @@ import functools
 import http.server
 import io
 import json
+import math
 import sys
 import threading
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
+
+ACTIVE_GUARDIAN_ATTACK_BURSTS = {
+    "guardian_cleave",
+    "guardian_lance",
+    "guardian_ram",
+    "guardian_volley",
+    "guardian_boomerang",
+    "guardian_pulse",
+}
+
+COMBO_BURSTS = {
+    "combo_flash_kiln",
+    "combo_steam",
+    "combo_brittle",
+}
+
+COMBO_PAIRS = {
+    "resin_coat": ("kiln_ember",),
+    "kiln_ember": ("resin_coat", "tide_surge"),
+    "tide_surge": ("kiln_ember",),
+}
 
 
 class ConfinedHandler(http.server.SimpleHTTPRequestHandler):
@@ -54,25 +80,70 @@ def make_contact_sheet(
         resized = img.convert("RGB").resize((tile_w, tile_h), Image.Resampling.LANCZOS)
         ox, oy = c * tile_w, r * tile_h
         sheet.paste(resized, (ox, oy))
-        draw.rectangle([ox + 6, oy + 6, ox + 128, oy + 26], fill=(32, 18, 12))
+        draw.rectangle([ox + 6, oy + 6, ox + 138, oy + 26], fill=(32, 18, 12))
         draw.text((ox + 12, oy + 10), label, fill=(255, 246, 224))
     return sheet
 
 
-def make_before_after(before_img: Image.Image, after_img: Image.Image, header: str) -> Image.Image:
+def make_before_after(
+    before_img: Image.Image,
+    after_img: Image.Image,
+    header: str,
+    left_label: str = "BEFORE (1+ Shard)",
+    right_label: str = "AFTER (Slot #3 Reroll)",
+) -> Image.Image:
     w, h = 640, 400
     b = before_img.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
     a = after_img.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
-    canvas = Image.new("RGB", (w * 2 + 12, h + 36), (48, 28, 18))
+    canvas = Image.new("RGB", (w * 2 + 12, h + 38), (44, 26, 18))
     draw = ImageDraw.Draw(canvas)
-    draw.text((14, 10), header, fill=(255, 246, 224))
-    canvas.paste(b, (0, 36))
-    canvas.paste(a, (w + 12, 36))
-    draw.rectangle([8, 44, 148, 66], fill=(32, 18, 12))
-    draw.text((14, 49), "BEFORE (1+ Shard)", fill=(255, 246, 224))
-    draw.rectangle([w + 20, 44, w + 190, 66], fill=(28, 72, 92))
-    draw.text((w + 26, 49), "AFTER (Slot #3 Reroll)", fill=(232, 255, 255))
+    draw.text((14, 11), header, fill=(255, 246, 224))
+    canvas.paste(b, (0, 38))
+    canvas.paste(a, (w + 12, 38))
+    left_w = max(150, len(left_label) * 7 + 18)
+    right_w = max(160, len(right_label) * 7 + 18)
+    draw.rectangle([8, 46, 8 + left_w, 68], fill=(32, 18, 12))
+    draw.text((15, 51), left_label, fill=(255, 246, 224))
+    draw.rectangle([w + 20, 46, w + 20 + right_w, 68], fill=(24, 74, 92))
+    draw.text((w + 27, 51), right_label, fill=(232, 255, 255))
     return canvas
+
+
+def score_vfx_frame(s: dict) -> float:
+    bursts = s.get("bursts", [])
+    if not bursts or s.get("phase") != "running":
+        return -1.0
+    score = 0.0
+    attack_count = 0
+    for b in bursts:
+        kind = b.get("kind", "")
+        alpha = b.get("alpha01", 0.0)
+        if alpha < 0.28:
+            continue
+        if kind in ACTIVE_GUARDIAN_ATTACK_BURSTS:
+            score += 4.0 + (4.5 if b.get("gilded") else 0.0) + (0.0 if b.get("isAuto") else 2.5)
+            attack_count += 1
+        elif kind in COMBO_BURSTS:
+            score += 7.0
+        elif kind == "heavy_interrupt":
+            score += 9.0
+        elif kind in ("hero_strike", "pillar_echo", "heavy_slam"):
+            score += 3.5
+        elif kind == "shard_shatter":
+            score += 2.0
+        else:
+            score += 0.6
+    if attack_count == 0:
+        return -1.0
+    enemies = s.get("enemies", [])
+    score += min(12, len(enemies)) * 0.7
+    if any(e["role"] == "boss" for e in enemies):
+        score += 5.0
+    if any(e["role"] == "heavy" for e in enemies):
+        score += 3.0
+    if s.get("hazards"):
+        score += 2.0
+    return score
 
 
 def main() -> int:
@@ -97,11 +168,18 @@ def main() -> int:
     summary: dict[str, object] = {
         "outDir": str(out_dir),
         "shardReroll": {"captured": False},
+        "hotKilnAffordable": {"captured": False},
         "hotKilnPopulated": {"captured": False},
+        "sideboardSwap": {"captured": False},
+        "mountAndCombo": {"captured": False},
         "gildFusedCombat": {"captured": False},
         "postStrikeAutonomy": {"captured": False},
+        "peakVfxFrame": {"captured": False, "score": -1.0},
         "motionStrip": {"captured": False, "frameCount": 0, "durationSec": 10.0},
     }
+
+    best_vfx_score = -1.0
+    best_vfx_img: Image.Image | None = None
 
     try:
         with sync_playwright() as p:
@@ -151,17 +229,35 @@ def main() -> int:
                     [band, boss_sec],
                 )
 
+            def maybe_record_peak_vfx(s: dict, pass_name: str) -> None:
+                nonlocal best_vfx_score, best_vfx_img
+                sc = score_vfx_frame(s)
+                if sc > best_vfx_score:
+                    best_vfx_score = sc
+                    page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
+                    best_vfx_img = snap_image()
+                    summary["peakVfxFrame"] = {
+                        "captured": True,
+                        "pass": pass_name,
+                        "tick": s["tick"],
+                        "score": round(sc, 2),
+                        "enemies": len(s["enemies"]),
+                        "bursts": [
+                            {"kind": b["kind"], "gilded": b["gilded"], "isAuto": b["isAuto"]}
+                            for b in s["bursts"]
+                            if b["alpha01"] >= 0.25
+                        ],
+                    }
+
             def nav_vec(s: dict, i: int, seek_kiln: bool) -> tuple[float, float, bool]:
                 hx, hy = s["hero"]["x"], s["hero"]["y"]
-                # Dodge active crimson rings softly if inside radius + 24
                 for hz in s["hazards"]:
                     dx, dy = hx - hz["x"], hy - hz["y"]
                     d = (dx * dx + dy * dy) ** 0.5
-                    if d < hz["radius"] + 26:
+                    if d < hz["radius"] + 28:
                         if d < 1:
                             return (1.0, 0.0, False)
                         return (dx / d, dy / d, False)
-                # Seek hot kiln if requested or low integrity
                 if (seek_kiln or s["hero"]["crackCount"] >= 2) and s["economy"]["kilnHot"]:
                     best = min(
                         s["kilns"],
@@ -170,7 +266,6 @@ def main() -> int:
                     dx, dy = best["x"] - hx, best["y"] - hy
                     d = (dx * dx + dy * dy) ** 0.5 or 1.0
                     return (dx / d, dy / d, d < 58)
-                # Prioritize Shards > Gold > XP drops
                 drops = s["drops"]
                 if drops:
                     prio = {"shard": 0, "gold": 1, "xp": 2}
@@ -185,18 +280,55 @@ def main() -> int:
                     d = (dx * dx + dy * dy) ** 0.5 or 1.0
                     if d < 280 or best_d["kind"] == "shard":
                         return (dx / d, dy / d, False)
-                import math
                 ang = i * 0.032
                 tx, ty = math.cos(ang) * 210, math.sin(ang * 0.8) * 125
                 dx, dy = tx - hx, ty - hy
                 d = (dx * dx + dy * dy) ** 0.5 or 1.0
                 return (dx / d, dy / d, False)
 
+            def pick_combo_aware_level_up(s: dict, sideboard_puts: int, allow_shelf: bool) -> tuple[dict, bool]:
+                cards = s["pendingLevelUp"]["cards"]
+                active_payloads = [p for g in s["guardians"] for p in g["payloads"]] + list(s["hero"]["payloads"])
+                shelf_payloads = [sl["payloadId"] for sl in s["sideboard"] if sl["kind"] == "payload"]
+                empty_sb = next((idx for idx, slot in enumerate(s["sideboard"]) if slot["kind"] == "empty"), -1)
+                # Prefer picking a combo primer (resin_coat/kiln_ember/tide_surge) to mount onto g[0] or stash partner!
+                partner_idx = next(
+                    (
+                        idx
+                        for idx, cid in enumerate(cards)
+                        if any(cid in COMBO_PAIRS.get(ap, ()) for ap in active_payloads)
+                    ),
+                    -1,
+                )
+                if partner_idx >= 0 and allow_shelf and empty_sb >= 0 and not shelf_payloads:
+                    return (
+                        {"type": "level_pick", "cardIndex": partner_idx, "target": {"kind": "sideboard", "sideboardIndex": empty_sb}},
+                        True,
+                    )
+                primer_idx = next((idx for idx, cid in enumerate(cards) if cid in COMBO_PAIRS), -1)
+                chosen_idx = partner_idx if partner_idx >= 0 else (primer_idx if primer_idx >= 0 else 0)
+                if not active_payloads and primer_idx >= 0:
+                    return (
+                        {"type": "level_pick", "cardIndex": chosen_idx, "target": {"kind": "guardian", "slotIndex": 0}},
+                        False,
+                    )
+                if allow_shelf and empty_sb >= 0 and sideboard_puts < 2:
+                    return (
+                        {"type": "level_pick", "cardIndex": chosen_idx, "target": {"kind": "sideboard", "sideboardIndex": empty_sb}},
+                        True,
+                    )
+                target_slot = 0
+                if len(s["guardians"]) >= 2 and len(s["guardians"][0]["payloads"]) >= s["guardians"][0]["maxPayloadSlots"]:
+                    target_slot = 1
+                return (
+                    {"type": "level_pick", "cardIndex": chosen_idx, "target": {"kind": "guardian", "slotIndex": target_slot}},
+                    False,
+                )
+
             # -----------------------------------------------------------------
             # PASS 1: Continuous 10-second motion clip (600 real ticks @ 60 Hz)
             # -----------------------------------------------------------------
-            s = reset(boss_sec=90, band="vanguard")
-            # Advance briefly past launch so swarmers, thrower, and heavy appear cleanly
+            s = reset(boss_sec=75, band="vanguard")
             for i in range(180):
                 if s["phase"] == "level_up":
                     s = step(0, 0, draft_cmd={"type": "level_pick", "cardIndex": 0, "target": {"kind": "guardian", "slotIndex": 0}})
@@ -211,7 +343,7 @@ def main() -> int:
             motion_tiles: list[tuple[str, Image.Image]] = []
             webp_frames: list[Image.Image] = []
             capture_ticks_16 = {round(k * (560 / 15)) for k in range(16)}
-            capture_ticks_webp = set(range(0, 600, 20))  # 30 frames @ 333ms ≈ 10s
+            capture_ticks_webp = set(range(0, 600, 20))
             start_tick = s["tick"]
 
             for j in range(600):
@@ -220,14 +352,13 @@ def main() -> int:
                 elif s["phase"] == "kiln":
                     s = step(0, 0, draft_cmd={"type": "kiln_close"})
                 elif s["phase"] == "lost":
-                    s = reset(boss_sec=90, band="vanguard")
+                    s = reset(boss_sec=75, band="vanguard")
                 else:
                     mx, my, inter = nav_vec(s, 180 + j, seek_kiln=False)
                     windup = any(e["role"] == "heavy" and e["intent"] == "windup" for e in s["enemies"])
                     should_strike = bool(s["chorus"]["readyFull"] and (windup or j % 35 == 0))
                     s = step(mx, my, strike=should_strike, interact=inter)
 
-                # Capture autonomy proof once a real Chorus strike fires with >= 2 standing guardians
                 if (
                     not summary["postStrikeAutonomy"]["captured"]  # type: ignore[index]
                     and s["phase"] == "running"
@@ -244,6 +375,8 @@ def main() -> int:
                         "enemies": len(s["enemies"]),
                         "bursts": [b["kind"] for b in s["bursts"]],
                     }
+
+                maybe_record_peak_vfx(s, "motion_10s")
 
                 if j in capture_ticks_16 or j in capture_ticks_webp:
                     page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
@@ -275,25 +408,42 @@ def main() -> int:
                 )
 
             # -----------------------------------------------------------------
-            # PASS 2: Real-play draft run seeking Shard reroll, populated
-            # Sideboard Shelf, and natural 3/3 Gild-Fused combat!
+            # PASS 2: Real-play draft run capturing ALL 4 missing v0.3 proofs:
+            #   (a) Affordable Hot Kiln tray (Buy 6g enabled + populated shelf)
+            #   (b) Reserve guardian Swap (before/after sideboard_swap_guardian)
+            #   (c) Sideboard payload Mount -> on-field elemental Combo burst
+            #   (d) Active Gild-Fused guardian ATTACK burst (NOT gild_fuse ring)
             # -----------------------------------------------------------------
             s = reset(boss_sec=130, band="vanguard")
             reroll_done = False
-            kiln_populated_saved = False
-            gild_combat_saved = False
+            kiln_affordable_saved = False
+            swap_saved = False
+            mount_kiln_img: Image.Image | None = None
+            mounted_payload_label = ""
+            mounted_target_label = ""
+            mount_tick = -1
+            combo_saved = False
+            gild_attack_saved = False
             shard_ever_seen = 0
             sideboard_puts = 0
 
-            for i in range(6000):
+            for i in range(9500):
                 if s["economy"]["shards"] > shard_ever_seen:
                     shard_ever_seen = s["economy"]["shards"]
 
-                if s["phase"] == "lost" or s["phase"] == "victory":
-                    # Retry with bastion or longer patience if needed once
-                    if reroll_done and kiln_populated_saved and gild_combat_saved:
-                        break
-                    s = reset(boss_sec=130, band="bastion" if i > 2600 else "vanguard")
+                all_done = (
+                    reroll_done
+                    and kiln_affordable_saved
+                    and swap_saved
+                    and combo_saved
+                    and gild_attack_saved
+                )
+                if all_done:
+                    break
+
+                if s["phase"] in ("lost", "victory"):
+                    # Fresh deterministic seed retry via switching band only if still missing core proofs
+                    s = reset(boss_sec=130, band="bastion" if i > 4500 else "vanguard")
                     continue
 
                 if s["phase"] == "level_up" and s["pendingLevelUp"]:
@@ -326,35 +476,121 @@ def main() -> int:
                         }
                         reroll_done = True
 
-                    # Populate sideboard slots directly via real Level-Up Shelf picks!
-                    empty_idx = next((idx for idx, slot in enumerate(s["sideboard"]) if slot["kind"] == "empty"), -1)
-                    if empty_idx >= 0 and sideboard_puts < 3:
-                        s = step(0, 0, draft_cmd={"type": "level_pick", "cardIndex": 0, "target": {"kind": "sideboard", "sideboardIndex": empty_idx}})
+                    cmd, stashed = pick_combo_aware_level_up(s, sideboard_puts, allow_shelf=not combo_saved)
+                    if stashed:
                         sideboard_puts += 1
-                    else:
-                        s = step(0, 0, draft_cmd={"type": "level_pick", "cardIndex": 0, "target": {"kind": "guardian", "slotIndex": 0}})
+                    s = step(0, 0, draft_cmd=cmd)
                     continue
 
                 if s["phase"] == "kiln" and s["pendingKiln"]:
-                    # Capture populated sideboard Kiln view once at least 1 sideboard slot is filled
+                    gold = s["economy"]["gold"]
+                    pcost = s["economy"]["pieceCost"]
+                    rcost = s["economy"]["rollCost"]
                     filled_sb = sum(1 for sl in s["sideboard"] if sl["kind"] != "empty")
-                    if filled_sb >= 1 and not kiln_populated_saved:
+
+                    # (a) Capture AFFORDABLE full-shop Hot Kiln tray FIRST (before spending down!)
+                    if not kiln_affordable_saved and gold >= pcost and filled_sb >= 1:
                         page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
-                        snap_image().save(out_dir / "proof_v03_hot_kiln_populated.png")
-                        summary["hotKilnPopulated"] = {
+                        img = snap_image()
+                        img.save(out_dir / "proof_v03_hot_kiln_affordable.png")
+                        img.save(out_dir / "proof_v03_hot_kiln_populated.png")
+                        info = {
                             "captured": True,
                             "tick": s["tick"],
                             "tier": s["pendingKiln"]["tier"],
-                            "gold": s["economy"]["gold"],
+                            "gold": gold,
+                            "pieceCost": pcost,
+                            "buyEnabled": gold >= pcost,
                             "shards": s["economy"]["shards"],
                             "filledSideboard": filled_sb,
                             "sideboard": [sl["kind"] for sl in s["sideboard"]],
                             "cards": list(s["pendingKiln"]["cards"]),
                         }
-                        kiln_populated_saved = True
+                        summary["hotKilnAffordable"] = info
+                        summary["hotKilnPopulated"] = info
+                        kiln_affordable_saved = True
 
-                    # Chase 3-piece Gild-Fuse naturally with earned Gold!
-                    for _act in range(12):
+                    # (b) Real reserve-guardian Swap proof using valid kiln_buy(toSideboard: True) -> sideboard_swap_guardian
+                    if kiln_affordable_saved and not swap_saved and s["economy"]["gold"] >= pcost:
+                        owned_kinds = {g["kind"] for g in s["guardians"]}
+                        for sl in s["sideboard"]:
+                            if sl["kind"] == "guardian":
+                                owned_kinds.add(sl["guardian"]["kind"])
+                        empty_sb = next((idx for idx, sl in enumerate(s["sideboard"]) if sl["kind"] == "empty"), -1)
+                        unowned_idx = next((idx for idx, k in enumerate(s["pendingKiln"]["cards"]) if k not in owned_kinds), -1)
+                        if empty_sb >= 0 and unowned_idx >= 0 and s["guardians"]:
+                            bought_kind = s["pendingKiln"]["cards"][unowned_idx]
+                            s = step(0, 0, draft_cmd={"type": "kiln_buy", "cardIndex": unowned_idx, "toSideboard": True})
+                            if s["sideboard"][empty_sb]["kind"] == "guardian":
+                                active_slot = len(s["guardians"]) - 1
+                                displaced_kind = s["guardians"][active_slot]["kind"]
+                                page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
+                                before_swap_img = snap_image()
+                                s = step(
+                                    0,
+                                    0,
+                                    draft_cmd={
+                                        "type": "sideboard_swap_guardian",
+                                        "sideboardIndex": empty_sb,
+                                        "activeSlotIndex": active_slot,
+                                    },
+                                )
+                                page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
+                                after_swap_img = snap_image()
+                                make_before_after(
+                                    before_swap_img,
+                                    after_swap_img,
+                                    f"Sideboard Swap  |  Reserve {bought_kind} <-> Active #{active_slot + 1} {displaced_kind}",
+                                    left_label=f"BEFORE (Shelf: {bought_kind})",
+                                    right_label=f"AFTER (Line #{active_slot + 1}: {bought_kind})",
+                                ).save(out_dir / "proof_v03_sideboard_swap.png")
+                                summary["sideboardSwap"] = {
+                                    "captured": True,
+                                    "tick": s["tick"],
+                                    "broughtIn": bought_kind,
+                                    "displacedToShelf": displaced_kind,
+                                    "activeSlotIndex": active_slot,
+                                    "sideboardIndex": empty_sb,
+                                    "lineAfter": [g["kind"] for g in s["guardians"]],
+                                    "shelfKindAfter": s["sideboard"][empty_sb]["kind"],
+                                }
+                                swap_saved = True
+
+                    # (c) Real Sideboard payload mount onto a standing guardian (preferring elemental combo match!)
+                    if mount_kiln_img is None and s["guardians"]:
+                        active_payloads = [p for g in s["guardians"] for p in g["payloads"]]
+                        sb_match = next(
+                            (
+                                idx
+                                for idx, sl in enumerate(s["sideboard"])
+                                if sl["kind"] == "payload"
+                                and any(sl["payloadId"] in COMBO_PAIRS.get(ap, ()) for ap in active_payloads)
+                            ),
+                            -1,
+                        )
+                        sb_any = next((idx for idx, sl in enumerate(s["sideboard"]) if sl["kind"] == "payload"), -1)
+                        mount_idx = sb_match if sb_match >= 0 else sb_any
+                        if mount_idx >= 0 and kiln_affordable_saved:
+                            mounted_payload_label = s["sideboard"][mount_idx]["payloadId"]
+                            target_slot = 0
+                            if len(s["guardians"]) >= 2 and len(s["guardians"][0]["payloads"]) >= s["guardians"][0]["maxPayloadSlots"]:
+                                target_slot = 1
+                            mounted_target_label = s["guardians"][target_slot]["kind"]
+                            s = step(
+                                0,
+                                0,
+                                draft_cmd={
+                                    "type": "sideboard_mount_payload",
+                                    "sideboardIndex": mount_idx,
+                                    "target": {"kind": "guardian", "slotIndex": target_slot},
+                                },
+                            )
+                            page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
+                            mount_kiln_img = snap_image()
+                            mount_tick = s["tick"]
+
+                    # (d) Chase 3-piece Gild-Fuse naturally with remaining earned Gold!
+                    for _act in range(10):
                         if s["phase"] != "kiln" or not s["pendingKiln"]:
                             break
                         gold = s["economy"]["gold"]
@@ -365,9 +601,6 @@ def main() -> int:
                         for sl in s["sideboard"]:
                             if sl["kind"] == "guardian":
                                 owned_pieces[sl["guardian"]["kind"]] = sl["guardian"]["pieces"]
-
-                        # Prefer 2/3 -> GILD-FUSE, then 1/3 -> +SLOT, then new if band < 4
-                        bought = False
                         if gold >= pcost:
                             ranked = sorted(
                                 range(len(cards)),
@@ -381,57 +614,79 @@ def main() -> int:
                             best_kind = cards[best_idx]
                             if owned_pieces.get(best_kind, 0) in (1, 2) or (owned_pieces.get(best_kind, 0) == 0 and len(s["guardians"]) < 4):
                                 s = step(0, 0, draft_cmd={"type": "kiln_buy", "cardIndex": best_idx})
-                                bought = True
-                        if bought:
-                            filled_after = sum(1 for sl in s["sideboard"] if sl["kind"] != "empty")
-                            has_gild_card = any(owned_pieces.get(k, 0) == 2 for k in s["pendingKiln"]["cards"]) if s["pendingKiln"] else False
-                            if (filled_after >= 2 or has_gild_card) and s["pendingKiln"]:
-                                page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
-                                snap_image().save(out_dir / "proof_v03_hot_kiln_populated.png")
-                                summary["hotKilnPopulated"] = {
-                                    "captured": True,
-                                    "tick": s["tick"],
-                                    "tier": s["pendingKiln"]["tier"],
-                                    "gold": s["economy"]["gold"],
-                                    "shards": s["economy"]["shards"],
-                                    "filledSideboard": filled_after,
-                                    "sideboard": [sl["kind"] for sl in s["sideboard"]],
-                                    "cards": list(s["pendingKiln"]["cards"]),
-                                    "showsGildCard": has_gild_card,
-                                }
-                            continue
+                                continue
                         if gold >= pcost + rcost:
                             s = step(0, 0, draft_cmd={"type": "kiln_roll"})
                             continue
                         break
 
-                    # If we have a payload in sideboard and >= 1 guardian, demonstrate mounting once!
-                    sb_payload_idx = next((idx for idx, sl in enumerate(s["sideboard"]) if sl["kind"] == "payload"), -1)
-                    if sb_payload_idx >= 0 and kiln_populated_saved and s["guardians"] and i > 2000:
-                        pass  # Keep sideboard visible cleanly
                     s = step(0, 0, draft_cmd={"type": "kiln_close"})
                     continue
 
                 # Running combat
                 has_gilded = any(g["gilded"] and not g["shattered"] for g in s["guardians"])
-                mx, my, inter = nav_vec(s, i, seek_kiln=not kiln_populated_saved or len(s["guardians"]) < 4 or not has_gilded)
+                need_kiln = (not kiln_affordable_saved) or (not swap_saved) or (mount_kiln_img is None) or (not has_gilded)
+                mx, my, inter = nav_vec(s, i, seek_kiln=need_kiln)
                 windup = any(e["role"] == "heavy" and e["intent"] == "windup" for e in s["enemies"])
-                should_strike = bool(s["chorus"]["readyFull"] and (windup or has_gilded or i % 24 == 0))
+                should_strike = bool(s["chorus"]["readyFull"] and (windup or has_gilded or mount_kiln_img is not None or i % 24 == 0))
                 s = step(mx, my, strike=should_strike, interact=inter)
 
-                if has_gilded and not gild_combat_saved and any(b["gilded"] for b in s["bursts"]):
-                    page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
-                    snap_image().save(out_dir / "proof_v03_gild_fused_combat.png")
-                    summary["gildFusedCombat"] = {
-                        "captured": True,
-                        "tick": s["tick"],
-                        "gildedGuardians": [g["kind"] for g in s["guardians"] if g["gilded"]],
-                        "gildedBursts": [b["kind"] for b in s["bursts"] if b["gilded"]],
-                    }
-                    gild_combat_saved = True
+                maybe_record_peak_vfx(s, "draft_run")
 
-                if reroll_done and kiln_populated_saved and gild_combat_saved:
-                    break
+                # Active Gild-Fused guardian ATTACK burst vs live enemies (strictly NOT gild_fuse birth ring!)
+                if has_gilded and not gild_attack_saved and s["enemies"]:
+                    gild_attacks = [
+                        b for b in s["bursts"]
+                        if b["gilded"] and b["kind"] in ACTIVE_GUARDIAN_ATTACK_BURSTS and b["alpha01"] >= 0.35
+                    ]
+                    if gild_attacks:
+                        page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
+                        snap_image().save(out_dir / "proof_v03_gild_fused_combat.png")
+                        summary["gildFusedCombat"] = {
+                            "captured": True,
+                            "tick": s["tick"],
+                            "gildedGuardians": [g["kind"] for g in s["guardians"] if g["gilded"]],
+                            "gildedAttackBursts": [b["kind"] for b in gild_attacks],
+                            "enemiesOnScreen": len(s["enemies"]),
+                        }
+                        gild_attack_saved = True
+
+                # Post-mount elemental combo reaction burst!
+                if mount_kiln_img is not None and not combo_saved:
+                    combos = [b for b in s["bursts"] if b["kind"] in COMBO_BURSTS and b["alpha01"] >= 0.3]
+                    if combos:
+                        page.evaluate("() => window.__SUNGLAZE_RUNNER__.renderNow()")
+                        combo_img = snap_image()
+                        make_before_after(
+                            mount_kiln_img,
+                            combo_img,
+                            f"Mount -> Combo  |  {mounted_payload_label} -> {mounted_target_label}  |  Burst: {combos[0]['kind']}",
+                            left_label=f"MOUNTED ({mounted_payload_label})",
+                            right_label=f"COMBO ({combos[0]['kind']})",
+                        ).save(out_dir / "proof_v03_mount_and_combo.png")
+                        summary["mountAndCombo"] = {
+                            "captured": True,
+                            "mountTick": mount_tick,
+                            "comboTick": s["tick"],
+                            "mountedPayload": mounted_payload_label,
+                            "targetGuardian": mounted_target_label,
+                            "comboBursts": [b["kind"] for b in combos],
+                        }
+                        combo_saved = True
+
+            # Save fallback mount snapshot if mount happened without hitting combo window in 9500 ticks
+            if mount_kiln_img is not None and not combo_saved:
+                mount_kiln_img.save(out_dir / "proof_v03_mount_and_combo.png")
+                summary["mountAndCombo"] = {
+                    "captured": False,
+                    "mountCapturedOnly": True,
+                    "mountTick": mount_tick,
+                    "mountedPayload": mounted_payload_label,
+                    "targetGuardian": mounted_target_label,
+                }
+
+            if best_vfx_img is not None:
+                best_vfx_img.save(out_dir / "proof_v04_peak_vfx.png")
 
             summary["maxShardsObserved"] = shard_ever_seen
             browser.close()
