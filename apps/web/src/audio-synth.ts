@@ -28,7 +28,6 @@ function addTone(
     const freq = freqStart + (freqEnd - freqStart) * t;
     phase += (2 * Math.PI * freq) / sampleRate;
 
-    // Fast ceramic attack + crisp exponential decay
     const attack = t < 0.015 ? t / 0.015 : 1;
     const env = attack * Math.exp(-t * 5.2);
 
@@ -38,7 +37,6 @@ function addTone(
     } else if (shape === 'tri') {
       sample = (2 / Math.PI) * Math.asin(Math.sin(phase));
     } else if (shape === 'bell') {
-      // Resonant pottery/kiln-bell overtone ratios
       sample =
         Math.sin(phase) * 0.62 +
         Math.sin(phase * 2.42) * 0.25 * Math.exp(-t * 4.0) +
@@ -58,11 +56,25 @@ export function synthesizeSoundEvent(
 ): Float32Array {
   const vol = Math.max(0.08, Math.min(1, intensity));
   let dur = 0.24;
-  if (kind === 'chorus_full' || kind === 'heavy_interrupt' || kind === 'hero_shattered') dur = 0.56;
-  else if (kind === 'heavy_windup' || kind === 'guardian_shatter' || kind === 'heavy_slam') dur = 0.44;
-  else if (kind === 'guardian_reform' || kind === 'strike_full') dur = 0.42;
-  else if (kind.startsWith('auto_')) dur = 0.12;
-  else if (kind === 'enemy_pop') dur = 0.14;
+  if (
+    kind === 'chorus_full' ||
+    kind === 'heavy_interrupt' ||
+    kind === 'hero_shattered' ||
+    kind === 'guardian_gild_fuse' ||
+    kind === 'kiln_open' ||
+    kind === 'boss_arrive' ||
+    kind === 'victory'
+  ) {
+    dur = 0.58;
+  } else if (kind === 'heavy_windup' || kind === 'guardian_shatter' || kind === 'heavy_slam' || kind === 'boss_break') {
+    dur = 0.44;
+  } else if (kind === 'guardian_reform' || kind === 'strike_full' || kind === 'level_up' || kind === 'kiln_ready') {
+    dur = 0.42;
+  } else if (kind.startsWith('auto_') || kind === 'pickup_xp') {
+    dur = 0.12;
+  } else if (kind === 'enemy_pop') {
+    dur = 0.14;
+  }
 
   const buf = new Float32Array(Math.floor(dur * sampleRate));
 
@@ -79,8 +91,8 @@ export function synthesizeSoundEvent(
       addTone(buf, sampleRate, 0.08, 0.5, 880, 884, 0.26 * vol, 'bell');
       break;
     case 'strike_partial':
-      addTone(buf, sampleRate, 0, 0.16, 220, 95, 0.30 * vol, 'tri');
-      addTone(buf, sampleRate, 0, 0.08, 1200, 600, 0.10 * vol, 'noise', 11);
+      addTone(buf, sampleRate, 0, 0.16, 220, 95, 0.3 * vol, 'tri');
+      addTone(buf, sampleRate, 0, 0.08, 1200, 600, 0.1 * vol, 'noise', 11);
       break;
     case 'strike_full':
       addTone(buf, sampleRate, 0, 0.32, 165, 58, 0.38 * vol, 'sine');
@@ -88,7 +100,7 @@ export function synthesizeSoundEvent(
       addTone(buf, sampleRate, 0.02, 0.14, 1800, 700, 0.14 * vol, 'noise', 17);
       break;
     case 'strike_flat':
-      addTone(buf, sampleRate, 0, 0.18, 210, 88, 0.30 * vol, 'tri');
+      addTone(buf, sampleRate, 0, 0.18, 210, 88, 0.3 * vol, 'tri');
       addTone(buf, sampleRate, 0, 0.14, 340, 290, 0.16 * vol, 'sine');
       addTone(buf, sampleRate, 0, 0.07, 1400, 700, 0.09 * vol, 'noise', 23);
       break;
@@ -104,6 +116,12 @@ export function synthesizeSoundEvent(
     case 'auto_volley':
       addTone(buf, sampleRate, 0, 0.08, 920, 620, 0.1 * vol, 'tri');
       break;
+    case 'auto_boomerang':
+      addTone(buf, sampleRate, 0, 0.11, 520, 780, 0.12 * vol, 'sine');
+      break;
+    case 'auto_pulse':
+      addTone(buf, sampleRate, 0, 0.12, 240, 130, 0.14 * vol, 'bell');
+      break;
     case 'enemy_pop':
       addTone(buf, sampleRate, 0, 0.1, 290, 110, 0.18 * vol, 'tri');
       addTone(buf, sampleRate, 0, 0.06, 1500, 800, 0.09 * vol, 'noise', 31);
@@ -113,7 +131,7 @@ export function synthesizeSoundEvent(
       addTone(buf, sampleRate, 0.04, 0.36, 220, 196, 0.16 * vol, 'sine');
       break;
     case 'heavy_interrupt':
-      addTone(buf, sampleRate, 0, 0.52, 523.25, 1046.5, 0.30 * vol, 'bell');
+      addTone(buf, sampleRate, 0, 0.52, 523.25, 1046.5, 0.3 * vol, 'bell');
       addTone(buf, sampleRate, 0.05, 0.46, 783.99, 1174.66, 0.24 * vol, 'bell');
       addTone(buf, sampleRate, 0, 0.16, 130, 52, 0.34 * vol, 'sine');
       break;
@@ -135,7 +153,7 @@ export function synthesizeSoundEvent(
       break;
     case 'guardian_shatter':
     case 'hero_shattered':
-      addTone(buf, sampleRate, 0, 0.26, 2200, 480, 0.30 * vol, 'noise', 83);
+      addTone(buf, sampleRate, 0, 0.26, 2200, 480, 0.3 * vol, 'noise', 83);
       addTone(buf, sampleRate, 0.02, 0.34, 960, 410, 0.24 * vol, 'bell');
       addTone(buf, sampleRate, 0.08, 0.34, 680, 260, 0.22 * vol, 'bell');
       if (kind === 'hero_shattered') {
@@ -144,15 +162,72 @@ export function synthesizeSoundEvent(
       break;
     case 'guardian_reform':
       addTone(buf, sampleRate, 0, 0.34, 440, 659.25, 0.24 * vol, 'bell');
-      addTone(buf, sampleRate, 0.07, 0.32, 659.25, 880, 0.20 * vol, 'bell');
+      addTone(buf, sampleRate, 0.07, 0.32, 659.25, 880, 0.2 * vol, 'bell');
       break;
     case 'band_switch':
+    case 'piece_buy':
       addTone(buf, sampleRate, 0, 0.12, 440, 440, 0.18 * vol, 'bell');
-      addTone(buf, sampleRate, 0.07, 0.15, 587.33, 587.33, 0.18 * vol, 'bell');
+      addTone(buf, sampleRate, 0.06, 0.15, 587.33, 587.33, 0.18 * vol, 'bell');
+      break;
+    case 'pickup_xp':
+      addTone(buf, sampleRate, 0, 0.09, 680, 920, 0.12 * vol, 'sine');
+      break;
+    case 'pickup_gold':
+      addTone(buf, sampleRate, 0, 0.12, 980, 1280, 0.16 * vol, 'bell');
+      break;
+    case 'pickup_shard':
+      addTone(buf, sampleRate, 0, 0.18, 1174, 1568, 0.22 * vol, 'bell');
+      break;
+    case 'level_up':
+      addTone(buf, sampleRate, 0, 0.26, 440, 440, 0.2 * vol, 'bell');
+      addTone(buf, sampleRate, 0.08, 0.28, 554.37, 554.37, 0.22 * vol, 'bell');
+      addTone(buf, sampleRate, 0.16, 0.3, 659.25, 880, 0.24 * vol, 'bell');
+      break;
+    case 'kiln_ready':
+      addTone(buf, sampleRate, 0, 0.36, 293.66, 295, 0.28 * vol, 'bell');
+      addTone(buf, sampleRate, 0.08, 0.32, 440, 442, 0.22 * vol, 'bell');
+      break;
+    case 'kiln_open':
+      addTone(buf, sampleRate, 0, 0.56, 220, 222, 0.34 * vol, 'bell');
+      addTone(buf, sampleRate, 0.06, 0.48, 329.63, 440, 0.24 * vol, 'bell');
+      addTone(buf, sampleRate, 0, 0.2, 160, 58, 0.28 * vol, 'sine');
+      break;
+    case 'kiln_roll':
+    case 'shard_reroll':
+      addTone(buf, sampleRate, 0, 0.14, 720, 1080, 0.2 * vol, 'tri');
+      break;
+    case 'guardian_gild_fuse':
+      addTone(buf, sampleRate, 0, 0.54, 293.66, 587.33, 0.32 * vol, 'bell');
+      addTone(buf, sampleRate, 0.05, 0.52, 440, 880, 0.28 * vol, 'bell');
+      addTone(buf, sampleRate, 0.1, 0.48, 659.25, 1174.66, 0.26 * vol, 'bell');
+      break;
+    case 'pillar_echo':
+      addTone(buf, sampleRate, 0, 0.36, 523.25, 392, 0.24 * vol, 'bell');
+      break;
+    case 'combo_flash_kiln':
+      addTone(buf, sampleRate, 0, 0.2, 260, 80, 0.28 * vol, 'tri');
+      addTone(buf, sampleRate, 0, 0.14, 1700, 620, 0.18 * vol, 'noise', 101);
+      break;
+    case 'combo_steam':
+      addTone(buf, sampleRate, 0, 0.22, 1400, 520, 0.2 * vol, 'noise', 113);
+      addTone(buf, sampleRate, 0, 0.2, 420, 260, 0.2 * vol, 'bell');
+      break;
+    case 'combo_brittle':
+    case 'seed_pop':
+      addTone(buf, sampleRate, 0, 0.16, 980, 1420, 0.18 * vol, 'bell');
+      break;
+    case 'boss_arrive':
+    case 'boss_break':
+      addTone(buf, sampleRate, 0, 0.52, 98, 46, 0.4 * vol, 'sine');
+      addTone(buf, sampleRate, 0.06, 0.46, 196, 146.83, 0.28 * vol, 'bell');
+      break;
+    case 'victory':
+      addTone(buf, sampleRate, 0, 0.45, 523.25, 523.25, 0.24 * vol, 'bell');
+      addTone(buf, sampleRate, 0.1, 0.46, 659.25, 659.25, 0.24 * vol, 'bell');
+      addTone(buf, sampleRate, 0.2, 0.48, 783.99, 1046.5, 0.28 * vol, 'bell');
       break;
   }
 
-  // Soft clip to guarantee zero harsh digital clipping in busy 4-event peaks.
   for (let i = 0; i < buf.length; i += 1) {
     buf[i] = Math.tanh(buf[i] ?? 0);
   }
@@ -164,9 +239,6 @@ export interface TimelineAudioEvent {
   event: SoundEvent;
 }
 
-/**
- * Pure PCM WAV (16-bit mono) encoder usable in browser or Node offline audio probes.
- */
 export function renderTimelineToWavBytes(
   timeline: readonly TimelineAudioEvent[],
   durationSec: number,
@@ -202,9 +274,9 @@ export function renderTimelineToWavBytes(
   view.setUint32(4, 36 + dataLen, true);
   writeAscii(8, 'WAVE');
   writeAscii(12, 'fmt ');
-  view.setUint32(16, 16, true); // PCM chunk
-  view.setUint16(20, 1, true); // Linear PCM
-  view.setUint16(22, 1, true); // Mono
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
   view.setUint32(24, sampleRate, true);
   view.setUint32(28, sampleRate * 2, true);
   view.setUint16(32, 2, true);

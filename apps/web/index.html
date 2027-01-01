@@ -7,7 +7,7 @@
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236e3f2d'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23b8422b' stroke='%23f7f1e6' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23fff2bd'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236e3f2d'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23f5efe2' stroke='%231f120c' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%231d5ca3'/%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="./styles.css" />
     <script type="importmap">
@@ -32,6 +32,10 @@
               <span class="pip" data-pip="3"></span>
             </div>
           </div>
+          <div class="level-wrap" aria-label="Level progress">
+            <span class="meter-title" id="stat-level">LV 1</span>
+            <div class="xp-track"><div class="xp-fill" id="xp-fill"></div></div>
+          </div>
         </section>
 
         <section class="pill strike-pill" aria-label="Strike charge">
@@ -39,17 +43,28 @@
           <div class="chorus-slots" id="chorus-slots">
             <span class="slot-pip" data-slot="0" title="Slot 1">1</span>
             <span class="slot-pip" data-slot="1" title="Slot 2">2</span>
+            <span class="slot-pip" data-slot="2" title="Slot 3" hidden>3</span>
+            <span class="slot-pip" data-slot="3" title="Slot 4" hidden>4</span>
           </div>
-          <div class="chorus-track">
+          <div class="chorus-track" id="chorus-track">
             <div class="chorus-fill" id="chorus-fill"></div>
+            <div class="chorus-dividers" id="chorus-dividers"></div>
           </div>
-          <span class="chorus-label" id="chorus-label">FULL</span>
+          <span class="chorus-label" id="chorus-label">READY</span>
         </section>
 
-        <section class="pill stats-pill" aria-label="Run progress">
+        <section class="pill stats-pill" aria-label="Run progress and resources">
+          <span class="curr curr-gold" title="Gold for Hot Kilns">
+            <i class="icon-coin" aria-hidden="true"></i>
+            <strong id="stat-gold">4</strong>
+          </span>
+          <span class="curr curr-shard" title="Shards for single-slot rerolls">
+            <i class="icon-shard" aria-hidden="true"></i>
+            <strong id="stat-shards">0</strong>
+          </span>
           <span class="stat-time" id="stat-time">0:00</span>
           <div class="stat">
-            <span class="stat-k">Broken</span>
+            <span class="stat-k">Defeated</span>
             <span class="stat-v" id="stat-defeated">0</span>
           </div>
           <button type="button" class="btn-band" id="btn-band-cycle" title="Switch band (B / LB·RB)">Vanguard · B</button>
@@ -61,8 +76,67 @@
         <canvas
           id="game-canvas"
           tabindex="0"
-          aria-label="SUNGLAZE arena. Move with WASD, Arrow keys, or left stick. Press Space or A to strike, B to switch band, M to mute, P or Start to pause, R or Y to restart."
+          aria-label="SUNGLAZE arena. Move with WASD, Arrow keys, or left stick. Press Space or A to strike, E or X to ring a hot Kiln, B to switch band, M to mute, P or Start to pause, R to restart."
         ></canvas>
+
+        <!-- BEAT A: Level-Up 5-Card Payload Slotting + Live Chorus Preview -->
+        <div class="overlay" id="levelup-overlay" hidden>
+          <div class="overlay-card draft-card" role="dialog" aria-modal="true" aria-labelledby="levelup-heading">
+            <div class="draft-head">
+              <div>
+                <h2 id="levelup-heading">Level 2 · Pick 1 Payload</h2>
+                <span class="sub-chip">Preview updates live on hover/focus</span>
+              </div>
+              <div class="draft-wallet">
+                <span class="curr curr-shard"><i class="icon-shard"></i><strong id="lvl-shards">0</strong></span>
+              </div>
+            </div>
+
+            <div class="preview-strip">
+              <canvas id="preview-canvas" width="560" height="176" aria-label="Live Chorus Strike preview"></canvas>
+              <div class="target-strip" id="lvl-targets" role="group" aria-label="Choose holder"></div>
+            </div>
+
+            <div class="cards-row" id="lvl-cards" role="group" aria-label="Payload choices"></div>
+
+            <div class="draft-foot">
+              <span><kbd>←/→</kbd> Card · <kbd>↑/↓</kbd> Holder · <kbd>Space</kbd> Slot · <kbd>X</kbd> Reroll 1 Slot</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- BEAT B: Hot Kiln 5-Card Guardian Piece Tray + Sideboard + Chorus Reorder -->
+        <div class="overlay" id="kiln-overlay" hidden>
+          <div class="overlay-card draft-card kiln-card" role="dialog" aria-modal="true" aria-labelledby="kiln-heading">
+            <div class="draft-head">
+              <div>
+                <h2 id="kiln-heading">Hot Kiln · Band Mended</h2>
+                <span class="sub-chip" id="kiln-stipend-note">+4g Stipend</span>
+              </div>
+              <div class="draft-wallet">
+                <span class="curr curr-gold"><i class="icon-coin"></i><strong id="kiln-gold">0</strong></span>
+                <span class="curr curr-shard"><i class="icon-shard"></i><strong id="kiln-shards">0</strong></span>
+                <button type="button" class="btn" id="btn-kiln-roll">Reroll 2g</button>
+                <button type="button" class="btn btn-primary" id="btn-kiln-close">Leave (Esc)</button>
+              </div>
+            </div>
+
+            <div class="tray-section">
+              <div class="section-label">Active Chorus Line <small>(1 = Fast Opener → End = Finisher · ←/→ swaps order)</small></div>
+              <div class="line-row" id="kiln-line"></div>
+            </div>
+
+            <div class="tray-section">
+              <div class="section-label">Guardian Pieces <small>(2nd = +Slot · 3rd = Gild-Fused · Full band refunds &amp; transfers payloads)</small></div>
+              <div class="cards-row" id="kiln-cards"></div>
+            </div>
+
+            <div class="tray-section">
+              <div class="section-label">Sideboard Shelf <small>(3 reserve slots — swap guardians or mount payloads)</small></div>
+              <div class="sideboard-row" id="kiln-sideboard"></div>
+            </div>
+          </div>
+        </div>
 
         <div class="overlay" id="pause-overlay" hidden>
           <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="pause-heading">
@@ -87,12 +161,14 @@
         <div class="overlay" id="lost-overlay" hidden>
           <div class="overlay-card lost-card" role="dialog" aria-modal="true" aria-labelledby="lost-heading">
             <h2 id="lost-heading">Hero Shattered</h2>
-            <p class="lost-cause" id="lost-cause">Broken by the horde.</p>
+            <p class="lost-cause" id="lost-cause">Overwhelmed by the perimeter swarm.</p>
             <div class="lost-summary">
               <div><span class="stat-k">Time</span><strong id="lost-time">0:00</strong></div>
-              <div><span class="stat-k">Broken</span><strong id="lost-defeated">0</strong></div>
-              <div><span class="stat-k">Breaks</span><strong id="lost-interrupts">0</strong></div>
+              <div><span class="stat-k">Defeated</span><strong id="lost-defeated">0</strong></div>
+              <div><span class="stat-k">Interrupts</span><strong id="lost-interrupts">0</strong></div>
               <div><span class="stat-k">Band Lost</span><strong id="lost-shattered">0</strong></div>
+              <div><span class="stat-k">Level</span><strong id="lost-level">1</strong></div>
+              <div><span class="stat-k">Gild-Fused</span><strong id="lost-gilded">0</strong></div>
             </div>
             <div class="band-picker" role="group" aria-label="Choose band">
               <button type="button" class="band-opt" data-band="vanguard" id="lost-band-vanguard">
@@ -109,14 +185,33 @@
             </div>
           </div>
         </div>
+
+        <div class="overlay" id="victory-overlay" hidden>
+          <div class="overlay-card lost-card" role="dialog" aria-modal="true" aria-labelledby="victory-heading">
+            <h2 id="victory-heading">Kiln-Warden Shattered</h2>
+            <p class="victory-sub">The terrace rings clear.</p>
+            <div class="lost-summary">
+              <div><span class="stat-k">Time</span><strong id="vic-time">0:00</strong></div>
+              <div><span class="stat-k">Defeated</span><strong id="vic-defeated">0</strong></div>
+              <div><span class="stat-k">Interrupts</span><strong id="vic-interrupts">0</strong></div>
+              <div><span class="stat-k">Band Lost</span><strong id="vic-shattered">0</strong></div>
+              <div><span class="stat-k">Level</span><strong id="vic-level">1</strong></div>
+              <div><span class="stat-k">Gild-Fused</span><strong id="vic-gilded">0</strong></div>
+            </div>
+            <div class="overlay-actions">
+              <button type="button" class="btn btn-primary" id="btn-vic-restart">Play Again (R / A)</button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <footer class="hud-row footer-row" aria-label="Controls">
         <div class="pill controls-hint">
           <span><kbd>WASD</kbd> / <kbd class="pad-cap">Stick</kbd> Move</span>
           <span><kbd>Space</kbd> / <kbd class="pad-cap">A</kbd> Strike</span>
-          <span><kbd>B</kbd> / <kbd class="pad-cap">LB·RB</kbd> Band</span>
-          <span><kbd>P</kbd> / <kbd class="pad-cap">Start</kbd> Pause</span>
+          <span><kbd>E</kbd> / <kbd class="pad-cap">X</kbd> Hot Kiln</span>
+          <span><kbd>B</kbd> Band</span>
+          <span><kbd>P</kbd> Pause</span>
           <span><kbd>R</kbd> Restart</span>
           <span><kbd>M</kbd> Sound</span>
         </div>

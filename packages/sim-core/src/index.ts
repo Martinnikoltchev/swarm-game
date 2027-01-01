@@ -49,6 +49,20 @@ export {
 } from './protocol.js';
 
 export {
+  ARENA_KILNS,
+  ARENA_PILLARS,
+  BAND_STARTERS,
+  ECONOMY_RULES,
+  GUARDIAN_CATALOG,
+  GUARDIAN_ORDER,
+  PAYLOAD_CATALOG,
+  PAYLOAD_ORDER,
+  computeKilnStipend,
+  getXpThresholdForLevel,
+} from './catalog.js';
+export type { GuardianCatalogEntry, PayloadCatalogEntry } from './catalog.js';
+
+export {
   computeStateHash,
   createIdleInputFrame,
   createIdlePlayerInput,
@@ -62,11 +76,18 @@ export {
   stepSim,
 } from './engine.js';
 
+export { buildChorusPreviewState } from './preview.js';
+
 export type {
   BandId,
   BurstEffectState,
   BurstKind,
   ChorusMode,
+  DraftCommand,
+  DraftTargetRef,
+  DropKind,
+  DropState,
+  EconomyMode,
   EnemyIntent,
   EnemyRole,
   EnemyState,
@@ -75,13 +96,20 @@ export type {
   GuardianState,
   HazardRingState,
   HeroState,
+  KilnState,
   LossCause,
   NormalizedSimOptions,
+  PayloadId,
+  PendingKilnState,
+  PendingLevelUpState,
+  PillarState,
   PlayerSlotInput,
   RenderState,
   ReplayCheckpoint,
   ReplayLog,
   ReplayRunResult,
+  ReserveGuardianData,
+  SideboardSlot,
   SimInitOptions,
   SimInputFrame,
   SimPhase,
