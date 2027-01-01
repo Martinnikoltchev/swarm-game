@@ -1,6 +1,6 @@
 import { FNV1A_OFFSET_BASIS, hashString, hashToHex } from './math-det.js';
 
-export const SIM_PROTOCOL_VERSION = 3;
+export const SIM_PROTOCOL_VERSION = 4;
 export const SIM_TICK_RATE = 60;
 export const SIM_FIXED_DT = 1 / SIM_TICK_RATE;
 export const SIM_ARENA_HALF_WIDTH = 520;
@@ -18,10 +18,11 @@ const PROTOCOL_DESCRIPTOR = [
   'bands=vanguard,bastion',
   'chorus=chorus,flat_cooldown',
   'economy=kiln_tier,surge_interest',
+  'shop=lock,sell',
   'device=resonant_pillars',
   'math=det-poly-v1',
   'hash=fnv1a-be-v1',
-  'state=v3',
+  'state=v4',
 ].join('|');
 
 /**

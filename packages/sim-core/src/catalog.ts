@@ -140,6 +140,7 @@ export interface PayloadCatalogEntry {
   id: PayloadId;
   label: string;
   tag: string;
+  comboHint: string;
   color: string;
   accent: string;
   pairWith: PayloadId | null;
@@ -160,7 +161,8 @@ export const PAYLOAD_CATALOG: Record<PayloadId, PayloadCatalogEntry> = {
   crescendo_echo: {
     id: 'crescendo_echo',
     label: 'Echo',
-    tag: 'ECHOES PREV',
+    tag: 'Repeats previous strike',
+    comboHint: 'Best in Slot 2 or later',
     color: '#dfd8ff',
     accent: '#8a7be0',
     pairWith: null,
@@ -168,7 +170,8 @@ export const PAYLOAD_CATALOG: Record<PayloadId, PayloadCatalogEntry> = {
   breaker_wedge: {
     id: 'breaker_wedge',
     label: 'Break-Wedge',
-    tag: '×2 VS HEAVIES',
+    tag: 'Bonus vs Heavies & Boss',
+    comboHint: 'Stronger during windup',
     color: '#e6d3b3',
     accent: '#a3814e',
     pairWith: null,
@@ -176,7 +179,8 @@ export const PAYLOAD_CATALOG: Record<PayloadId, PayloadCatalogEntry> = {
   seeded_burst: {
     id: 'seeded_burst',
     label: 'Bloom-Seed',
-    tag: 'POPS NEXT HIT',
+    tag: 'Plants pop-seeds',
+    comboHint: 'Later Chorus hits burst them',
     color: '#8bd454',
     accent: '#4a8522',
     pairWith: null,
@@ -184,7 +188,8 @@ export const PAYLOAD_CATALOG: Record<PayloadId, PayloadCatalogEntry> = {
   tempo_spark: {
     id: 'tempo_spark',
     label: 'Quick-Kiln',
-    tag: '+35% FASTER',
+    tag: '+35% Chorus charge',
+    comboHint: 'Speeds whole band line',
     color: '#fff4d6',
     accent: '#d9a452',
     pairWith: null,
@@ -192,7 +197,8 @@ export const PAYLOAD_CATALOG: Record<PayloadId, PayloadCatalogEntry> = {
   twin_arc: {
     id: 'twin_arc',
     label: 'Split-Arc',
-    tag: '+30% REACH/ARC',
+    tag: '+30% reach & arc',
+    comboHint: 'Adds extra rays to Owl',
     color: '#b8f2dc',
     accent: '#2c9674',
     pairWith: null,
@@ -200,15 +206,17 @@ export const PAYLOAD_CATALOG: Record<PayloadId, PayloadCatalogEntry> = {
   resin_coat: {
     id: 'resin_coat',
     label: 'Resin',
-    tag: 'SLOW · +EMBER',
-    color: '#b8783e',
+    tag: 'Slows hit enemies',
+    comboHint: '+ Ember → Flash-Kiln · + Tide → Brittle',
+    color: '#d99142',
     accent: '#734419',
     pairWith: 'kiln_ember',
   },
   kiln_ember: {
     id: 'kiln_ember',
     label: 'Ember',
-    tag: 'BURN · +RESIN',
+    tag: 'Burns hit enemies',
+    comboHint: '+ Resin → Flash-Kiln · + Tide → Steam',
     color: '#ff7b3b',
     accent: '#b53f10',
     pairWith: 'resin_coat',
@@ -216,7 +224,8 @@ export const PAYLOAD_CATALOG: Record<PayloadId, PayloadCatalogEntry> = {
   tide_surge: {
     id: 'tide_surge',
     label: 'Tide',
-    tag: 'SHOVE · +EMBER',
+    tag: 'Shoves enemies back',
+    comboHint: '+ Ember → Steam · + Resin → Brittle',
     color: '#48b8d6',
     accent: '#1b6d85',
     pairWith: 'kiln_ember',
@@ -252,9 +261,9 @@ export const ECONOMY_RULES = {
 } as const;
 
 export function getXpThresholdForLevel(level: number): number {
-  if (level <= 1) return 6;
-  if (level === 2) return 10;
-  if (level === 3) return 15;
+  if (level <= 1) return 9;
+  if (level === 2) return 12;
+  if (level === 3) return 16;
   if (level === 4) return 22;
   return 26 + (level - 5) * 6;
 }

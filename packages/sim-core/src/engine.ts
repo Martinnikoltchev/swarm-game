@@ -84,8 +84,8 @@ const HERO_STRIKE_COOLDOWN_TICKS = 16;
 const HERO_STRIKE_RADIUS = 92;
 const HERO_MAX_CRACKS = 4;
 const HERO_INVULN_TICKS = 52;
-const HERO_PICKUP_RADIUS = 72;
-const HERO_COLLECT_RADIUS = 26;
+const HERO_PICKUP_RADIUS = 56;
+const HERO_COLLECT_RADIUS = 24;
 
 const GUARDIAN_RADIUS = 16;
 const GUARDIAN_ORBIT_RADIUS = 68;
@@ -181,8 +181,10 @@ const VALID_EVENTS = new Set<SoundEventKind>([
   'kiln_ready',
   'kiln_open',
   'kiln_roll',
+  'kiln_lock',
   'shard_reroll',
   'piece_buy',
+  'guardian_sell',
   'guardian_gild_fuse',
   'pillar_echo',
   'combo_flash_kiln',
@@ -253,7 +255,16 @@ function sanitizeDraftCmd(raw: unknown): DraftCommand | null {
   const c = raw as Record<string, unknown>;
   const type = c['type'];
   if (type === 'kiln_roll') return { type: 'kiln_roll' };
+  if (type === 'kiln_toggle_lock') return { type: 'kiln_toggle_lock' };
   if (type === 'kiln_close') return { type: 'kiln_close' };
+  if (
+    type === 'kiln_sell_guardian' &&
+    (c['source'] === 'active' || c['source'] === 'sideboard') &&
+    typeof c['index'] === 'number' &&
+    Number.isInteger(c['index'])
+  ) {
+    return { type: 'kiln_sell_guardian', source: c['source'], index: c['index'] };
+  }
   if (type === 'shard_reroll' && typeof c['cardIndex'] === 'number' && Number.isInteger(c['cardIndex'])) {
     return { type: 'shard_reroll', cardIndex: c['cardIndex'] };
   }
@@ -502,10 +513,13 @@ function createInitialStateInternal(seedInput: number, opts: NormalizedSimOption
   let nextEntityId = 40;
 
   const enemies: EnemyState[] = [];
-  for (let i = 0; i < 5; i += 1) {
-    const angle = (i / 5) * DET_TWO_PI + 0.4;
-    const rx = detCos(angle) * (SIM_ARENA_HALF_WIDTH - 68);
-    const ry = detSin(angle) * (SIM_ARENA_HALF_HEIGHT - 48);
+  // 3 cohesive outer-edge swarmer packs (10 total) + 1 ranged thrower: alive Minute 1, center sightlines clean!
+  const openingPacks: Array<[number, number]> = [
+    [-430, -185], [-400, -155], [-455, -135],
+    [420, -165], [448, -125], [392, -138], [435, -80],
+    [-255, 228], [215, 238], [255, 212],
+  ];
+  for (const [rx, ry] of openingPacks) {
     enemies.push(spawnEnemy(rng, nextEntityId++, 'swarmer', heroX, heroY, { x: rx, y: ry }));
   }
   enemies.push(
@@ -567,9 +581,9 @@ function createInitialStateInternal(seedInput: number, opts: NormalizedSimOption
     lastStrikeTick: -100,
     lastStrikeLitCount: 0,
     lossCause: null,
-    swarmerSpawnTimerTicks: 52,
-    throwerSpawnTimerTicks: 320,
-    heavySpawnTimerTicks: 210,
+    swarmerSpawnTimerTicks: 38,
+    throwerSpawnTimerTicks: 300,
+    heavySpawnTimerTicks: 195,
     level: 1,
     xp: 0,
     nextLevelXp: getXpThresholdForLevel(1),
@@ -579,6 +593,8 @@ function createInitialStateInternal(seedInput: number, opts: NormalizedSimOption
     kilnTier: 0,
     kilnHeat01: 0,
     kilnHot: false,
+    kilnLocked: false,
+    kilnSavedCards: null,
     kilnCrisisContributed: false,
     kilnBreatherTicks: 0,
     pendingLevelUp: null,
@@ -686,6 +702,8 @@ function cloneState(state: SimState): SimState {
     kilnTier: state.kilnTier,
     kilnHeat01: state.kilnHeat01,
     kilnHot: state.kilnHot,
+    kilnLocked: state.kilnLocked,
+    kilnSavedCards: state.kilnSavedCards ? [...state.kilnSavedCards] : null,
     kilnCrisisContributed: state.kilnCrisisContributed,
     kilnBreatherTicks: state.kilnBreatherTicks,
     pendingLevelUp: state.pendingLevelUp
@@ -695,6 +713,7 @@ function cloneState(state: SimState): SimState {
       ? {
           tier: state.pendingKiln.tier,
           cards: [...state.pendingKiln.cards],
+          locked: state.pendingKiln.locked,
           stipendBase: state.pendingKiln.stipendBase,
           interestBonus: state.pendingKiln.interestBonus,
           kilnId: state.pendingKiln.kilnId,
@@ -878,9 +897,21 @@ function triggerKilnOpen(state: SimState, kilnId: number, rng: { state: number }
   for (const k of state.kilns) {
     k.dwellTicks = 0;
   }
+  let openCards: Array<GuardianKind | null>;
+  let openLocked = false;
+  if (state.kilnLocked && state.kilnSavedCards && state.kilnSavedCards.some((c) => c !== null)) {
+    openCards = state.kilnSavedCards.map((c) => c ?? dealGuardianCards(rng, state, 1)[0]!);
+    openLocked = true;
+    state.kilnSavedCards = [...openCards];
+  } else {
+    openCards = dealGuardianCards(rng, state, 5);
+    state.kilnLocked = false;
+    state.kilnSavedCards = null;
+  }
   state.pendingKiln = {
     tier: state.kilnTier,
-    cards: dealGuardianCards(rng, state, 5),
+    cards: openCards,
+    locked: openLocked,
     stipendBase: stipend.baseStipend,
     interestBonus: stipend.interestBonus,
     kilnId,
@@ -1046,15 +1077,73 @@ function applyDraftCommand(
 
   if (state.phase === 'kiln' && state.pendingKiln) {
     const tray = state.pendingKiln;
+    const transferOrphanedPayloads = (payloads: readonly PayloadId[]): void => {
+      for (const pid of payloads) {
+        const openActive = state.guardians.find((g) => g.payloads.length < g.maxPayloadSlots);
+        if (openActive) {
+          openActive.payloads.push(pid);
+          continue;
+        }
+        if (state.hero.payloads.length < 1) {
+          state.hero.payloads.push(pid);
+          continue;
+        }
+        const emptySb = findFirstEmptySideboardIndex(state);
+        if (emptySb >= 0) {
+          state.sideboard[emptySb] = { kind: 'payload', payloadId: pid };
+          continue;
+        }
+        if (state.guardians[0]) {
+          // Overflow-safe fallback so ZERO payloads are silently lost on sell!
+          state.guardians[0].payloads.push(pid);
+        } else {
+          state.hero.payloads.push(pid);
+        }
+      }
+    };
+    const consumeBoughtKilnSlot = (cardIndex: number): void => {
+      if (tray.locked) {
+        tray.cards[cardIndex] = null;
+        if (tray.cards.some((c) => c !== null)) {
+          state.kilnSavedCards = [...tray.cards];
+        } else {
+          state.kilnLocked = false;
+          tray.locked = false;
+          state.kilnSavedCards = null;
+          tray.cards = dealGuardianCards(rng, state, 5);
+        }
+      } else {
+        tray.cards = dealGuardianCards(rng, state, 5);
+      }
+    };
+
     if (cmd.type === 'kiln_close') {
+      if (state.kilnLocked && tray.cards.some((c) => c !== null)) {
+        state.kilnSavedCards = [...tray.cards];
+      } else {
+        state.kilnLocked = false;
+        state.kilnSavedCards = null;
+      }
       state.pendingKiln = null;
       state.phase = 'running';
       state.kilnBreatherTicks = 60;
       return;
     }
+    if (cmd.type === 'kiln_toggle_lock') {
+      const nextLock = !state.kilnLocked;
+      if (nextLock && !tray.cards.some((c) => c !== null)) return;
+      state.kilnLocked = nextLock;
+      tray.locked = nextLock;
+      state.kilnSavedCards = nextLock ? [...tray.cards] : null;
+      pushEvent(events, 'kiln_lock', 0.6);
+      return;
+    }
     if (cmd.type === 'kiln_roll') {
       if (state.gold < ECONOMY_RULES.rollCost) return;
       state.gold -= ECONOMY_RULES.rollCost;
+      state.kilnLocked = false;
+      tray.locked = false;
+      state.kilnSavedCards = null;
       tray.cards = dealGuardianCards(rng, state, 5);
       pushEvent(events, 'kiln_roll', 0.76);
       return;
@@ -1062,13 +1151,40 @@ function applyDraftCommand(
     if (cmd.type === 'shard_reroll') {
       if (state.shards < ECONOMY_RULES.shardRerollCost) return;
       if (cmd.cardIndex < 0 || cmd.cardIndex >= tray.cards.length) return;
-      const others = tray.cards.filter((_, i) => i !== cmd.cardIndex);
-      const nextKind = dealGuardianCards(rng, state, 1, [tray.cards[cmd.cardIndex]!, ...others])[0];
+      const current = tray.cards[cmd.cardIndex];
+      if (!current) return;
+      const others = tray.cards.filter((c, i): c is GuardianKind => i !== cmd.cardIndex && c !== null);
+      const nextKind = dealGuardianCards(rng, state, 1, [current, ...others])[0];
       if (!nextKind) return;
       state.shards -= ECONOMY_RULES.shardRerollCost;
       state.totalShardsSpent += 1;
       tray.cards[cmd.cardIndex] = nextKind;
+      if (tray.locked) state.kilnSavedCards = [...tray.cards];
       pushEvent(events, 'shard_reroll', 0.8);
+      return;
+    }
+    if (cmd.type === 'kiln_sell_guardian') {
+      if (cmd.source === 'sideboard') {
+        const sb = state.sideboard[cmd.index];
+        if (!sb || sb.kind !== 'guardian') return;
+        const sold = sb.guardian;
+        state.sideboard[cmd.index] = { kind: 'empty' };
+        state.gold += sold.pieces * ECONOMY_RULES.pieceCost;
+        transferOrphanedPayloads(sold.payloads);
+        state.totalPivots += 1;
+        pushEvent(events, 'guardian_sell', 0.74);
+        return;
+      }
+      // HARD FLOOR INVARIANT: Never allow selling the last active guardian (0-band soft-lock guard).
+      if (state.guardians.length <= 1) return;
+      if (cmd.index < 0 || cmd.index >= state.guardians.length) return;
+      const removed = state.guardians[cmd.index]!;
+      state.guardians.splice(cmd.index, 1);
+      rebalanceGuardianSlots(state.guardians);
+      state.gold += removed.pieces * ECONOMY_RULES.pieceCost;
+      transferOrphanedPayloads(removed.payloads);
+      state.totalPivots += 1;
+      pushEvent(events, 'guardian_sell', 0.74);
       return;
     }
     if (cmd.type === 'line_swap') {
@@ -1136,7 +1252,7 @@ function applyDraftCommand(
         if (activeMatch.pieces >= 3) return;
         state.gold -= ECONOMY_RULES.pieceCost;
         upgradeGuardianPiece(state, activeMatch, events);
-        tray.cards = dealGuardianCards(rng, state, 5);
+        consumeBoughtKilnSlot(cmd.cardIndex);
         return;
       }
 
@@ -1153,7 +1269,7 @@ function applyDraftCommand(
         } else {
           pushEvent(events, 'piece_buy', 0.85);
         }
-        tray.cards = dealGuardianCards(rng, state, 5);
+        consumeBoughtKilnSlot(cmd.cardIndex);
         return;
       }
 
@@ -1173,7 +1289,7 @@ function applyDraftCommand(
         state.guardians.push(g);
         rebalanceGuardianSlots(state.guardians);
         pushEvent(events, 'piece_buy', 0.88);
-        tray.cards = dealGuardianCards(rng, state, 5);
+        consumeBoughtKilnSlot(cmd.cardIndex);
         return;
       }
 
@@ -1196,7 +1312,7 @@ function applyDraftCommand(
         state.totalPivots += 1;
         rebalanceGuardianSlots(state.guardians);
         pushEvent(events, 'piece_buy', 0.9);
-        tray.cards = dealGuardianCards(rng, state, 5);
+        consumeBoughtKilnSlot(cmd.cardIndex);
         return;
       }
 
@@ -1208,7 +1324,7 @@ function applyDraftCommand(
           guardian: { kind, pieces: 1, gilded: false, payloads: [] },
         };
         pushEvent(events, 'piece_buy', 0.82);
-        tray.cards = dealGuardianCards(rng, state, 5);
+        consumeBoughtKilnSlot(cmd.cardIndex);
       }
     }
   }
@@ -1336,6 +1452,7 @@ function hasPayload(payloads: readonly PayloadId[], id: PayloadId): boolean {
 function triggerFlashKiln(state: SimState, cx: number, cy: number, potency: number, events: SoundEvent[]): void {
   state.totalCombos += 1;
   pushEvent(events, 'combo_flash_kiln', 0.85);
+  addShake(state, 9, 5.8);
   state.bursts.push({
     id: state.nextEntityId++,
     x: cx,
@@ -1344,10 +1461,10 @@ function triggerFlashKiln(state: SimState, cx: number, cy: number, potency: numb
     targetY: cy,
     angle: 0,
     halfArc: DET_PI,
-    radius: 16,
-    maxRadius: 64,
+    radius: 18,
+    maxRadius: 86,
     ageTicks: 0,
-    maxAgeTicks: 14,
+    maxAgeTicks: 20,
     kind: 'combo_flash_kiln',
     color: '#ff944d',
     isAuto: false,
@@ -1357,7 +1474,7 @@ function triggerFlashKiln(state: SimState, cx: number, cy: number, potency: numb
   for (const other of state.enemies) {
     if (other.hp <= 0) continue;
     const d = detHypot(other.x - cx, other.y - cy);
-    if (d <= 64 + other.radius) {
+    if (d <= 86 + other.radius) {
       other.hp -= blastDmg;
       other.hitFlashTicks = 8;
       const nx = d > 1e-4 ? (other.x - cx) / d : 1;
@@ -1907,6 +2024,12 @@ export function stepSim(state: SimState, rawInput: SimInputFrame): SimState {
     if (p0.draftCmd) {
       applyDraftCommand(next, p0.draftCmd, rng, events);
     } else if (next.phase === 'kiln' && p0.togglePause) {
+      if (next.kilnLocked && next.pendingKiln && next.pendingKiln.cards.some((c) => c !== null)) {
+        next.kilnSavedCards = [...next.pendingKiln.cards];
+      } else {
+        next.kilnLocked = false;
+        next.kilnSavedCards = null;
+      }
       next.pendingKiln = null;
       next.phase = 'running';
       next.kilnBreatherTicks = 60;
@@ -2441,7 +2564,7 @@ export function stepSim(state: SimState, rawInput: SimInputFrame): SimState {
   next.hazards = survivingHazards;
 
   // 8. Escalating edge-in waves across 3 regular roles.
-  const maxSwarmers = elapsedSec < 15 ? 9 : elapsedSec < 45 ? 18 : elapsedSec < 95 ? 24 : 28;
+  const maxSwarmers = elapsedSec < 15 ? 12 : elapsedSec < 45 ? 18 : elapsedSec < 95 ? 25 : 30;
   const maxThrowers = elapsedSec < 18 ? 1 : elapsedSec < 45 ? 2 : 3;
   const maxHeavies = elapsedSec < 22 ? 1 : elapsedSec < 50 ? 2 : 3;
 
@@ -2456,9 +2579,15 @@ export function stepSim(state: SimState, rawInput: SimInputFrame): SimState {
 
   next.swarmerSpawnTimerTicks -= 1;
   if (next.swarmerSpawnTimerTicks <= 0) {
-    next.swarmerSpawnTimerTicks = elapsedSec < 15 ? 52 : elapsedSec < 40 ? 36 : 26;
+    next.swarmerSpawnTimerTicks = elapsedSec < 15 ? 48 : elapsedSec < 40 ? 34 : 24;
     if (swarmerCount < maxSwarmers) {
-      next.enemies.push(spawnEnemy(rng, next.nextEntityId++, 'swarmer', hero.x, hero.y));
+      const lead = spawnEnemy(rng, next.nextEntityId++, 'swarmer', hero.x, hero.y);
+      next.enemies.push(lead);
+      if (elapsedSec >= 25 && swarmerCount + 1 < maxSwarmers) {
+        const pairX = detClamp(lead.x + (nextRngFloat(rng) - 0.5) * 44, -SIM_ARENA_HALF_WIDTH + 24, SIM_ARENA_HALF_WIDTH - 24);
+        const pairY = detClamp(lead.y + (nextRngFloat(rng) - 0.5) * 44, -SIM_ARENA_HALF_HEIGHT + 24, SIM_ARENA_HALF_HEIGHT - 24);
+        next.enemies.push(spawnEnemy(rng, next.nextEntityId++, 'swarmer', hero.x, hero.y, { x: pairX, y: pairY }));
+      }
     }
   }
   next.throwerSpawnTimerTicks -= 1;
@@ -2841,6 +2970,12 @@ export function computeStateHash(state: SimState): string {
   h = hashInt32(h, state.kilnTier);
   h = hashFloat64(h, state.kilnHeat01);
   h = hashBool(h, state.kilnHot);
+  h = hashBool(h, state.kilnLocked);
+  h = hashBool(h, state.kilnSavedCards !== null);
+  if (state.kilnSavedCards) {
+    h = hashInt32(h, state.kilnSavedCards.length);
+    for (const c of state.kilnSavedCards) h = hashString(h, c ?? 'empty');
+  }
   h = hashBool(h, state.kilnCrisisContributed);
   h = hashInt32(h, state.kilnBreatherTicks);
 
@@ -2853,11 +2988,12 @@ export function computeStateHash(state: SimState): string {
   h = hashBool(h, state.pendingKiln !== null);
   if (state.pendingKiln) {
     h = hashInt32(h, state.pendingKiln.tier);
+    h = hashBool(h, state.pendingKiln.locked);
     h = hashInt32(h, state.pendingKiln.stipendBase);
     h = hashInt32(h, state.pendingKiln.interestBonus);
     h = hashInt32(h, state.pendingKiln.kilnId);
     h = hashInt32(h, state.pendingKiln.cards.length);
-    for (const c of state.pendingKiln.cards) h = hashString(h, c);
+    for (const c of state.pendingKiln.cards) h = hashString(h, c ?? 'empty');
   }
 
   h = hashInt32(h, state.sideboard.length);
@@ -3097,6 +3233,9 @@ export function getRenderState(state: SimState): RenderState {
       kilnTier: state.kilnTier,
       kilnHeat01: state.kilnHeat01,
       kilnHot: state.kilnHot,
+      kilnLocked: state.kilnLocked,
+      canSellActive: state.guardians.length > 1,
+      sellRefundPerPiece: ECONOMY_RULES.pieceCost,
       canAffordPiece: state.gold >= ECONOMY_RULES.pieceCost,
       needsRepair: state.hero.crackCount > 0 || state.guardians.some((g) => g.shattered),
       pieceCost: ECONOMY_RULES.pieceCost,
@@ -3135,6 +3274,7 @@ export function getRenderState(state: SimState): RenderState {
       ? {
           tier: state.pendingKiln.tier,
           cards: [...state.pendingKiln.cards],
+          locked: state.pendingKiln.locked,
           stipendBase: state.pendingKiln.stipendBase,
           interestBonus: state.pendingKiln.interestBonus,
           kilnId: state.pendingKiln.kilnId,
@@ -3383,6 +3523,7 @@ export function deserializeState(json: string): SimState {
       throw new Error('Invalid serialized state: pendingKiln.cards must be array');
     }
     const cards = pk['cards'].map((k, idx) => {
+      if (k === null) return null;
       if (typeof k !== 'string' || !VALID_KINDS.has(k as GuardianKind)) {
         throw new Error(`Invalid serialized state: bad kiln card ${String(k)} at [${idx}]`);
       }
@@ -3391,10 +3532,25 @@ export function deserializeState(json: string): SimState {
     pendingKiln = {
       tier: assertInteger(pk['tier'], 'pendingKiln.tier'),
       cards,
+      locked: assertBoolean(pk['locked'], 'pendingKiln.locked'),
       stipendBase: assertInteger(pk['stipendBase'], 'pendingKiln.stipendBase'),
       interestBonus: assertInteger(pk['interestBonus'], 'pendingKiln.interestBonus'),
       kilnId: assertInteger(pk['kilnId'], 'pendingKiln.kilnId'),
     };
+  }
+
+  let kilnSavedCards: SimState['kilnSavedCards'] = null;
+  if (obj['kilnSavedCards'] !== null && obj['kilnSavedCards'] !== undefined) {
+    if (!Array.isArray(obj['kilnSavedCards'])) {
+      throw new Error('Invalid serialized state: kilnSavedCards must be array or null');
+    }
+    kilnSavedCards = obj['kilnSavedCards'].map((k, idx) => {
+      if (k === null) return null;
+      if (typeof k !== 'string' || !VALID_KINDS.has(k as GuardianKind)) {
+        throw new Error(`Invalid serialized state: bad kilnSavedCards entry ${String(k)} at [${idx}]`);
+      }
+      return k as GuardianKind;
+    });
   }
 
   const sideboard: SideboardSlot[] = obj['sideboard'].map((item, idx) => {
@@ -3660,6 +3816,8 @@ export function deserializeState(json: string): SimState {
     kilnTier: assertInteger(obj['kilnTier'], 'kilnTier'),
     kilnHeat01: assertFiniteNumber(obj['kilnHeat01'], 'kilnHeat01'),
     kilnHot: assertBoolean(obj['kilnHot'], 'kilnHot'),
+    kilnLocked: assertBoolean(obj['kilnLocked'], 'kilnLocked'),
+    kilnSavedCards,
     kilnCrisisContributed: assertBoolean(obj['kilnCrisisContributed'], 'kilnCrisisContributed'),
     kilnBreatherTicks: assertInteger(obj['kilnBreatherTicks'], 'kilnBreatherTicks'),
     pendingLevelUp,
