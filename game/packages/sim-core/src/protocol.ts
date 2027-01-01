@@ -63,6 +63,56 @@ export function computeCanonicalProtocolHash(manifest: unknown): string {
   return hashToHex(hashString(FNV1A_OFFSET_BASIS, canonicalJson(manifest)));
 }
 
+export interface MechanicalGuardianProjection {
+  readonly kind: string;
+  readonly glaze: string;
+  readonly formationRole: string;
+  readonly autoCooldownTicks: number;
+  readonly autoRange: number;
+  readonly autoDamage: number;
+  readonly strikeDamage: number;
+  readonly maxCracks: number;
+}
+
+export interface MechanicalPayloadProjection {
+  readonly id: string;
+  readonly synergyPairs: readonly string[];
+}
+
+const MECHANICAL_GUARDIAN_CATALOG: Record<string, MechanicalGuardianProjection> = {};
+for (let i = 0; i < GUARDIAN_ORDER.length; i += 1) {
+  const kind = GUARDIAN_ORDER[i]!;
+  const g = GUARDIAN_CATALOG[kind];
+  MECHANICAL_GUARDIAN_CATALOG[kind] = {
+    kind: g.kind,
+    glaze: g.glaze,
+    formationRole: g.formationRole,
+    autoCooldownTicks: g.autoCooldownTicks,
+    autoRange: g.autoRange,
+    autoDamage: g.autoDamage,
+    strikeDamage: g.strikeDamage,
+    maxCracks: g.maxCracks,
+  };
+}
+
+const MECHANICAL_PAYLOAD_CATALOG: Record<string, MechanicalPayloadProjection> = {};
+for (let i = 0; i < PAYLOAD_ORDER.length; i += 1) {
+  const id = PAYLOAD_ORDER[i]!;
+  const p = PAYLOAD_CATALOG[id];
+  MECHANICAL_PAYLOAD_CATALOG[id] = {
+    id: p.id,
+    synergyPairs: p.synergyPairs,
+  };
+}
+
+const MECHANICAL_ELEMENTAL_COMBOS: ReadonlyArray<{
+  readonly id: string;
+  readonly pair: readonly [string, string];
+}> = ELEMENTAL_COMBO_TABLE.map((c) => ({
+  id: c.id,
+  pair: c.pair,
+}));
+
 export const SIM_PROTOCOL_MANIFEST = {
   protocolVersion: SIM_PROTOCOL_VERSION,
   tickRate: SIM_TICK_RATE,
@@ -73,10 +123,10 @@ export const SIM_PROTOCOL_MANIFEST = {
   startingGuardians: SIM_STARTING_GUARDIANS,
   maxPlayers: SIM_MAX_PLAYERS,
   guardianOrder: GUARDIAN_ORDER,
-  guardianCatalog: GUARDIAN_CATALOG,
+  guardianCatalog: MECHANICAL_GUARDIAN_CATALOG,
   payloadOrder: PAYLOAD_ORDER,
-  payloadCatalog: PAYLOAD_CATALOG,
-  elementalCombos: ELEMENTAL_COMBO_TABLE,
+  payloadCatalog: MECHANICAL_PAYLOAD_CATALOG,
+  elementalCombos: MECHANICAL_ELEMENTAL_COMBOS,
   bandStarters: BAND_STARTERS,
   economyRules: ECONOMY_RULES,
   arenaKilns: ARENA_KILNS,

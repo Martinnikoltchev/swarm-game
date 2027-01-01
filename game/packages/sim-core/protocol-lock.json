@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "protocolVersion": 5,
-  "protocolHash": "da0741b9",
+  "protocolHash": "f650c843",
   "inputProfile": "rational_periodic_v1",
   "traces": [
     {
@@ -20,22 +20,22 @@
       "checkpoints": [
         {
           "tick": 120,
-          "stateHash": "57a4053f"
+          "stateHash": "66ab1980"
         },
         {
           "tick": 240,
-          "stateHash": "d48f5788"
+          "stateHash": "7599d6c7"
         },
         {
           "tick": 360,
-          "stateHash": "3d2359f7"
+          "stateHash": "cfc1488c"
         },
         {
           "tick": 480,
-          "stateHash": "2b1ba8d8"
+          "stateHash": "8fba1919"
         }
       ],
-      "finalHash": "2b1ba8d8"
+      "finalHash": "8fba1919"
     },
     {
       "name": "bastion",
@@ -53,22 +53,22 @@
       "checkpoints": [
         {
           "tick": 120,
-          "stateHash": "b14ca7d3"
+          "stateHash": "1ce00fbd"
         },
         {
           "tick": 240,
-          "stateHash": "26375da5"
+          "stateHash": "821b2dbb"
         },
         {
           "tick": 360,
-          "stateHash": "aca421ac"
+          "stateHash": "6defffee"
         },
         {
           "tick": 480,
-          "stateHash": "6494d75f"
+          "stateHash": "3cb4b959"
         }
       ],
-      "finalHash": "6494d75f"
+      "finalHash": "3cb4b959"
     },
     {
       "name": "flat_cooldown",
@@ -86,22 +86,22 @@
       "checkpoints": [
         {
           "tick": 120,
-          "stateHash": "ab94a72e"
+          "stateHash": "90f2881d"
         },
         {
           "tick": 240,
-          "stateHash": "933282fa"
+          "stateHash": "7339e11d"
         },
         {
           "tick": 360,
-          "stateHash": "2f9ef021"
+          "stateHash": "03d16a12"
         },
         {
           "tick": 480,
-          "stateHash": "326f0cb0"
+          "stateHash": "8d5fd057"
         }
       ],
-      "finalHash": "326f0cb0"
+      "finalHash": "8d5fd057"
     },
     {
       "name": "kiln_tier",
@@ -119,22 +119,22 @@
       "checkpoints": [
         {
           "tick": 120,
-          "stateHash": "4b51d1df"
+          "stateHash": "ca2f0685"
         },
         {
           "tick": 240,
-          "stateHash": "e63c46ac"
+          "stateHash": "b94061aa"
         },
         {
           "tick": 360,
-          "stateHash": "61c886eb"
+          "stateHash": "503047dd"
         },
         {
           "tick": 480,
-          "stateHash": "c552393c"
+          "stateHash": "9e4c24ea"
         }
       ],
-      "finalHash": "c552393c"
+      "finalHash": "9e4c24ea"
     },
     {
       "name": "2p_coop",
@@ -152,18 +152,18 @@
       "checkpoints": [
         {
           "tick": 140,
-          "stateHash": "ec51cbd0"
+          "stateHash": "11d40e47"
         },
         {
           "tick": 280,
-          "stateHash": "da53dc30"
+          "stateHash": "0cdbad99"
         },
         {
           "tick": 420,
-          "stateHash": "0b1238b7"
+          "stateHash": "1f4b0f00"
         }
       ],
-      "finalHash": "0b1238b7"
+      "finalHash": "1f4b0f00"
     }
   ]
 }

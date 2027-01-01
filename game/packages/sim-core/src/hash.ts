@@ -51,7 +51,6 @@ function hashPlayerState(h: number, p: PlayerState): number {
     out = hashInt32(out, g.ownerPlayerId);
     out = hashInt32(out, g.slotIndex);
     out = hashString(out, g.kind);
-    out = hashString(out, g.label);
     out = hashString(out, g.glaze);
     out = hashInt32(out, g.pieces);
     out = hashInt32(out, g.investedGold);
