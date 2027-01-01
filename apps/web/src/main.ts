@@ -235,6 +235,25 @@ function renderPayloadIconCanvas(payloadId: PayloadId): HTMLCanvasElement {
   return c;
 }
 
+function findSynergyHint(payloadId: PayloadId): string | null {
+  const def = PAYLOAD_CATALOG[payloadId];
+  const owners: Array<{ owner: string; pid: PayloadId }> = [];
+  for (const g of state.guardians) {
+    for (const pid of g.payloads) owners.push({ owner: g.label, pid });
+  }
+  for (const pid of state.hero.payloads) owners.push({ owner: 'Hero', pid });
+  for (const sb of state.sideboard) {
+    if (sb.kind === 'payload') owners.push({ owner: 'Shelf', pid: sb.payloadId });
+  }
+  for (const entry of owners) {
+    const ownedDef = PAYLOAD_CATALOG[entry.pid];
+    if (def.pairWith === entry.pid || ownedDef.pairWith === payloadId) {
+      return `SYNERGY · ${entry.owner}`;
+    }
+  }
+  return null;
+}
+
 function rebuildLevelUpDom(): void {
   if (!state.pendingLevelUp) return;
   const tray = state.pendingLevelUp;
@@ -262,8 +281,9 @@ function rebuildLevelUpDom(): void {
   elLvlCards.innerHTML = '';
   tray.cards.forEach((pid, idx) => {
     const def = PAYLOAD_CATALOG[pid];
+    const synHint = findSynergyHint(pid);
     const card = document.createElement('div');
-    card.className = `draft-tile${idx === lvlFocusCard ? ' focused' : ''}`;
+    card.className = `draft-tile${idx === lvlFocusCard ? ' focused' : ''}${synHint ? ' synergy-ready' : ''}`;
     card.addEventListener('mouseenter', () => {
       if (lvlFocusCard !== idx) {
         lvlFocusCard = idx;
@@ -303,7 +323,7 @@ function rebuildLevelUpDom(): void {
       const btnRe = document.createElement('button');
       btnRe.type = 'button';
       btnRe.className = 'btn-mini shard';
-      btnRe.textContent = '◈ 1';
+      btnRe.innerHTML = '<i class="icon-shard icon-shard-sm" aria-hidden="true"></i>1 Slot';
       btnRe.title = 'Reroll this slot only (1 Shard)';
       btnRe.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -314,6 +334,12 @@ function rebuildLevelUpDom(): void {
 
     card.appendChild(title);
     card.appendChild(tag);
+    if (synHint) {
+      const syn = document.createElement('span');
+      syn.className = 'tile-synergy';
+      syn.textContent = synHint;
+      card.appendChild(syn);
+    }
     card.appendChild(actions);
     elLvlCards.appendChild(card);
   });
@@ -323,10 +349,14 @@ function rebuildKilnDom(): void {
   if (!state.pendingKiln) return;
   const tray = state.pendingKiln;
   elKilnHeading.textContent = `Hot Kiln · Tier ${tray.tier}`;
+  const interestNote =
+    state.economyMode === 'surge_interest'
+      ? `  ·  Interest: +1g / ${ECONOMY_RULES.interestPerGold}g (max +${ECONOMY_RULES.interestCap}g)`
+      : '';
   elKilnStipendNote.textContent =
     tray.interestBonus > 0
-      ? `+${tray.stipendBase}g Stipend  +${tray.interestBonus}g Interest`
-      : `+${tray.stipendBase}g Stipend`;
+      ? `+${tray.stipendBase}g Stipend  +${tray.interestBonus}g Interest${interestNote}`
+      : `+${tray.stipendBase}g Stipend${interestNote}`;
   elKilnGold.textContent = String(state.gold);
   elKilnShards.textContent = String(state.shards);
   btnKilnRoll.textContent = `Reroll ${ECONOMY_RULES.rollCost}g`;
@@ -376,6 +406,9 @@ function rebuildKilnDom(): void {
   }
 
   // 5 Guardian Piece Cards
+  const shopCounts = new Map<string, number>();
+  for (const k of tray.cards) shopCounts.set(k, (shopCounts.get(k) ?? 0) + 1);
+  const lastActive = state.guardians[state.guardians.length - 1];
   elKilnCards.innerHTML = '';
   tray.cards.forEach((kind, idx) => {
     const def = GUARDIAN_CATALOG[kind];
@@ -385,6 +418,7 @@ function rebuildKilnDom(): void {
     const isGildNext = currentPieces === 2;
     const isUpgrade2 = currentPieces === 1;
     const isFullPivot = currentPieces === 0 && state.guardians.length >= 4;
+    const isShopPair = (shopCounts.get(kind) ?? 0) >= 2 && currentPieces === 0;
 
     const card = document.createElement('div');
     const canAfford = state.gold >= ECONOMY_RULES.pieceCost;
@@ -394,14 +428,26 @@ function rebuildKilnDom(): void {
     });
 
     const pCanvas = document.createElement('canvas');
-    pCanvas.width = 58;
-    pCanvas.height = 58;
+    pCanvas.width = 76;
+    pCanvas.height = 76;
     drawGuardianPortrait(pCanvas, kind, isGildNext);
     card.appendChild(pCanvas);
 
     const title = document.createElement('div');
     title.className = 'tile-title';
     title.textContent = def.label;
+
+    const pipsRow = document.createElement('div');
+    pipsRow.className = 'piece-pips';
+    pipsRow.setAttribute('aria-label', `${currentPieces} of 3 pieces owned`);
+    for (let pi = 0; pi < 3; pi += 1) {
+      const pip = document.createElement('span');
+      const filled = pi < currentPieces;
+      const next = pi === currentPieces;
+      pip.className = `piece-pip${filled ? ' filled' : next ? ' next' : ''}${isGildNext && (filled || next) ? ' gild' : ''}`;
+      pipsRow.appendChild(pip);
+    }
+
     const tag = document.createElement('span');
     tag.className = `tile-tag${isGildNext ? ' gild' : ''}`;
     tag.textContent = isGildNext
@@ -409,8 +455,10 @@ function rebuildKilnDom(): void {
       : isUpgrade2
         ? '2/3 · +SLOT'
         : isFullPivot
-          ? `⇄ PIVOT · ${ECONOMY_RULES.pieceCost}g`
-          : `NEW · ${ECONOMY_RULES.pieceCost}g`;
+          ? `⇄ PIVOT #4 · ${lastActive ? lastActive.label : 'Slot 4'}`
+          : isShopPair
+            ? `PAIR · ${ECONOMY_RULES.pieceCost}g`
+            : `NEW · ${ECONOMY_RULES.pieceCost}g`;
     const meta = document.createElement('div');
     meta.className = 'tile-meta';
     meta.textContent = isGildNext ? def.gildTitle : def.roleTag;
@@ -435,13 +483,14 @@ function rebuildKilnDom(): void {
       const btnRe = document.createElement('button');
       btnRe.type = 'button';
       btnRe.className = 'btn-mini shard';
-      btnRe.textContent = '◈ 1';
+      btnRe.innerHTML = '<i class="icon-shard icon-shard-sm" aria-hidden="true"></i>1 Slot';
       btnRe.title = 'Reroll this slot only (1 Shard)';
       btnRe.addEventListener('click', () => sendDraftCmdNow({ type: 'shard_reroll', cardIndex: idx }));
       actions.appendChild(btnRe);
     }
 
     card.appendChild(title);
+    card.appendChild(pipsRow);
     card.appendChild(tag);
     card.appendChild(meta);
     card.appendChild(actions);
@@ -449,6 +498,7 @@ function rebuildKilnDom(): void {
   });
 
   // 3-Slot Unified Sideboard Shelf
+  const firstGuardian = state.guardians[0];
   elKilnSideboard.innerHTML = '';
   state.sideboard.forEach((slot, sbIdx) => {
     const el = document.createElement('div');
@@ -461,13 +511,13 @@ function rebuildKilnDom(): void {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btn-mini buy';
-      btn.textContent = 'Mount → #1';
+      btn.textContent = firstGuardian ? `Mount → ${firstGuardian.label}` : 'Mount → Hero';
       btn.style.flex = '0 0 auto';
       btn.addEventListener('click', () => {
         sendDraftCmdNow({
           type: 'sideboard_mount_payload',
           sideboardIndex: sbIdx,
-          target: state.guardians[0] ? { kind: 'guardian', slotIndex: 0 } : { kind: 'hero' },
+          target: firstGuardian ? { kind: 'guardian', slotIndex: 0 } : { kind: 'hero' },
         });
       });
       el.appendChild(btn);
@@ -478,7 +528,7 @@ function rebuildKilnDom(): void {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn-mini buy';
-        btn.textContent = 'Swap #4';
+        btn.textContent = lastActive ? `Swap → ${lastActive.label}` : 'Swap #4';
         btn.style.flex = '0 0 auto';
         btn.addEventListener('click', () => {
           sendDraftCmdNow({
@@ -513,7 +563,7 @@ function recordAndPlayEvents(nextState: SimState): void {
 }
 
 function updateBandButtons(band: BandId): void {
-  btnBandCycle.textContent = band === 'bastion' ? 'Bastion · B' : 'Vanguard · B';
+  btnBandCycle.textContent = band === 'bastion' ? 'Bastion' : 'Vanguard';
   pauseBandVanguard.classList.toggle('active', band === 'vanguard');
   pauseBandBastion.classList.toggle('active', band === 'bastion');
   lostBandVanguard.classList.toggle('active', band === 'vanguard');

@@ -323,6 +323,14 @@ body {
   clip-path: polygon(50% 0%, 100% 45%, 50% 100%, 0% 45%);
 }
 
+.icon-shard-sm {
+  width: 8px;
+  height: 10px;
+  vertical-align: -1px;
+  margin-right: 3px;
+  border-width: 1.2px;
+}
+
 .stats-pill {
   gap: 11px;
 }
@@ -540,15 +548,52 @@ body {
 }
 
 .draft-tile canvas {
-  width: 58px;
-  height: 58px;
-  background: #232d33;
-  border-radius: 9px;
-  border: 1.5px solid #4d382a;
+  width: 68px;
+  height: 68px;
+  background: #1b242c;
+  border-radius: 10px;
+  border: 2px solid #4d382a;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 224, 0.25), 0 2px 6px rgba(34, 18, 10, 0.24);
+}
+
+.draft-tile.synergy-ready {
+  border-color: #217a67;
+  box-shadow: 0 0 0 1.5px rgba(47, 155, 132, 0.3);
+}
+
+.piece-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 1px 0;
+}
+
+.piece-pip {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: 1.4px solid #7d6247;
+  background: transparent;
+}
+
+.piece-pip.filled {
+  background: #2f9b84;
+  border-color: #154f43;
+}
+
+.piece-pip.next {
+  background: rgba(47, 155, 132, 0.32);
+  border-color: #217a67;
+}
+
+.piece-pip.gild.filled,
+.piece-pip.gild.next {
+  background: #ffcb2e;
+  border-color: #6b3d00;
 }
 
 .tile-title {
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   font-weight: 800;
 }
 
@@ -567,6 +612,17 @@ body {
   color: var(--gild-hi);
 }
 
+.tile-synergy {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  background: #1f6b5a;
+  color: #effff9;
+  text-transform: uppercase;
+}
+
 .tile-meta {
   font-size: 0.66rem;
   color: var(--ink-muted);
@@ -577,7 +633,8 @@ body {
   display: flex;
   gap: 4px;
   width: 100%;
-  margin-top: 2px;
+  margin-top: auto;
+  padding-top: 3px;
 }
 
 .btn-mini {
