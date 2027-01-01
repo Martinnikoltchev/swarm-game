@@ -144,7 +144,45 @@ try {
     expectFail('modified studio/ROOT_ASK.md', 'bash', [path.join(repoRoot, 'scripts/check.sh'), badRoot, repoRoot]);
   }
 
-  console.log('[self-test] ALL 12 planted-fault checks PASSED (every defect caught).');
+  // 8. Mixed protocolVersion <-> protocolHash binding rejected by verify-replay-vault.mjs
+  {
+    const mixedVault = structuredClone(vault);
+    mixedVault.vaultVersion = 2; // v01 hash paired with v2 version!
+    const p = path.join(tmpBase, 'vault-mixed-version.json');
+    fs.writeFileSync(p, JSON.stringify(mixedVault));
+    expectFail('mixed protocolVersion/protocolHash binding', 'node', [
+      path.join(verifyDir, 'verify-replay-vault.mjs'),
+      path.join(cleanBuild, 'sim-core/dist'),
+      p,
+    ]);
+  }
+
+  // 9. Unknown protocolHash rejected by check.sh
+  {
+    const badProtoCand = path.join(tmpBase, 'cand-unknown-proto');
+    fs.cpSync(path.join(repoRoot, 'packages/sim-core'), path.join(badProtoCand, 'packages/sim-core'), { recursive: true });
+    fs.cpSync(path.join(repoRoot, 'apps'), path.join(badProtoCand, 'apps'), { recursive: true });
+    fs.mkdirSync(path.join(badProtoCand, 'studio'), { recursive: true });
+    fs.copyFileSync(path.join(repoRoot, 'studio/ROOT_ASK.md'), path.join(badProtoCand, 'studio/ROOT_ASK.md'));
+    const protoFile = path.join(badProtoCand, 'packages/sim-core/src/protocol.ts');
+    fs.writeFileSync(protoFile, fs.readFileSync(protoFile, 'utf8').replace('state=v1', 'state=rogue'));
+    expectFail('unknown protocolHash in check.sh', 'bash', [path.join(repoRoot, 'scripts/check.sh'), badProtoCand, repoRoot]);
+  }
+
+  // 10. Surviving canary (no loss state) rejected by verify-canaries.mjs
+  {
+    const fakeSim = path.join(tmpBase, 'fake-immortal-sim');
+    fs.mkdirSync(fakeSim, { recursive: true });
+    fs.writeFileSync(
+      path.join(fakeSim, 'index.js'),
+      `export const detHypot = Math.hypot;
+       export const createInitialState = (seed, opts = {}) => ({ phase: 'running', lossCause: null, hero: { x: 0, y: 0 }, enemies: [], hazards: [], guardians: opts.startingGuardians === 0 ? [] : [{}, {}] });
+       export const stepSim = (s) => s;\n`,
+    );
+    expectFail('immortal Hero surviving canary', 'node', [path.join(verifyDir, 'verify-canaries.mjs'), fakeSim]);
+  }
+
+  console.log('[self-test] ALL 15 planted-fault checks PASSED (every defect caught).');
 } finally {
   fs.rmSync(tmpBase, { recursive: true, force: true });
 }
