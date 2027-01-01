@@ -190,14 +190,26 @@ export class SunlitArenaRenderer {
     ctx.fillStyle = bg;
     ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
 
-    ctx.strokeStyle = 'rgba(228, 186, 120, 0.52)';
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(228, 186, 120, 0.58)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(-bw * 0.34, -bh / 2 + 1);
-    ctx.lineTo(bw * 0.34, -bh / 2 + 1);
-    ctx.moveTo(-bw * 0.34, bh / 2 - 1);
-    ctx.lineTo(bw * 0.34, bh / 2 - 1);
+    ctx.moveTo(-bw * 0.36, -bh / 2 + 1);
+    ctx.lineTo(bw * 0.36, -bh / 2 + 1);
+    ctx.moveTo(-bw * 0.36, bh / 2 - 1);
+    ctx.lineTo(bw * 0.36, bh / 2 - 1);
     ctx.stroke();
+
+    // Small sculpted brass diamond finials flanking title
+    ctx.fillStyle = '#e0b878';
+    for (const dx of [-bw * 0.36, bw * 0.36]) {
+      ctx.beginPath();
+      ctx.moveTo(dx, -4);
+      ctx.lineTo(dx + 4, 0);
+      ctx.lineTo(dx, 4);
+      ctx.lineTo(dx - 4, 0);
+      ctx.closePath();
+      ctx.fill();
+    }
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -210,6 +222,60 @@ export class SunlitArenaRenderer {
     ctx.restore();
   }
 
+  private drawCriticalHealthVignette(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    state: RenderState,
+  ): void {
+    if (state.phase !== 'running' || state.hero.crackCount < state.hero.maxCracks - 1) return;
+    const pulse = 0.8 + Math.sin(state.tick * 0.22) * 0.2;
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const innerR = Math.min(w, h) * 0.42;
+    const outerR = Math.hypot(w, h) * 0.53;
+
+    ctx.save();
+    const grad = ctx.createRadialGradient(cx, cy, innerR, cx, cy, outerR);
+    grad.addColorStop(0, 'rgba(180, 18, 36, 0)');
+    grad.addColorStop(0.55, `rgba(204, 24, 46, ${(0.24 * pulse).toFixed(3)})`);
+    grad.addColorStop(1, `rgba(156, 12, 30, ${(0.68 * pulse).toFixed(3)})`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle hairline porcelain-fracture filigree framing viewport corners (1 hit from shatter!)
+    ctx.strokeStyle = `rgba(255, 224, 214, ${(0.62 * pulse).toFixed(3)})`;
+    ctx.lineWidth = 2.0;
+    ctx.lineJoin = 'round';
+    for (const [ox, oy, sx, sy] of [
+      [0, 0, 1, 1],
+      [w, 0, -1, 1],
+      [0, h, 1, -1],
+      [w, h, -1, -1],
+    ] as const) {
+      ctx.beginPath();
+      ctx.moveTo(ox + sx * 14, oy);
+      ctx.lineTo(ox + sx * 46, oy + sy * 34);
+      ctx.lineTo(ox + sx * 72, oy + sy * 22);
+      ctx.moveTo(ox + sx * 46, oy + sy * 34);
+      ctx.lineTo(ox + sx * 54, oy + sy * 72);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  private clipArenaFloor(ctx: CanvasRenderingContext2D, state: RenderState): void {
+    ctx.beginPath();
+    ctx.roundRect(
+      -state.arena.halfWidth,
+      -state.arena.halfHeight,
+      state.arena.halfWidth * 2,
+      state.arena.halfHeight * 2,
+      9,
+    );
+    ctx.clip();
+  }
+
   public render(state: RenderState): void {
     this.updateCosmeticFx(state);
     const ctx = this.ctx;
@@ -220,7 +286,7 @@ export class SunlitArenaRenderer {
     // Warm terracotta fallback for ultra-wide viewports beyond cached roof eaves
     drawOuterLimestoneBackdrop(ctx, w, h);
 
-    // Full-bleed viewport framing: combat floor + aqueduct moat fill edge-to-edge while keeping gatehouse horns clear of top Chorus plaque!
+    // Full-bleed viewport framing: combat floor + aqueduct moat fill edge-to-edge while keeping gatehouse crown clear of top Chorus plaque!
     const visibleW = state.arena.halfWidth * 2 + 236;
     const visibleH = state.arena.halfHeight * 2 + 286;
     const scale = Math.min(w / visibleW, h / visibleH) * 1.03;
@@ -230,7 +296,7 @@ export class SunlitArenaRenderer {
     ctx.translate(w / 2 + state.shake.x * scale, centerY + state.shake.y * scale);
     ctx.scale(scale, scale);
 
-    // Cached 2x crisp sunlit Mediterranean courtyard, aqueduct canals, bridges, roof eaves, olive trees
+    // Cached 2x crisp sunlit Mediterranean courtyard, aqueduct canals, bridges, pergolas, cypress spires, olive trees
     const baked = this.getCourtyard(state.arena.halfWidth, state.arena.halfHeight);
     ctx.drawImage(
       baked.canvas,
@@ -248,15 +314,19 @@ export class SunlitArenaRenderer {
       drawSculptedParapetBoss(ctx, state);
     }
 
-    // Fading aftermath decals strictly BENEATH entities & crimson danger rings (Zero-Puddle Rule!)
+    // Ground decals, Chorus ribbon, and filled Heavy/Boss ground telegraph cones clipped strictly inside parapet walls!
+    ctx.save();
+    this.clipArenaFloor(ctx, state);
     drawAftermathDecals(ctx, this.decals, state.tick);
-
-    // Ground layer: pickups, Chorus ribbon, and Heavy/Boss directional ground telegraphs
     this.drawDrops(ctx, state);
     if (state.chorus.mode === 'chorus') {
       this.drawChorusRibbon(ctx, state);
     }
-    this.drawHeavyTelegraphs(ctx, state);
+    this.drawHeavyTelegraphs(ctx, state, true);
+    ctx.restore();
+
+    // Unclipped interruptible dashed ring so silhouette cue stays crisp near walls
+    this.drawHeavyTelegraphs(ctx, state, false);
 
     // True Y-sorted 2.5D depth pass across Kilns, Pillars, Enemies, Guardians & Hero!
     const drawables: DrawableItem[] = [];
@@ -286,8 +356,11 @@ export class SunlitArenaRenderer {
     // Hot kiln rising warm steam/ember wisps
     for (const k of state.kilns) drawKilnAmbientWisps(ctx, k, state.tick);
 
-    // Layered painterly kiln-craft VFX bursts (strictly beneath crimson danger rings!)
+    // Layered painterly kiln-craft VFX bursts clipped strictly inside courtyard walls (zero parapet punch-through!)
+    ctx.save();
+    this.clipArenaFloor(ctx, state);
     for (const b of state.bursts) drawLayeredBurst(ctx, b, state.tick);
+    ctx.restore();
 
     // Top-priority crimson Thrower/Boss danger rings remain 100% unobstructed!
     this.drawHazards(ctx, state);
@@ -302,6 +375,9 @@ export class SunlitArenaRenderer {
     }
 
     ctx.restore();
+
+    // Screen-space pulsing low-HP vignette (1 crack from shatter!)
+    this.drawCriticalHealthVignette(ctx, w, h, state);
   }
 
   public renderPreview(
@@ -316,7 +392,7 @@ export class SunlitArenaRenderer {
     ctx.clearRect(0, 0, w, h);
 
     // Matching warm golden-sienna sunlit terracotta flagstones inside live Beat A preview!
-    ctx.fillStyle = '#6f3f2a';
+    ctx.fillStyle = '#7c4a33';
     ctx.fillRect(0, 0, w, h);
     const tileW = 62;
     const tileH = 52;
@@ -326,18 +402,18 @@ export class SunlitArenaRenderer {
         const fx = off + c * tileW + 1;
         const fy = r * tileH + 1;
         const tone = ((r * 7 + c * 13) % 5) - 2;
-        ctx.fillStyle = `rgb(${150 + tone * 4}, ${92 + tone * 2}, ${62 + tone * 2})`;
+        ctx.fillStyle = `rgb(${154 + tone * 4}, ${98 + tone * 2}, ${68 + tone * 2})`;
         ctx.beginPath();
         ctx.roundRect(fx, fy, tileW - 2, tileH - 2, 3);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 232, 198, 0.1)';
+        ctx.strokeStyle = 'rgba(255, 234, 200, 0.1)';
         ctx.lineWidth = 0.9;
         ctx.strokeRect(fx + 1, fy + 1, tileW - 4, tileH - 4);
       }
     }
     const sun = ctx.createRadialGradient(w * 0.14, h * 0.12, 10, w * 0.3, h * 0.3, w * 0.9);
     sun.addColorStop(0, 'rgba(255, 240, 200, 0.2)');
-    sun.addColorStop(1, 'rgba(32, 14, 8, 0.2)');
+    sun.addColorStop(1, 'rgba(32, 14, 8, 0.22)');
     ctx.fillStyle = sun;
     ctx.fillRect(0, 0, w, h);
 
@@ -347,33 +423,57 @@ export class SunlitArenaRenderer {
     ctx.scale(scale, scale);
 
     this.drawChorusRibbon(ctx, previewState);
-    this.drawHeavyTelegraphs(ctx, previewState);
+    this.drawHeavyTelegraphs(ctx, previewState, true);
 
-    // Differentiated hovered payload preview cue!
+    // Distinct unmistakable payload-specific visual delta overlay on live preview stage!
     if (hoveredPayloadId === 'twin_arc') {
-      ctx.strokeStyle = 'rgba(130, 245, 208, 0.65)';
+      ctx.strokeStyle = 'rgba(130, 245, 208, 0.72)';
       ctx.setLineDash([7, 5]);
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.arc(-85, 0, 148, -0.85, 0.85);
+      ctx.arc(-85, 0, 156, -0.88, 0.88);
       ctx.stroke();
       ctx.setLineDash([]);
     } else if (hoveredPayloadId === 'crescendo_echo') {
       ctx.save();
-      ctx.globalAlpha = 0.5;
+      ctx.globalAlpha = 0.55;
       ctx.strokeStyle = '#c5b8ff';
-      ctx.lineWidth = 6;
+      ctx.lineWidth = 7;
       ctx.beginPath();
-      ctx.arc(-40, 0, 92, -0.9, 0.9);
+      ctx.arc(-40, 0, 96, -0.92, 0.92);
       ctx.stroke();
       ctx.restore();
     } else if (hoveredPayloadId === 'tempo_spark') {
-      ctx.strokeStyle = 'rgba(255, 240, 180, 0.72)';
-      ctx.lineWidth = 2.4;
-      for (const oy of [-32, 0, 32]) {
+      ctx.strokeStyle = 'rgba(255, 242, 186, 0.78)';
+      ctx.lineWidth = 2.6;
+      for (const oy of [-34, 0, 34]) {
         ctx.beginPath();
         ctx.moveTo(-185, oy);
-        ctx.lineTo(-105, oy);
+        ctx.lineTo(-100, oy);
+        ctx.stroke();
+      }
+    } else if (hoveredPayloadId === 'resin_coat') {
+      const aura = ctx.createRadialGradient(84, 6, 8, 84, 6, 86);
+      aura.addColorStop(0, 'rgba(224, 142, 50, 0.34)');
+      aura.addColorStop(1, 'rgba(224, 142, 50, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(84, 6, 86, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (hoveredPayloadId === 'kiln_ember') {
+      const aura = ctx.createRadialGradient(84, 4, 8, 84, 4, 90);
+      aura.addColorStop(0, 'rgba(255, 112, 38, 0.44)');
+      aura.addColorStop(1, 'rgba(255, 80, 24, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(84, 4, 90, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (hoveredPayloadId === 'tide_surge') {
+      ctx.strokeStyle = 'rgba(110, 232, 248, 0.76)';
+      ctx.lineWidth = 5;
+      for (const dx of [32, 68, 104]) {
+        ctx.beginPath();
+        ctx.arc(dx - 88, 0, 68, -0.58, 0.58);
         ctx.stroke();
       }
     }
@@ -383,19 +483,65 @@ export class SunlitArenaRenderer {
     drawSculptedHero(ctx, previewState);
     for (const b of previewState.bursts) drawLayeredBurst(ctx, b, previewState.tick);
 
-    if (hoveredPayloadId === 'breaker_wedge') {
+    // Foreground payload effect accents anchored directly onto preview targets
+    if (hoveredPayloadId === 'resin_coat') {
+      for (const e of previewState.enemies) {
+        ctx.fillStyle = '#e08e32';
+        ctx.strokeStyle = '#3b1c06';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(e.x + 14, e.y - 24);
+        ctx.quadraticCurveTo(e.x + 22, e.y - 10, e.x + 14, e.y - 4);
+        ctx.quadraticCurveTo(e.x + 6, e.y - 10, e.x + 14, e.y - 24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (hoveredPayloadId === 'tide_surge') {
+      for (const e of previewState.enemies) {
+        ctx.strokeStyle = '#e6ffff';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(e.x - 22, e.y);
+        ctx.lineTo(e.x + 24, e.y);
+        ctx.lineTo(e.x + 14, e.y - 7);
+        ctx.moveTo(e.x + 24, e.y);
+        ctx.lineTo(e.x + 14, e.y + 7);
+        ctx.stroke();
+      }
+    } else if (hoveredPayloadId === 'kiln_ember') {
+      for (const e of previewState.enemies) {
+        ctx.fillStyle = '#ff7b29';
+        ctx.strokeStyle = '#fff5cf';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(e.x + 12, e.y - 20, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (hoveredPayloadId === 'seeded_burst') {
+      for (const e of previewState.enemies) {
+        ctx.fillStyle = '#8bd454';
+        ctx.strokeStyle = '#1f420a';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y - 28, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (hoveredPayloadId === 'breaker_wedge') {
       const heavy = previewState.enemies.find((e) => e.role === 'heavy');
       if (heavy) {
         ctx.strokeStyle = '#ffe59c';
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
-        ctx.arc(heavy.x, heavy.y - 6, 36, 0, Math.PI * 2);
+        ctx.arc(heavy.x, heavy.y - 6, 38, 0, Math.PI * 2);
         ctx.stroke();
       }
     }
     ctx.restore();
 
-    // Crisp corner delta pill badge inside Live Preview
+    // Unambiguous plain-language corner delta badge inside Live Preview
     if (hoveredPayloadId) {
       const deltaLabel =
         hoveredPayloadId === 'crescendo_echo'
@@ -405,52 +551,53 @@ export class SunlitArenaRenderer {
             : hoveredPayloadId === 'twin_arc'
               ? '+30% REACH & ARC'
               : hoveredPayloadId === 'breaker_wedge'
-                ? 'BONUS VS WINDUP'
+                ? 'BREAKS WINDUP ×2'
                 : hoveredPayloadId === 'seeded_burst'
                   ? 'PLANTS POP-SEEDS'
                   : hoveredPayloadId === 'resin_coat'
-                    ? 'RESIN SLOW · +EMBER'
+                    ? 'SLOWS · PAIR: EMBER/TIDE'
                     : hoveredPayloadId === 'kiln_ember'
-                      ? 'EMBER BURN · +RESIN'
-                      : 'TIDE SHOVE · +EMBER';
+                      ? 'BURNS · PAIR: RESIN/TIDE'
+                      : 'SHOVES · PAIR: EMBER/RESIN';
       ctx.save();
-      ctx.fillStyle = 'rgba(26, 14, 9, 0.88)';
+      ctx.fillStyle = 'rgba(26, 14, 9, 0.9)';
       ctx.strokeStyle = '#c89b52';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.roundRect(w - 154, 8, 146, 20, 5);
+      ctx.roundRect(w - 178, 8, 170, 21, 5);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#ffefc8';
-      ctx.font = '800 9px system-ui, sans-serif';
+      ctx.font = '800 8.8px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(deltaLabel, w - 81, 18.5);
+      ctx.fillText(deltaLabel, w - 93, 19);
       ctx.restore();
     }
   }
 
   private drawActiveBossAlcoveBar(ctx: CanvasRenderingContext2D, state: RenderState): void {
     const halfH = state.arena.halfHeight;
-    const barW = 212;
+    const barW = 200;
     const hp = Math.max(0, Math.min(1, state.boss.hpRatio));
     ctx.save();
-    ctx.translate(0, -halfH - 42);
+    // Seated cleanly inside raised northern gatehouse crown lintel: clear of top Chorus HUD plaque AND clear of Boss horns!
+    ctx.translate(0, -halfH - 74);
 
-    ctx.fillStyle = '#24130d';
-    ctx.strokeStyle = '#c89652';
+    ctx.fillStyle = '#20100b';
+    ctx.strokeStyle = '#d4a25e';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.roundRect(-barW / 2, -12, barW, 24, 6);
+    ctx.roundRect(-barW / 2, -11.5, barW, 23, 5);
     ctx.fill();
     ctx.stroke();
 
     const fillGrad = ctx.createLinearGradient(-barW / 2, 0, barW / 2, 0);
-    fillGrad.addColorStop(0, '#a61c34');
+    fillGrad.addColorStop(0, '#9e1930');
     fillGrad.addColorStop(1, '#f03858');
     ctx.fillStyle = fillGrad;
     ctx.beginPath();
-    ctx.roundRect(-barW / 2 + 2.5, -9.5, Math.max(0, (barW - 5) * hp), 19, 4);
+    ctx.roundRect(-barW / 2 + 2.5, -9, Math.max(0, (barW - 5) * hp), 18, 3.5);
     ctx.fill();
 
     // Carapace Shard break ticks on outer rim so label text stays 100% crisp
@@ -459,10 +606,10 @@ export class SunlitArenaRenderer {
     for (const frac of [0.33, 0.66]) {
       const nx = -barW / 2 + 2.5 + (barW - 5) * frac;
       ctx.beginPath();
-      ctx.moveTo(nx, -16);
-      ctx.lineTo(nx, -12);
-      ctx.moveTo(nx, 12);
-      ctx.lineTo(nx, 16);
+      ctx.moveTo(nx, -15);
+      ctx.lineTo(nx, -11.5);
+      ctx.moveTo(nx, 11.5);
+      ctx.lineTo(nx, 15);
       ctx.stroke();
     }
 
@@ -584,51 +731,55 @@ export class SunlitArenaRenderer {
     }
   }
 
-  private drawHeavyTelegraphs(ctx: CanvasRenderingContext2D, state: RenderState): void {
+  private drawHeavyTelegraphs(
+    ctx: CanvasRenderingContext2D,
+    state: RenderState,
+    drawCones: boolean,
+  ): void {
     for (const e of state.enemies) {
       if ((e.role !== 'heavy' && e.role !== 'boss') || e.intent !== 'windup') continue;
-      const p = e.windupProgress01;
-      const aimAngle = Math.atan2(e.facingY, e.facingX);
-      const halfArc = e.role === 'boss' ? 0.85 : 0.72;
-      const range = e.role === 'boss' ? 195 : 175;
+      if (drawCones) {
+        const p = e.windupProgress01;
+        const aimAngle = Math.atan2(e.facingY, e.facingX);
+        const halfArc = e.role === 'boss' ? 0.85 : 0.72;
+        const range = e.role === 'boss' ? 195 : 175;
 
-      ctx.save();
-      ctx.translate(e.x, e.y);
-      ctx.rotate(aimAngle);
-      ctx.fillStyle = `rgba(220, 20, 52, ${(0.18 + p * 0.28).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, range, -halfArc, halfArc);
-      ctx.closePath();
-      ctx.fill();
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        ctx.rotate(aimAngle);
+        ctx.fillStyle = `rgba(220, 20, 52, ${(0.18 + p * 0.28).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, range, -halfArc, halfArc);
+        ctx.closePath();
+        ctx.fill();
 
-      ctx.fillStyle = 'rgba(255, 62, 86, 0.36)';
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, Math.max(12, range * p), -halfArc, halfArc);
-      ctx.closePath();
-      ctx.fill();
+        ctx.fillStyle = 'rgba(255, 62, 86, 0.36)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, Math.max(12, range * p), -halfArc, halfArc);
+        ctx.closePath();
+        ctx.fill();
 
-      ctx.strokeStyle = '#ff2f4d';
-      ctx.lineWidth = 3.6;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, range, -halfArc, halfArc);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.restore();
+        ctx.strokeStyle = '#ff2f4d';
+        ctx.lineWidth = 3.6;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, range, -halfArc, halfArc);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
 
-      ctx.save();
-      ctx.setLineDash([7, 5]);
-      ctx.strokeStyle = 'rgba(255, 76, 98, 0.9)';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(e.x, e.y);
-      ctx.lineTo(e.targetX, e.targetY);
-      ctx.stroke();
-      ctx.restore();
-
-      if (e.interruptibleNow) {
+        ctx.save();
+        ctx.setLineDash([7, 5]);
+        ctx.strokeStyle = 'rgba(255, 76, 98, 0.9)';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.targetX, e.targetY);
+        ctx.stroke();
+        ctx.restore();
+      } else if (e.interruptibleNow) {
         const pulse = 1 + Math.sin(state.tick * 0.32) * 0.08;
         ctx.save();
         ctx.strokeStyle = '#fff6cf';

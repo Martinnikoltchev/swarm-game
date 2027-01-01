@@ -424,8 +424,8 @@ body {
 .overlay {
   position: absolute;
   inset: 0;
-  background: rgba(24, 12, 7, 0.56);
-  backdrop-filter: blur(2.5px);
+  background: radial-gradient(circle at center, rgba(22, 11, 6, 0.34) 0%, rgba(18, 9, 5, 0.58) 100%);
+  backdrop-filter: blur(2.2px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -440,8 +440,8 @@ body {
   background: linear-gradient(180deg, #3a2218 0%, #24140e 100%);
   border: 2.5px solid var(--bronze-mid);
   border-radius: 12px;
-  padding: 18px 24px;
-  min-width: 320px;
+  padding: 16px 22px;
+  min-width: 312px;
   text-align: center;
   color: var(--ink-light);
   box-shadow:

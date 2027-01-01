@@ -556,129 +556,200 @@ function drawBeastSculpt(
     drawCeramicHighlightArc(ctx, hx - r * 0.14, headY - r * 0.56, r * 0.34, r * 0.18, pal.rim, 0.58);
   } else if (kind === 'crane') {
     const flap = (breathe * 1.1 + pulse01 * 0.35) * 0.55;
-    // Outspread dual-tier feathered porcelain wings
+    // Outspread dual-tier angular origami-feathered porcelain war-wings
     for (const side of [-1, 1] as const) {
       ctx.save();
-      ctx.translate(side * r * 0.18, -r * 0.08);
+      ctx.translate(side * r * 0.16, -r * 0.08);
       ctx.rotate(side * (-0.18 + flap));
-      ctx.fillStyle = pal.shade;
+      ctx.fillStyle = pal.deep;
       ctx.strokeStyle = contour;
       ctx.lineWidth = contourW;
       ctx.beginPath();
-      ctx.moveTo(0, -r * 0.16);
-      ctx.quadraticCurveTo(side * r * 1.18, -r * 0.85, side * r * 1.38, -r * 0.04);
-      ctx.lineTo(side * r * 0.72, r * 0.42);
-      ctx.lineTo(0, r * 0.24);
+      ctx.moveTo(0, -r * 0.22);
+      ctx.lineTo(side * r * 0.62, -r * 0.66);
+      ctx.lineTo(side * r * 1.44, -r * 0.28);
+      ctx.lineTo(side * r * 1.14, r * 0.08);
+      ctx.lineTo(side * r * 0.94, r * 0.36);
+      ctx.lineTo(side * r * 0.44, r * 0.44);
+      ctx.lineTo(0, r * 0.26);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = gilded ? '#ffcb2e' : grad;
       ctx.beginPath();
-      ctx.moveTo(0, -r * 0.16);
-      ctx.quadraticCurveTo(side * r * 0.9, -r * 0.65, side * r * 1.12, -r * 0.12);
-      ctx.lineTo(side * r * 0.62, r * 0.24);
+      ctx.moveTo(0, -r * 0.18);
+      ctx.lineTo(side * r * 0.54, -r * 0.48);
+      ctx.lineTo(side * r * 1.18, -r * 0.22);
+      ctx.lineTo(side * r * 0.88, r * 0.14);
+      ctx.lineTo(side * r * 0.42, r * 0.26);
       ctx.lineTo(0, r * 0.1);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
+      // Chiseled primary flight-feather bevel ridges
       ctx.strokeStyle = gilded ? '#fff5bf' : pal.rim;
-      ctx.lineWidth = 1.2;
-      for (let f = 1; f <= 3; f += 1) {
+      ctx.lineWidth = 1.25;
+      for (const [fy, ex] of [
+        [-0.2, 1.06],
+        [-0.02, 0.88],
+        [0.14, 0.68],
+      ] as const) {
         ctx.beginPath();
-        ctx.moveTo(side * r * 0.24, -r * 0.06 + f * r * 0.08);
-        ctx.lineTo(side * r * (0.72 + f * 0.1), -r * 0.08 + f * r * 0.09);
+        ctx.moveTo(side * r * 0.2, r * fy);
+        ctx.lineTo(side * r * ex, r * (fy + 0.05));
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    // Slender legs (on-field upright miniature pose)
+    // Articulated bronze-banded warrior legs (on-field miniature)
     if (!forPortrait) {
-      ctx.strokeStyle = '#332018';
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.14, r * 0.38);
-      ctx.lineTo(-r * 0.2, r * 0.78);
-      ctx.moveTo(r * 0.16, r * 0.38);
-      ctx.lineTo(r * 0.22, r * 0.78);
-      ctx.stroke();
-    }
-
-    // Sculpted crane torso
-    ctx.fillStyle = gilded ? '#ffcb2e' : grad;
-    ctx.strokeStyle = contour;
-    ctx.lineWidth = contourW;
-    ctx.beginPath();
-    ctx.ellipse(0, r * 0.08, r * 0.44, r * 0.56, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Graceful S-curve neck + head + vermilion crest
-    ctx.strokeStyle = contour;
-    ctx.lineWidth = r * 0.36;
-    ctx.beginPath();
-    ctx.moveTo(r * 0.06, -r * 0.32);
-    ctx.quadraticCurveTo(r * 0.24, -r * 0.62, r * 0.12, -r * 0.88);
-    ctx.stroke();
-    ctx.strokeStyle = pal.body;
-    ctx.lineWidth = r * 0.22;
-    ctx.stroke();
-
-    ctx.fillStyle = pal.body;
-    ctx.strokeStyle = contour;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(r * 0.14, -r * 0.88, r * 0.24, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = gilded ? '#ffcb2e' : '#cc4933';
-    ctx.beginPath();
-    ctx.arc(r * 0.04, -r * 1.06, r * 0.14, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Razor ivory lance beak pointing right (+X)
-    ctx.fillStyle = '#f8f0dc';
-    ctx.strokeStyle = contour;
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.moveTo(r * 0.28, -r * 0.94);
-    ctx.lineTo(r * 0.98 + lunge * 0.35, -r * 0.72);
-    ctx.lineTo(r * 0.24, -r * 0.76);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#1b120e';
-    ctx.beginPath();
-    ctx.arc(r * 0.22, -r * 0.88, r * 0.06, 0, Math.PI * 2);
-    ctx.fill();
-    drawCeramicHighlightArc(ctx, -r * 0.14, -r * 0.14, r * 0.22, r * 0.3, pal.rim);
-  } else if (kind === 'boar') {
-    if (!forPortrait) {
-      ctx.fillStyle = '#2d1c14';
-      ctx.strokeStyle = contour;
-      ctx.lineWidth = 1.3;
-      for (const px of [-r * 0.54, -r * 0.18, r * 0.3, r * 0.62]) {
+      for (const [lx, kOff] of [
+        [-0.18, -0.06],
+        [0.16, 0.06],
+      ] as const) {
+        ctx.strokeStyle = contour;
+        ctx.lineWidth = 3.2;
         ctx.beginPath();
-        ctx.roundRect(px - r * 0.14, r * 0.36, r * 0.28, r * 0.42, 3);
-        ctx.fill();
+        ctx.moveTo(r * lx, r * 0.34);
+        ctx.lineTo(r * (lx + kOff), r * 0.58);
+        ctx.lineTo(r * (lx - kOff * 0.4), r * 0.84);
+        ctx.stroke();
+        ctx.strokeStyle = gilded ? '#ffcb2e' : '#8d6c4c';
+        ctx.lineWidth = 1.5;
         ctx.stroke();
       }
     }
 
-    // Angular iron-plated ochre war-boar flank & heavy sloping shoulders
+    // Faceted armored crane torso & inlaid porcelain breastplate chevron
     ctx.fillStyle = gilded ? '#ffcb2e' : grad;
     ctx.strokeStyle = contour;
     ctx.lineWidth = contourW;
     ctx.beginPath();
-    ctx.moveTo(-r * 0.96, r * 0.42);
-    ctx.lineTo(-r * 0.88, -r * 0.28);
-    ctx.lineTo(-r * 0.28, -r * 0.72);
-    ctx.lineTo(r * 0.42, -r * 0.78);
-    ctx.lineTo(r * 0.86, -r * 0.14);
+    ctx.moveTo(0, -r * 0.48);
+    ctx.lineTo(r * 0.46, -r * 0.14);
+    ctx.lineTo(r * 0.34, r * 0.48);
+    ctx.lineTo(0, r * 0.62);
+    ctx.lineTo(-r * 0.34, r * 0.48);
+    ctx.lineTo(-r * 0.46, -r * 0.14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ece2ce';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.2, -r * 0.26);
+    ctx.lineTo(r * 0.22, -r * 0.26);
+    ctx.lineTo(0, r * 0.36);
+    ctx.closePath();
+    ctx.fill();
+
+    // Proud S-curve neck collar + bronze gorget band
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = r * 0.36;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.04, -r * 0.32);
+    ctx.quadraticCurveTo(r * 0.24, -r * 0.64, r * 0.08, -r * 0.9);
+    ctx.stroke();
+    ctx.strokeStyle = gilded ? '#ffcb2e' : pal.body;
+    ctx.lineWidth = r * 0.22;
+    ctx.stroke();
+
+    ctx.strokeStyle = '#d4b488';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.16, -r * 0.36);
+    ctx.lineTo(r * 0.22, -r * 0.36);
+    ctx.stroke();
+
+    // Chiseled angular raptor-crane head & swept vermilion war-crest!
+    ctx.fillStyle = pal.body;
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.18, -r * 0.84);
+    ctx.lineTo(r * 0.04, -r * 1.12);
+    ctx.lineTo(r * 0.32, -r * 0.98);
+    ctx.lineTo(r * 0.28, -r * 0.72);
+    ctx.lineTo(-r * 0.08, -r * 0.7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Swept vermilion crest plume behind crown
+    ctx.fillStyle = gilded ? '#ffcb2e' : '#c84230';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.06, -r * 1.04);
+    ctx.lineTo(-r * 0.56, -r * 1.24);
+    ctx.lineTo(-r * 0.28, -r * 0.92);
+    ctx.lineTo(-r * 0.44, -r * 0.86);
+    ctx.lineTo(-r * 0.12, -r * 0.82);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Razor fluted ivory lance-beak pointing right (+X)
+    ctx.fillStyle = '#f8f0dc';
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.26, -r * 0.98);
+    ctx.lineTo(r * 1.12 + lunge * 0.35, -r * 0.74);
+    ctx.lineTo(r * 0.26, -r * 0.72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#9c8b74';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.28, -r * 0.84);
+    ctx.lineTo(r * 0.98 + lunge * 0.3, -r * 0.75);
+    ctx.stroke();
+
+    // Fierce narrow recessed eye-slit (zero cartoon dot!)
+    ctx.fillStyle = '#18100c';
+    ctx.beginPath();
+    ctx.moveTo(r * 0.02, -r * 0.92);
+    ctx.lineTo(r * 0.28, -r * 0.88);
+    ctx.lineTo(r * 0.14, -r * 0.79);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = gilded ? '#fff5be' : '#a6fff0';
+    ctx.beginPath();
+    ctx.moveTo(r * 0.08, -r * 0.89);
+    ctx.lineTo(r * 0.22, -r * 0.87);
+    ctx.lineTo(r * 0.14, -r * 0.82);
+    ctx.closePath();
+    ctx.fill();
+    drawCeramicHighlightArc(ctx, -r * 0.12, -r * 0.12, r * 0.24, r * 0.3, pal.rim);
+  } else if (kind === 'boar') {
+    if (!forPortrait) {
+      for (const px of [-r * 0.56, -r * 0.2, r * 0.3, r * 0.62]) {
+        ctx.fillStyle = '#2d1c14';
+        ctx.strokeStyle = contour;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(px - r * 0.14, r * 0.36, r * 0.28, r * 0.44, 3);
+        ctx.fill();
+        ctx.stroke();
+        // Bronze shin cuff & cloven hoof rim
+        ctx.fillStyle = '#a8825a';
+        ctx.fillRect(px - r * 0.13, r * 0.64, r * 0.26, r * 0.1);
+      }
+    }
+
+    // Angular iron-plated ochre war-boar flank & armored shoulders
+    ctx.fillStyle = gilded ? '#ffcb2e' : grad;
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = contourW;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.98, r * 0.42);
+    ctx.lineTo(-r * 0.9, -r * 0.28);
+    ctx.lineTo(-r * 0.28, -r * 0.76);
+    ctx.lineTo(r * 0.42, -r * 0.8);
+    ctx.lineTo(r * 0.88, -r * 0.14);
     ctx.lineTo(r * 0.92, r * 0.34);
     ctx.lineTo(r * 0.24, r * 0.54);
     ctx.closePath();
@@ -690,69 +761,82 @@ function drawBeastSculpt(
     ctx.strokeStyle = contour;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(-r * 0.68, -r * 0.42);
-    ctx.lineTo(-r * 0.34, -r * 0.98);
-    ctx.lineTo(-r * 0.04, -r * 0.74);
-    ctx.lineTo(r * 0.24, -r * 1.06);
-    ctx.lineTo(r * 0.46, -r * 0.56);
-    ctx.lineTo(r * 0.6, -r * 0.62);
+    ctx.moveTo(-r * 0.7, -r * 0.42);
+    ctx.lineTo(-r * 0.34, -r * 1.02);
+    ctx.lineTo(-r * 0.04, -r * 0.76);
+    ctx.lineTo(r * 0.26, -r * 1.08);
+    ctx.lineTo(r * 0.48, -r * 0.56);
+    ctx.lineTo(r * 0.64, -r * 0.64);
     ctx.lineTo(r * 0.56, -r * 0.3);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Segmented riveted bronze-ivory shoulder barding plate
+    // Layered riveted bronze-ivory shoulder barding plates
     ctx.fillStyle = pal.shade;
-    ctx.strokeStyle = '#e6d2b4';
+    ctx.strokeStyle = '#e8d4b6';
     ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(-r * 0.14, -r * 0.6);
-    ctx.lineTo(r * 0.34, -r * 0.44);
-    ctx.lineTo(r * 0.44, r * 0.28);
-    ctx.lineTo(-r * 0.02, r * 0.34);
+    ctx.moveTo(-r * 0.18, -r * 0.64);
+    ctx.lineTo(r * 0.34, -r * 0.46);
+    ctx.lineTo(r * 0.46, r * 0.28);
+    ctx.lineTo(-r * 0.04, r * 0.36);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = '#e8cfa6';
+    for (const [rx, ry] of [
+      [-0.04, -0.42],
+      [0.22, -0.28],
+      [0.28, 0.12],
+      [0.06, 0.18],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(rx * r, ry * r, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
-    // Twin scimitar ivory battle-tusks thrusting aggressively forward!
+    // Twin razor curved ivory battle-tusks w/ riveted bronze root cuffs!
     for (const oy of [-0.14, 0.18]) {
       ctx.fillStyle = '#faf1de';
       ctx.strokeStyle = contour;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(r * 0.54, r * (0.14 + oy));
-      ctx.quadraticCurveTo(r * 1.24, r * (0.18 + oy), r * 1.22 + lunge * 0.3, -r * (0.44 - oy));
-      ctx.quadraticCurveTo(r * 0.92, -r * (0.04 - oy), r * 0.48, r * (0.02 + oy));
+      ctx.quadraticCurveTo(r * 1.28, r * (0.18 + oy), r * 1.28 + lunge * 0.3, -r * (0.5 - oy));
+      ctx.quadraticCurveTo(r * 0.94, -r * (0.04 - oy), r * 0.48, r * (0.02 + oy));
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = '#9c7850';
+      ctx.fillRect(r * 0.54, r * (0.02 + oy), r * 0.14, r * 0.12);
     }
 
-    // Chiseled flat snout plate + heavy angled brow plate & fierce eye
+    // Chiseled flat snout plate + heavy angled brow armor & fierce eye-slit
     ctx.fillStyle = pal.deep;
     ctx.strokeStyle = contour;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(r * 0.62, -r * 0.22);
-    ctx.lineTo(r * 0.92, -r * 0.08);
-    ctx.lineTo(r * 0.9, r * 0.26);
-    ctx.lineTo(r * 0.62, r * 0.32);
+    ctx.moveTo(r * 0.6, -r * 0.24);
+    ctx.lineTo(r * 0.94, -r * 0.08);
+    ctx.lineTo(r * 0.92, r * 0.26);
+    ctx.lineTo(r * 0.6, r * 0.32);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#180f0a';
     ctx.beginPath();
-    ctx.moveTo(r * 0.18, -r * 0.38);
-    ctx.lineTo(r * 0.58, -r * 0.2);
-    ctx.lineTo(r * 0.44, -r * 0.08);
+    ctx.moveTo(r * 0.16, -r * 0.4);
+    ctx.lineTo(r * 0.6, -r * 0.2);
+    ctx.lineTo(r * 0.46, -r * 0.06);
     ctx.lineTo(r * 0.16, -r * 0.22);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = gilded ? '#fff5be' : '#ffcf8f';
     ctx.beginPath();
-    ctx.moveTo(r * 0.28, -r * 0.28);
-    ctx.lineTo(r * 0.5, -r * 0.19);
-    ctx.lineTo(r * 0.38, -r * 0.14);
+    ctx.moveTo(r * 0.28, -r * 0.3);
+    ctx.lineTo(r * 0.52, -r * 0.19);
+    ctx.lineTo(r * 0.38, -r * 0.12);
     ctx.closePath();
     ctx.fill();
     drawCeramicHighlightArc(ctx, -r * 0.26, -r * 0.36, r * 0.36, r * 0.2, pal.rim, 0.58);
@@ -864,16 +948,21 @@ function drawBeastSculpt(
     drawCeramicHighlightArc(ctx, -r * 0.26, -r * 0.44, r * 0.26, r * 0.16, pal.rim, 0.55);
   } else if (kind === 'ibis') {
     const flap = breathe * 0.8;
+    // Dual-tier angular swept indigo pinion wings
     for (const side of [-1, 1] as const) {
       ctx.save();
-      ctx.rotate(side * (-0.15 + flap * 0.55));
+      ctx.rotate(side * (-0.12 + flap * 0.5));
       ctx.fillStyle = pal.deep;
       ctx.strokeStyle = contour;
       ctx.lineWidth = contourW;
       ctx.beginPath();
-      ctx.moveTo(0, -r * 0.52);
-      ctx.quadraticCurveTo(side * r * 1.4, -r * 0.65, side * r * 0.96, r * 0.72);
-      ctx.quadraticCurveTo(side * r * 0.5, r * 0.18, 0, r * 0.24);
+      ctx.moveTo(0, -r * 0.54);
+      ctx.lineTo(side * r * 0.82, -r * 0.78);
+      ctx.lineTo(side * r * 1.38, -r * 0.08);
+      ctx.lineTo(side * r * 1.06, r * 0.56);
+      ctx.lineTo(side * r * 0.58, r * 0.74);
+      ctx.lineTo(side * r * 0.36, r * 0.18);
+      ctx.lineTo(0, r * 0.24);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -881,110 +970,245 @@ function drawBeastSculpt(
       ctx.fillStyle = gilded ? '#ffcb2e' : grad;
       ctx.beginPath();
       ctx.moveTo(0, -r * 0.42);
-      ctx.quadraticCurveTo(side * r * 1.12, -r * 0.52, side * r * 0.76, r * 0.52);
-      ctx.quadraticCurveTo(side * r * 0.38, r * 0.1, 0, r * 0.14);
+      ctx.lineTo(side * r * 0.7, -r * 0.58);
+      ctx.lineTo(side * r * 1.1, -r * 0.04);
+      ctx.lineTo(side * r * 0.78, r * 0.46);
+      ctx.lineTo(side * r * 0.32, r * 0.12);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+
+      // Scalloped ivory-tipped primary feather bevels
+      ctx.strokeStyle = gilded ? '#fff5bf' : pal.rim;
+      ctx.lineWidth = 1.25;
+      for (const [fx, fy] of [
+        [0.54, -0.34],
+        [0.86, 0.06],
+        [0.72, 0.32],
+      ] as const) {
+        ctx.beginPath();
+        ctx.moveTo(side * r * 0.2, r * (fy - 0.12));
+        ctx.lineTo(side * r * fx, r * fy);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
-    ctx.fillStyle = pal.body;
-    ctx.strokeStyle = contour;
-    ctx.lineWidth = contourW;
-    ctx.beginPath();
-    ctx.ellipse(0, r * 0.08, r * 0.4, r * 0.64, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = pal.highlight;
-    ctx.beginPath();
-    ctx.arc(r * 0.08, -r * 0.68, r * 0.24, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Swept royal ivory scimitar beak
-    ctx.fillStyle = '#f8f0dc';
-    ctx.strokeStyle = contour;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(r * 0.2, -r * 0.76);
-    ctx.quadraticCurveTo(r * 0.98, -r * 0.62, r * 0.88 + lunge * 0.2, -r * 0.04);
-    ctx.quadraticCurveTo(r * 0.64, -r * 0.4, r * 0.14, -r * 0.56);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#1b120e';
-    ctx.beginPath();
-    ctx.arc(r * 0.16, -r * 0.7, r * 0.055, 0, Math.PI * 2);
-    ctx.fill();
-    drawCeramicHighlightArc(ctx, -r * 0.1, -r * 0.14, r * 0.18, r * 0.3, pal.rim);
-  } else {
-    // Tortoise: stout domed hexagonal scute shell + flipper stance + noble head!
-    const paddle = Math.sin(tick * 0.08) * 0.1;
-    ctx.fillStyle = pal.deep;
-    ctx.strokeStyle = contour;
-    ctx.lineWidth = contourW;
-    for (const [fx, fy, fa] of [
-      [-0.64, 0.5, -0.3 + paddle],
-      [0.42, 0.54, 0.3 - paddle],
-      [-0.86, 0.16, -0.5],
-    ] as Array<[number, number, number]>) {
-      ctx.save();
-      ctx.translate(fx * r, fy * r);
-      ctx.rotate(fa);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, r * 0.34, r * 0.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+    // Articulated bronze-banded stilt legs (on-field miniature)
+    if (!forPortrait) {
+      for (const lx of [-0.14, 0.16]) {
+        ctx.strokeStyle = contour;
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.moveTo(r * lx, r * 0.44);
+        ctx.lineTo(r * (lx + 0.06), r * 0.84);
+        ctx.stroke();
+        ctx.strokeStyle = '#9e7c58';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
     }
 
-    // Protruding jade head looking right (+X)
-    ctx.fillStyle = pal.body;
-    ctx.beginPath();
-    ctx.ellipse(r * 0.92, 0.04 * r, r * 0.32, r * 0.26, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#f8f2e2';
-    ctx.beginPath();
-    ctx.arc(r * 1.0, -r * 0.04, r * 0.07, 0, Math.PI * 2);
-    ctx.fill();
-
-    // High-domed scalloped ceramic carapace
+    // Faceted indigo armored torso + ivory-bronze royal gorget collar
     ctx.fillStyle = gilded ? '#ffcb2e' : grad;
     ctx.strokeStyle = contour;
     ctx.lineWidth = contourW;
     ctx.beginPath();
-    ctx.moveTo(-r * 0.98, r * 0.36);
-    ctx.quadraticCurveTo(-r * 0.86, -r * 0.84, 0, -r * 0.86);
-    ctx.quadraticCurveTo(r * 0.86, -r * 0.84, r * 0.96, r * 0.36);
-    ctx.quadraticCurveTo(0, r * 0.62, -r * 0.98, r * 0.36);
+    ctx.moveTo(0, -r * 0.62);
+    ctx.lineTo(r * 0.46, -r * 0.14);
+    ctx.lineTo(r * 0.34, r * 0.56);
+    ctx.lineTo(0, r * 0.72);
+    ctx.lineTo(-r * 0.34, r * 0.56);
+    ctx.lineTo(-r * 0.46, -r * 0.14);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Inlaid cream hexagonal scute lattice
-    ctx.strokeStyle = gilded ? '#fff5be' : 'rgba(245, 239, 226, 0.72)';
-    ctx.lineWidth = 1.4;
+    ctx.fillStyle = '#e8dcc6';
+    ctx.strokeStyle = pal.deep;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.32, -r * 0.38);
+    ctx.lineTo(r * 0.32, -r * 0.38);
+    ctx.lineTo(r * 0.18, -r * 0.12);
+    ctx.lineTo(0, r * 0.04);
+    ctx.lineTo(-r * 0.18, -r * 0.12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Swept crown helm & chiseled avian brow
+    ctx.fillStyle = pal.highlight;
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.24, -r * 0.54);
+    ctx.lineTo(-r * 0.48, -r * 1.04); // swept rear crest
+    ctx.lineTo(-r * 0.04, -r * 0.92);
+    ctx.lineTo(r * 0.32, -r * 0.84);
+    ctx.lineTo(r * 0.26, -r * 0.46);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Royal curved ivory scimitar beak w/ dark ridge groove
+    ctx.fillStyle = '#f8f0dc';
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.22, -r * 0.8);
+    ctx.quadraticCurveTo(r * 1.08, -r * 0.68, r * 0.94 + lunge * 0.2, 0.06 * r);
+    ctx.quadraticCurveTo(r * 0.68, -r * 0.4, r * 0.16, -r * 0.56);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#9c8b74';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.24, -r * 0.68);
+    ctx.quadraticCurveTo(r * 0.84, -r * 0.54, r * 0.88 + lunge * 0.18, -r * 0.06);
+    ctx.stroke();
+
+    // Fierce narrow glowing eye-slit (zero cartoon dot!)
+    ctx.fillStyle = '#181020';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.04, -r * 0.78);
+    ctx.lineTo(r * 0.26, -r * 0.72);
+    ctx.lineTo(r * 0.14, -r * 0.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = gilded ? '#fff5be' : '#ccd2ff';
+    ctx.beginPath();
+    ctx.moveTo(r * 0.02, -r * 0.75);
+    ctx.lineTo(r * 0.2, -r * 0.71);
+    ctx.lineTo(r * 0.12, -r * 0.64);
+    ctx.closePath();
+    ctx.fill();
+    drawCeramicHighlightArc(ctx, -r * 0.1, -r * 0.08, r * 0.18, r * 0.3, pal.rim);
+  } else {
+    // Tortoise: venerable terraced jade-and-basalt bastion tortoise w/ clawed armor legs!
+    const paddle = Math.sin(tick * 0.08) * 0.08;
+    for (const [fx, fy, fa] of [
+      [-0.66, 0.48, -0.25 + paddle],
+      [0.44, 0.5, 0.28 - paddle],
+      [-0.86, 0.16, -0.45],
+    ] as Array<[number, number, number]>) {
+      ctx.save();
+      ctx.translate(fx * r, fy * r);
+      ctx.rotate(fa);
+      ctx.fillStyle = '#1f3624';
+      ctx.strokeStyle = contour;
+      ctx.lineWidth = contourW;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.3, -r * 0.14);
+      ctx.lineTo(r * 0.28, -r * 0.18);
+      ctx.lineTo(r * 0.38, r * 0.14);
+      ctx.lineTo(-r * 0.28, r * 0.22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Bronze leg band + ivory claws
+      ctx.fillStyle = '#9e7c58';
+      ctx.fillRect(-r * 0.16, -r * 0.14, r * 0.14, r * 0.32);
+      ctx.fillStyle = '#ece2ce';
+      ctx.beginPath();
+      ctx.moveTo(r * 0.3, -r * 0.1);
+      ctx.lineTo(r * 0.48, -r * 0.04);
+      ctx.lineTo(r * 0.32, r * 0.04);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Angular armored horned tortoise head looking right (+X)
+    ctx.fillStyle = pal.shade;
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = contourW;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.62, -r * 0.2);
+    ctx.lineTo(r * 1.06, -r * 0.26);
+    ctx.lineTo(r * 1.28, -r * 0.02);
+    ctx.lineTo(r * 1.12, r * 0.24);
+    ctx.lineTo(r * 0.64, r * 0.22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Ridge beak jaw & armored brow
+    ctx.fillStyle = '#ece2ce';
+    ctx.beginPath();
+    ctx.moveTo(r * 0.94, r * 0.08);
+    ctx.lineTo(r * 1.28, r * 0.02);
+    ctx.lineTo(r * 1.12, r * 0.22);
+    ctx.closePath();
+    ctx.fill();
+    // Narrow fierce glowing eye-slit (ZERO googly white dot!)
+    ctx.fillStyle = '#121c14';
+    ctx.beginPath();
+    ctx.moveTo(r * 0.78, -r * 0.12);
+    ctx.lineTo(r * 1.1, -r * 0.06);
+    ctx.lineTo(r * 0.92, r * 0.04);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = gilded ? '#fff5be' : '#baffc8';
+    ctx.beginPath();
+    ctx.moveTo(r * 0.84, -r * 0.09);
+    ctx.lineTo(r * 1.02, -r * 0.05);
+    ctx.lineTo(r * 0.92, 0.0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Terraced high-bastion polygonal carapace silhouette
+    ctx.fillStyle = gilded ? '#ffcb2e' : pal.deep;
+    ctx.strokeStyle = contour;
+    ctx.lineWidth = contourW;
+    ctx.beginPath();
+    ctx.moveTo(-r * 1.02, r * 0.36);
+    ctx.lineTo(-r * 0.86, -r * 0.34);
+    ctx.lineTo(-r * 0.42, -r * 0.82);
+    ctx.lineTo(r * 0.42, -r * 0.82);
+    ctx.lineTo(r * 0.86, -r * 0.34);
+    ctx.lineTo(r * 0.98, r * 0.36);
+    ctx.lineTo(0, r * 0.52);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Raised beveled sunlit jade scute plates (3D faceted armor look!)
+    ctx.fillStyle = gilded ? '#ffe066' : grad;
+    ctx.strokeStyle = gilded ? '#fff5be' : '#e6dcc8';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     for (let i = 0; i < 6; i += 1) {
       const a = (i / 6) * Math.PI * 2;
-      const hx = Math.cos(a) * r * 0.44;
-      const hy = -r * 0.14 + Math.sin(a) * r * 0.36;
+      const hx = Math.cos(a) * r * 0.48;
+      const hy = -r * 0.14 + Math.sin(a) * r * 0.38;
       if (i === 0) ctx.moveTo(hx, hy);
       else ctx.lineTo(hx, hy);
     }
     ctx.closePath();
+    ctx.fill();
     ctx.stroke();
+
+    // Outer bastion bevel ridge lines & dorsal armor boss
+    ctx.strokeStyle = gilded ? '#fff5be' : 'rgba(242, 232, 210, 0.68)';
+    ctx.lineWidth = 1.4;
     for (let i = 0; i < 6; i += 1) {
       const a = (i / 6) * Math.PI * 2;
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * r * 0.44, -r * 0.14 + Math.sin(a) * r * 0.36);
-      ctx.lineTo(Math.cos(a) * r * 0.82, -r * 0.1 + Math.sin(a) * r * 0.56);
+      ctx.moveTo(Math.cos(a) * r * 0.48, -r * 0.14 + Math.sin(a) * r * 0.38);
+      ctx.lineTo(Math.cos(a) * r * 0.88, -r * 0.08 + Math.sin(a) * r * 0.52);
       ctx.stroke();
     }
-    drawCeramicHighlightArc(ctx, -r * 0.24, -r * 0.4, r * 0.42, r * 0.22, pal.rim);
+    // Beveled inner diamond boss peak
+    ctx.fillStyle = gilded ? '#fff5be' : pal.highlight;
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.38);
+    ctx.lineTo(r * 0.24, -r * 0.14);
+    ctx.lineTo(0, r * 0.1);
+    ctx.lineTo(-r * 0.24, -r * 0.14);
+    ctx.closePath();
+    ctx.fill();
+    drawCeramicHighlightArc(ctx, -r * 0.24, -r * 0.42, r * 0.4, r * 0.2, pal.rim);
   }
 
   ctx.restore();
@@ -1203,13 +1427,13 @@ export function drawSculptedPortrait(
 
 export function drawSculptedHero(ctx: CanvasRenderingContext2D, state: RenderState): void {
   const h = state.hero;
-  const r = h.radius * 1.18;
+  const r = h.radius * 1.24;
   const flipX = h.facingX < -0.1 ? -1 : 1;
   const invulnBlink = h.invuln01 > 0 && Math.floor(state.tick / 3) % 2 === 0;
   const strikeSwing = Math.max(0, state.chorus.recentStrikeFlash01);
-  const bob = Math.sin(state.tick * 0.16) * 2.0;
+  const bob = Math.sin(state.tick * 0.16) * 1.8;
 
-  // Segmented Tier-1 locator ring hugging the flagstones
+  // Segmented Tier-1 locator ring hugging the flagstones (brightest beacon on screen!)
   const segCount = Math.max(1, h.maxCracks);
   const gap = 0.24;
   const span = (Math.PI * 2) / segCount;
@@ -1219,8 +1443,8 @@ export function drawSculptedHero(ctx: CanvasRenderingContext2D, state: RenderSta
   for (let s = 0; s < segCount - h.crackCount; s += 1) {
     const a0 = -Math.PI / 2 + s * span + gap / 2;
     const a1 = -Math.PI / 2 + (s + 1) * span - gap / 2;
-    ctx.strokeStyle = state.chorus.readyFull ? '#fffdf0' : 'rgba(248, 242, 230, 0.9)';
-    ctx.lineWidth = state.chorus.readyFull ? 6.2 : 4.6;
+    ctx.strokeStyle = state.chorus.readyFull ? '#fffdf0' : 'rgba(250, 244, 232, 0.94)';
+    ctx.lineWidth = state.chorus.readyFull ? 6.4 : 4.8;
     ctx.beginPath();
     ctx.arc(0, 0, r + 10, a0, a1);
     ctx.stroke();
@@ -1228,172 +1452,269 @@ export function drawSculptedHero(ctx: CanvasRenderingContext2D, state: RenderSta
   ctx.restore();
 
   if (h.crackCount >= h.maxCracks - 1) {
-    const pulse = 1 + Math.sin(state.tick * 0.24) * 0.12;
-    ctx.strokeStyle = '#ff6e64';
-    ctx.lineWidth = 2.6;
+    const pulse = 1 + Math.sin(state.tick * 0.26) * 0.13;
+    ctx.strokeStyle = '#ff5460';
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.ellipse(h.x, h.y + 6, (r + 16) * pulse, (r + 16) * 0.52 * pulse, 0, 0, Math.PI * 2);
+    ctx.ellipse(h.x, h.y + 6, (r + 17) * pulse, (r + 17) * 0.52 * pulse, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
 
   // Grounded oval shadow
-  ctx.fillStyle = 'rgba(24, 11, 6, 0.5)';
+  ctx.fillStyle = 'rgba(22, 10, 6, 0.54)';
   ctx.beginPath();
-  ctx.ellipse(h.x + 5, h.y + 10, r * 1.15, r * 0.56, 0, 0, Math.PI * 2);
+  ctx.ellipse(h.x + 5, h.y + 10, r * 1.18, r * 0.54, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.save();
-  ctx.translate(h.x, h.y - 8 + bob);
+  ctx.translate(h.x, h.y - 9 + bob);
   ctx.scale(flipX, 1);
   if (invulnBlink) ctx.globalAlpha = 0.72;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
 
   const splitOff = h.crackCount >= 3 ? 2.4 : 0;
-  const flutter = Math.sin(state.tick * 0.2) * 2.5;
+  const flutter = Math.sin(state.tick * 0.2) * 2.8;
 
-  // Flowing cobalt vanguard cloak sweeping behind torso
-  ctx.fillStyle = '#1e4268';
+  // Layered sweeping cobalt vanguard mantle cloak
+  ctx.fillStyle = '#143354';
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.0;
   ctx.beginPath();
-  ctx.moveTo(-r * 0.4, -r * 0.28);
-  ctx.quadraticCurveTo(-r * 1.38, r * 0.12 + flutter, -r * 1.12, r * 0.72 + flutter);
-  ctx.lineTo(-r * 0.1, r * 0.6);
+  ctx.moveTo(-r * 0.34, -r * 0.34);
+  ctx.quadraticCurveTo(-r * 1.48, r * 0.08 + flutter, -r * 1.24, r * 0.78 + flutter);
+  ctx.lineTo(-r * 0.72, r * 0.64 + flutter * 0.5);
+  ctx.lineTo(-r * 0.36, r * 0.8 + flutter * 0.3);
+  ctx.lineTo(-r * 0.08, r * 0.52);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Planted armored greaves
-  ctx.fillStyle = '#253542';
+  ctx.strokeStyle = '#6ea8e0';
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.roundRect(-r * 0.42, r * 0.34, r * 0.3, r * 0.48, 4);
-  ctx.roundRect(r * 0.1, r * 0.34, r * 0.3, r * 0.48, 4);
-  ctx.fill();
+  ctx.moveTo(-r * 1.12, r * 0.68 + flutter);
+  ctx.quadraticCurveTo(-r * 0.72, r * 0.52 + flutter * 0.5, -r * 0.32, r * 0.64 + flutter * 0.3);
   ctx.stroke();
 
-  // Articulated Kiln-Breaker Halberd gleaming on strike!
+  // Articulated tapered porcelain-and-slate greaves
+  for (const lx of [-r * 0.42, r * 0.12]) {
+    ctx.fillStyle = '#253542';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(lx, r * 0.26);
+    ctx.lineTo(lx + r * 0.3, r * 0.26);
+    ctx.lineTo(lx + r * 0.24, r * 0.8);
+    ctx.lineTo(lx + r * 0.02, r * 0.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#e8dfd0';
+    ctx.fillRect(lx + r * 0.06, r * 0.34, r * 0.14, r * 0.18);
+  }
+
+  // Long articulated Kiln-Breaker Halberd (ash shaft + forged crescent blade + spear tip!)
   ctx.save();
-  ctx.translate(r * 0.42, r * 0.05);
-  ctx.rotate(-0.45 + strikeSwing * 1.65);
-  ctx.strokeStyle = '#5c3c28';
-  ctx.lineWidth = 3.6;
+  ctx.translate(r * 0.44, r * 0.02);
+  ctx.rotate(-0.42 + strikeSwing * 1.65);
+  ctx.strokeStyle = '#5c3a24';
+  ctx.lineWidth = 3.8;
   ctx.beginPath();
-  ctx.moveTo(-r * 0.35, r * 0.68);
-  ctx.lineTo(r * 0.65, -r * 1.12);
+  ctx.moveTo(-r * 0.38, r * 0.78);
+  ctx.lineTo(r * 0.72, -r * 1.24);
   ctx.stroke();
-  ctx.fillStyle = state.chorus.readyFull ? '#fffdf0' : '#d5e6f5';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = '#d4b488';
+  ctx.lineWidth = 2.0;
   ctx.beginPath();
-  ctx.moveTo(r * 0.38, -r * 0.72);
-  ctx.lineTo(r * 0.96, -r * 1.18);
-  ctx.lineTo(r * 0.88, -r * 0.56);
-  ctx.lineTo(r * 0.52, -r * 0.5);
+  ctx.moveTo(r * 0.32, -r * 0.54);
+  ctx.lineTo(r * 0.48, -r * 0.8);
+  ctx.stroke();
+  // Crescent polearm axe blade + spear point
+  ctx.fillStyle = state.chorus.readyFull ? '#fffdf0' : '#dceaf8';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  ctx.moveTo(r * 0.48, -r * 0.82);
+  ctx.lineTo(r * 0.88, -r * 1.44);
+  ctx.lineTo(r * 0.96, -r * 0.98);
+  ctx.quadraticCurveTo(r * 1.24, -r * 0.72, r * 0.88, -r * 0.38);
+  ctx.lineTo(r * 0.56, -r * 0.56);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
   ctx.restore();
 
-  // Broad slate-iron pauldrons + Porcelain breastplate
-  const torsoGrad = ctx.createLinearGradient(-r * 0.7, -r * 0.3, r * 0.7, r * 0.5);
-  torsoGrad.addColorStop(0, h.hitFlash01 > 0.2 ? '#ffaba2' : '#4a6274');
-  torsoGrad.addColorStop(1, h.hitFlash01 > 0.2 ? '#d9534f' : '#1f2d38');
+  // Angular slate-iron cuirass + porcelain chest-plate & cobalt waist tabard
+  const torsoGrad = ctx.createLinearGradient(-r * 0.65, -r * 0.36, r * 0.65, r * 0.5);
+  torsoGrad.addColorStop(0, h.hitFlash01 > 0.2 ? '#ffcdc2' : '#587082');
+  torsoGrad.addColorStop(0.55, h.hitFlash01 > 0.2 ? '#e07a6e' : '#2a3c4a');
+  torsoGrad.addColorStop(1, '#141e26');
   ctx.fillStyle = torsoGrad;
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.1;
   ctx.beginPath();
-  ctx.roundRect(-r * 0.68 - splitOff, -r * 0.32, r * 1.36 + splitOff * 2, r * 0.78, 8);
-  ctx.fill();
-  ctx.stroke();
-
-  // Porcelain-ivory central chest chevron
-  ctx.fillStyle = '#f2e9d8';
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.28, -r * 0.24);
-  ctx.lineTo(r * 0.32, -r * 0.24);
-  ctx.lineTo(r * 0.16, r * 0.34);
-  ctx.lineTo(-r * 0.16, r * 0.34);
-  ctx.closePath();
-  ctx.fill();
-
-  // Fluted Porcelain Kite Buckler on front-left arm
-  ctx.fillStyle = '#245280';
-  ctx.strokeStyle = '#f5efe2';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.84, -r * 0.14);
-  ctx.lineTo(-r * 0.32, -r * 0.24);
-  ctx.lineTo(-r * 0.26, r * 0.26);
-  ctx.lineTo(-r * 0.56, r * 0.48);
-  ctx.lineTo(-r * 0.86, r * 0.2);
+  ctx.moveTo(-r * 0.56 - splitOff, -r * 0.34);
+  ctx.lineTo(r * 0.56 + splitOff, -r * 0.34);
+  ctx.lineTo(r * 0.42 + splitOff, r * 0.4);
+  ctx.lineTo(0, r * 0.56);
+  ctx.lineTo(-r * 0.42 - splitOff, r * 0.4);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Sculpted Porcelain-Ivory crested helm dome (brightest Tier-1 pop!)
+  // Porcelain-ivory angular plastron + cobalt vanguard chevron tabard
+  ctx.fillStyle = '#f5ede0';
+  ctx.strokeStyle = '#6c7c88';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.34, -r * 0.28);
+  ctx.lineTo(r * 0.36, -r * 0.28);
+  ctx.lineTo(r * 0.22, r * 0.16);
+  ctx.lineTo(0, r * 0.34);
+  ctx.lineTo(-r * 0.22, r * 0.16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#1f5a96';
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.18, r * 0.24);
+  ctx.lineTo(r * 0.18, r * 0.24);
+  ctx.lineTo(r * 0.12, r * 0.58);
+  ctx.lineTo(0, r * 0.68);
+  ctx.lineTo(-r * 0.12, r * 0.58);
+  ctx.closePath();
+  ctx.fill();
+
+  // Sculpted angular winged shoulder pauldrons (porcelain top bevel!)
+  for (const dir of [-1, 1] as const) {
+    ctx.fillStyle = dir < 0 ? '#f0e7d6' : '#dfe8f0';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(dir * r * 0.26, -r * 0.36);
+    ctx.lineTo(dir * r * 0.88 + dir * splitOff, -r * 0.38);
+    ctx.lineTo(dir * r * 0.72 + dir * splitOff, r * 0.04);
+    ctx.lineTo(dir * r * 0.32, -r * 0.02);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#2269b5';
+    ctx.beginPath();
+    ctx.arc(dir * r * 0.58 + dir * splitOff, -r * 0.2, 2.0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Sculpted Porcelain & Cobalt Heraldic Kite Buckler on front-left arm
+  ctx.fillStyle = '#1f558c';
+  ctx.strokeStyle = '#f5ede0';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.92, -r * 0.16);
+  ctx.lineTo(-r * 0.34, -r * 0.26);
+  ctx.lineTo(-r * 0.24, r * 0.24);
+  ctx.lineTo(-r * 0.6, r * 0.56);
+  ctx.lineTo(-r * 0.96, r * 0.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = '#9ccaff';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.6, -r * 0.14);
+  ctx.lineTo(-r * 0.6, r * 0.44);
+  ctx.stroke();
+
+  // Sculpted Angular Crested Vanguard Sallet Helm (ZERO round lollipop head!)
   ctx.save();
-  ctx.translate(0, -r * 0.62 - splitOff * 0.5);
-  const hGrad = ctx.createRadialGradient(-3, -4, 1, 0, 0, r * 0.62);
+  ctx.translate(0, -r * 0.64 - splitOff * 0.5);
+
+  // Swept regal vermilion-terracotta horsehair crest plume
+  ctx.fillStyle = '#c43e2b';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.1, -r * 0.48);
+  ctx.quadraticCurveTo(-r * 0.88, -r * 1.18, r * 0.24, -r * 0.98);
+  ctx.lineTo(r * 0.08, -r * 0.7);
+  ctx.quadraticCurveTo(-r * 0.42, -r * 0.82, -r * 0.56, -r * 0.28);
+  ctx.lineTo(-r * 0.26, -r * 0.38);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Angular faceted porcelain-ivory helm shell (brightest Tier-1 focal point!)
+  const hGrad = ctx.createRadialGradient(-3, -6, 1, 0, 0, r * 0.68);
   if (h.hitFlash01 > 0.2) {
-    hGrad.addColorStop(0, '#ffe4e0');
-    hGrad.addColorStop(1, '#f09c94');
+    hGrad.addColorStop(0, '#fff2ee');
+    hGrad.addColorStop(1, '#e89d94');
   } else {
     hGrad.addColorStop(0, '#ffffff');
-    hGrad.addColorStop(0.65, '#f2e8d6');
-    hGrad.addColorStop(1, '#c4b69f');
+    hGrad.addColorStop(0.58, '#f2e8d6');
+    hGrad.addColorStop(1, '#bfb096');
   }
   ctx.fillStyle = hGrad;
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.1;
   ctx.beginPath();
-  ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Swept vermilion-terracotta crest plume
-  ctx.fillStyle = '#c84d3a';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.22, -r * 0.42);
-  ctx.quadraticCurveTo(-r * 0.72, -r * 0.94, r * 0.18, -r * 0.88);
-  ctx.quadraticCurveTo(r * 0.26, -r * 0.55, r * 0.08, -r * 0.4);
+  ctx.moveTo(-r * 0.48, r * 0.18);
+  ctx.lineTo(-r * 0.52, -r * 0.28);
+  ctx.lineTo(-r * 0.14, -r * 0.66);
+  ctx.lineTo(r * 0.34, -r * 0.5);
+  ctx.lineTo(r * 0.56, -r * 0.08);
+  ctx.lineTo(r * 0.36, r * 0.36);
+  ctx.lineTo(0, r * 0.42);
+  ctx.lineTo(-r * 0.34, r * 0.34);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Glowing sapphire visor slit facing +X
-  ctx.fillStyle = '#1d5ca3';
-  ctx.strokeStyle = '#0e2c52';
-  ctx.lineWidth = 1.1;
+  // Sculpted cobalt crest ridge line
+  ctx.strokeStyle = '#2269b5';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(r * 0.02, -r * 0.14);
-  ctx.lineTo(r * 0.52, -r * 0.04);
-  ctx.lineTo(r * 0.44, r * 0.16);
-  ctx.lineTo(r * 0.04, r * 0.1);
+  ctx.moveTo(-r * 0.14, -r * 0.62);
+  ctx.lineTo(r * 0.18, -r * 0.2);
+  ctx.stroke();
+
+  // Sharp recessed T-slit visor with piercing sapphire eye gleam!
+  ctx.fillStyle = '#0d1b2e';
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.04, -r * 0.18);
+  ctx.lineTo(r * 0.52, -r * 0.08);
+  ctx.lineTo(r * 0.42, r * 0.08);
+  ctx.lineTo(r * 0.16, r * 0.08);
+  ctx.lineTo(r * 0.14, r * 0.3);
+  ctx.lineTo(-r * 0.02, r * 0.24);
+  ctx.lineTo(r * 0.0, r * 0.04);
   ctx.closePath();
   ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#b8e0ff';
+  ctx.fillStyle = '#8ad4ff';
   ctx.beginPath();
-  ctx.arc(r * 0.3, -r * 0.02, 1.8, 0, Math.PI * 2);
+  ctx.moveTo(r * 0.06, -r * 0.11);
+  ctx.lineTo(r * 0.44, -r * 0.04);
+  ctx.lineTo(r * 0.36, r * 0.03);
+  ctx.lineTo(r * 0.06, -r * 0.01);
+  ctx.closePath();
   ctx.fill();
 
-  // High-contrast ceramic fractures across helm & armor
+  // High-contrast ceramic fractures across helm & cheek when damaged
   if (h.crackCount > 0) {
     ctx.strokeStyle = '#fffaf0';
-    ctx.lineWidth = 3.8;
+    ctx.lineWidth = 3.4;
     ctx.beginPath();
-    ctx.moveTo(-8, -7);
-    ctx.lineTo(0, 1);
-    if (h.crackCount >= 2) ctx.lineTo(8, 11);
+    ctx.moveTo(-8, -9);
+    ctx.lineTo(-1, 0);
+    if (h.crackCount >= 2) ctx.lineTo(7, 10);
     if (h.crackCount >= 3) {
-      ctx.moveTo(-8, 12);
-      ctx.lineTo(0, 2);
-      ctx.lineTo(9, -8);
+      ctx.moveTo(-8, 10);
+      ctx.lineTo(0, 1);
+      ctx.lineTo(8, -9);
     }
     ctx.stroke();
     ctx.strokeStyle = '#160c08';
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.1;
     ctx.stroke();
   }
   ctx.restore();
@@ -1425,130 +1746,187 @@ export function drawSculptedEnemy(
     const scuttle = Math.sin(tick * 0.48 + e.id * 1.7) * 0.3;
     ctx.save();
     ctx.translate(0, -2 + Math.abs(scuttle) * 3);
-    ctx.scale(flipX * 1.18, 1.18);
+    ctx.scale(flipX * 1.24, 1.24);
 
-    // 6 articulated matte-obsidian kiln-beetle legs
+    // 6 jointed chitin kiln-scarab legs (angled femur + tibia!)
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.0;
-    for (const side of [-1, 1] as const) {
-      for (const leg of [-0.5, 0, 0.45] as const) {
-        const swing = (leg === 0 ? -scuttle : scuttle) * 5;
-        ctx.beginPath();
-        ctx.moveTo(leg * r, side * r * 0.25);
-        ctx.lineTo(leg * r + swing, r * (side > 0 ? 0.72 : 0.42));
-        ctx.stroke();
-      }
+    for (const leg of [-0.52, -0.02, 0.42] as const) {
+      const swing = (leg === -0.02 ? -scuttle : scuttle) * 4.5;
+      ctx.beginPath();
+      ctx.moveTo(leg * r, r * 0.16);
+      ctx.lineTo((leg + 0.1) * r + swing * 0.5, r * 0.54);
+      ctx.lineTo(leg * r + swing, r * 0.78);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(leg * r, -r * 0.12);
+      ctx.lineTo((leg - 0.08) * r - swing * 0.4, r * 0.24);
+      ctx.lineTo(leg * r - swing * 0.8, r * 0.46);
+      ctx.stroke();
     }
 
-    // Twin serrated volcanic pincers reaching forward
-    ctx.fillStyle = '#4c322b';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(r * 0.6, r * 0.14);
-    ctx.lineTo(r * 1.38, r * 0.22);
-    ctx.lineTo(r * 0.96, -r * 0.04);
-    ctx.lineTo(r * 1.24, -r * 0.22);
-    ctx.lineTo(r * 0.56, -r * 0.14);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    // Serrated bronze-tipped volcanic mandibles reaching forward
+    for (const my of [-0.14, 0.14] as const) {
+      ctx.fillStyle = '#5c3c2e';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.58, r * my);
+      ctx.lineTo(r * 1.38, r * (my * 1.45));
+      ctx.lineTo(r * 0.96, r * (my * 0.3));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
 
-    // Angular plated obsidian beetle carapace + dorsal ridge spike
-    const cGrad = ctx.createRadialGradient(-r * 0.2, -r * 0.45, 1, 0, 0, r * 1.1);
-    cGrad.addColorStop(0, flash ? '#fff2e4' : '#573c36');
-    cGrad.addColorStop(0.55, flash ? '#f5c2b2' : '#261714');
-    cGrad.addColorStop(1, '#120a09');
+    // Segmented matte-obsidian scarab armor shells + swept dorsal horn ridge!
+    const cGrad = ctx.createRadialGradient(-r * 0.24, -r * 0.45, 1, 0, 0, r * 1.15);
+    cGrad.addColorStop(0, flash ? '#ffe6d4' : '#63473e');
+    cGrad.addColorStop(0.5, flash ? '#d9a494' : '#291915');
+    cGrad.addColorStop(1, '#100807');
     ctx.fillStyle = cGrad;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(-r * 1.02, r * 0.28);
-    ctx.lineTo(-r * 0.76, -r * 0.56);
-    ctx.lineTo(-r * 0.16, -r * 0.88); // swept jagged dorsal horn!
-    ctx.lineTo(r * 0.24, -r * 0.6);
-    ctx.lineTo(r * 0.86, -r * 0.34);
-    ctx.lineTo(r * 0.96, r * 0.2);
-    ctx.lineTo(0, r * 0.48);
+    ctx.moveTo(-r * 1.06, r * 0.24);
+    ctx.lineTo(-r * 0.84, -r * 0.52);
+    ctx.lineTo(-r * 0.24, -r * 0.92);
+    ctx.lineTo(r * 0.12, -r * 0.62);
+    ctx.lineTo(r * 0.78, -r * 0.46);
+    ctx.lineTo(r * 0.98, r * 0.16);
+    ctx.lineTo(r * 0.08, r * 0.46);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Subtle forged bronze shell plate seam
-    ctx.strokeStyle = '#8d6452';
-    ctx.lineWidth = 1.2;
+    // Glowing furnace carapace vent seams (ember-red warning glint!)
+    ctx.strokeStyle = '#ff4d3d';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(-r * 0.45, r * 0.32);
-    ctx.lineTo(-r * 0.14, -r * 0.48);
-    ctx.lineTo(r * 0.42, r * 0.22);
+    ctx.moveTo(-r * 0.52, -r * 0.04);
+    ctx.lineTo(-r * 0.18, -r * 0.28);
+    ctx.moveTo(-r * 0.16, r * 0.18);
+    ctx.lineTo(r * 0.18, -r * 0.08);
     ctx.stroke();
 
-    ctx.fillStyle = '#ff3654';
+    // Forged bronze armor-plate edge bevels & sharp crimson eye-slits
+    ctx.strokeStyle = '#9e745c';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.arc(r * 0.52, -r * 0.12, 2.3, 0, Math.PI * 2);
-    ctx.arc(r * 0.74, -r * 0.04, 1.8, 0, Math.PI * 2);
+    ctx.moveTo(-r * 0.66, r * 0.28);
+    ctx.lineTo(-r * 0.2, -r * 0.54);
+    ctx.lineTo(r * 0.44, r * 0.24);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ff2f50';
+    ctx.beginPath();
+    ctx.moveTo(r * 0.46, -r * 0.18);
+    ctx.lineTo(r * 0.78, -r * 0.12);
+    ctx.lineTo(r * 0.56, 0.0);
+    ctx.closePath();
     ctx.fill();
     ctx.restore();
   } else if (role === 'thrower') {
     const sway = Math.sin(tick * 0.14 + e.id) * 1.8;
     ctx.save();
-    ctx.translate(0, -10 + sway * 0.6);
-    ctx.scale(flipX * 1.28, 1.28);
+    ctx.translate(0, -11 + sway * 0.6);
+    ctx.scale(flipX * 1.32, 1.32);
 
-    // Tall hooded basalt-burgundy cultist cloak
-    const rGrad = ctx.createLinearGradient(-r * 0.6, -r * 1.0, r * 0.6, r * 0.8);
-    rGrad.addColorStop(0, flash ? '#fff2e4' : '#572834');
-    rGrad.addColorStop(0.55, flash ? '#f5b8ac' : '#31171f');
-    rGrad.addColorStop(1, '#180a0e');
+    // Tall layered basalt-burgundy inquisitor mantle + wide swept shoulders
+    const rGrad = ctx.createLinearGradient(-r * 0.65, -r * 1.1, r * 0.65, r * 0.9);
+    rGrad.addColorStop(0, flash ? '#ffe4d8' : '#632e3c');
+    rGrad.addColorStop(0.55, flash ? '#d99e94' : '#31171f');
+    rGrad.addColorStop(1, '#14080b');
     ctx.fillStyle = rGrad;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.0;
     ctx.beginPath();
-    ctx.moveTo(0, -r * 1.15);
-    ctx.quadraticCurveTo(r * 0.76, -r * 0.45, r * 0.72, r * 0.88);
-    ctx.lineTo(r * 0.2, r * 0.74);
-    ctx.lineTo(0, r * 0.94);
-    ctx.lineTo(-r * 0.22, r * 0.74);
-    ctx.lineTo(-r * 0.72, r * 0.88);
-    ctx.quadraticCurveTo(-r * 0.76, -r * 0.45, 0, -r * 1.15);
+    ctx.moveTo(0, -r * 1.24);
+    ctx.lineTo(r * 0.48, -r * 0.74);
+    ctx.lineTo(r * 0.78, -r * 0.26);
+    ctx.lineTo(r * 0.74, r * 0.92);
+    ctx.lineTo(r * 0.28, r * 0.76);
+    ctx.lineTo(0, r * 0.98);
+    ctx.lineTo(-r * 0.28, r * 0.76);
+    ctx.lineTo(-r * 0.74, r * 0.92);
+    ctx.lineTo(-r * 0.78, -r * 0.26);
+    ctx.lineTo(-r * 0.48, -r * 0.74);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    ctx.strokeStyle = '#9e263b';
-    ctx.lineWidth = 1.6;
+    // Draped crimson stole & forged bronze shoulder cowl trim
+    ctx.fillStyle = '#872235';
+    ctx.strokeStyle = '#d4a678';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(-r * 0.6, r * 0.72);
-    ctx.lineTo(r * 0.6, r * 0.72);
+    ctx.moveTo(-r * 0.56, -r * 0.16);
+    ctx.lineTo(r * 0.56, -r * 0.16);
+    ctx.lineTo(r * 0.44, r * 0.08);
+    ctx.lineTo(0, r * 0.26);
+    ctx.lineTo(-r * 0.44, r * 0.08);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
 
+    ctx.strokeStyle = '#a82840';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.62, r * 0.74);
+    ctx.lineTo(r * 0.62, r * 0.74);
+    ctx.stroke();
+
+    // Deep recessed hood + forged angular iron face-mask slit (NO round red dots!)
     ctx.fillStyle = '#12080b';
     ctx.beginPath();
-    ctx.ellipse(r * 0.08, -r * 0.36, r * 0.34, r * 0.38, 0, 0, Math.PI * 2);
+    ctx.moveTo(-r * 0.34, -r * 0.66);
+    ctx.lineTo(r * 0.34, -r * 0.66);
+    ctx.lineTo(r * 0.28, -r * 0.1);
+    ctx.lineTo(0, r * 0.04);
+    ctx.lineTo(-r * 0.28, -r * 0.1);
+    ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#ff4b66';
+    ctx.fillStyle = '#473135';
+    ctx.fillRect(-r * 0.18, -r * 0.28, r * 0.36, r * 0.18);
+    ctx.fillStyle = '#ff3858';
     ctx.beginPath();
-    ctx.arc(r * 0.02, -r * 0.38, 2.0, 0, Math.PI * 2);
-    ctx.arc(r * 0.24, -r * 0.38, 2.0, 0, Math.PI * 2);
+    ctx.moveTo(-r * 0.24, -r * 0.44);
+    ctx.lineTo(-r * 0.04, -r * 0.38);
+    ctx.lineTo(-r * 0.2, -r * 0.32);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(r * 0.28, -r * 0.44);
+    ctx.lineTo(r * 0.06, -r * 0.38);
+    ctx.lineTo(r * 0.24, -r * 0.32);
+    ctx.closePath();
     ctx.fill();
 
-    const staffX = r * 0.82;
-    const staffY = -r * 0.66 + sway * 0.7;
+    // Articulated brass censer-brazier staff w/ burning ember cage
+    const staffX = r * 0.86;
+    const staffY = -r * 0.68 + sway * 0.7;
     ctx.strokeStyle = '#755342';
     ctx.lineWidth = 2.8;
     ctx.beginPath();
-    ctx.moveTo(r * 0.46, r * 0.78);
-    ctx.lineTo(staffX, staffY + 4);
+    ctx.moveTo(r * 0.46, r * 0.82);
+    ctx.lineTo(staffX, staffY + 8);
     ctx.stroke();
 
-    const orbR = e.intent === 'windup' ? 6.2 + e.windupProgress01 * 5.0 : 4.8;
-    ctx.fillStyle = 'rgba(255, 47, 79, 0.38)';
+    // Brass cage crescent cradling burning crimson orb
+    ctx.strokeStyle = '#c9975a';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.arc(staffX, staffY, orbR + 5, 0, Math.PI * 2);
+    ctx.arc(staffX, staffY + 1, 7.6, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+
+    const orbR = e.intent === 'windup' ? 6.2 + e.windupProgress01 * 4.8 : 4.8;
+    ctx.fillStyle = 'rgba(255, 42, 74, 0.42)';
+    ctx.beginPath();
+    ctx.arc(staffX, staffY, orbR + 5.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#ff2f4f';
-    ctx.strokeStyle = '#ffccd4';
-    ctx.lineWidth = 1.2;
+    ctx.fillStyle = '#ff264a';
+    ctx.strokeStyle = '#ffe0e4';
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.arc(staffX, staffY, orbR, 0, Math.PI * 2);
     ctx.fill();
@@ -1588,7 +1966,7 @@ export function drawSculptedEnemy(
     // Layered forged-iron domed shoulder pauldrons w/ sunlit rim bevel
     for (const dir of [-1, 1] as const) {
       const pg = ctx.createRadialGradient(dir * r * 0.85, -r * 0.38, 2, dir * r * 0.8, -r * 0.2, r * 0.58);
-      pg.addColorStop(0, flash ? '#fff4e6' : '#7a6054');
+      pg.addColorStop(0, flash ? '#d8a684' : '#7a6054');
       pg.addColorStop(0.55, '#3b2822');
       pg.addColorStop(1, '#180f0c');
       ctx.fillStyle = pg;
@@ -1608,8 +1986,8 @@ export function drawSculptedEnemy(
 
     // Cracked-basalt armored torso cuirass
     const bGrad = ctx.createLinearGradient(-r * 0.85, -r * 0.9, r * 0.85, r * 0.6);
-    bGrad.addColorStop(0, flash ? '#fff4e6' : staggered ? '#755c50' : '#5e463d');
-    bGrad.addColorStop(0.45, flash ? '#f5c0b2' : staggered ? '#4f3a32' : '#2d1e19');
+    bGrad.addColorStop(0, flash ? '#c89272' : staggered ? '#755c50' : '#5e463d');
+    bGrad.addColorStop(0.45, flash ? '#7e4a3b' : staggered ? '#4f3a32' : '#2d1e19');
     bGrad.addColorStop(1, '#120a09');
     ctx.fillStyle = bGrad;
     ctx.strokeStyle = e.interruptibleNow ? '#fff6cf' : INK;
@@ -1910,40 +2288,82 @@ export function drawSculptedEnemy(
     ctx.restore();
   }
 
-  // Zero-puddle body-attached statuses (resin / ember / tide / brittle / seeds)
+  // Zero-puddle sculpted body-attached statuses (resin / ember / tide / brittle / seeds)
   if (e.resin) {
-    ctx.strokeStyle = '#d18e4d';
-    ctx.lineWidth = 2.6;
-    ctx.strokeRect(-r - 3, -r - 8, 6, 6);
-    ctx.strokeRect(r - 3, r - 8, 6, 6);
+    // Glossy dripping amber resin teardrops (replaces bare square corner boxes!)
+    for (const [ox, oy, sr] of [
+      [-r * 0.9, -r * 0.55, 4.2],
+      [r * 0.88, -r * 0.25, 3.6],
+    ] as const) {
+      ctx.fillStyle = '#e08e32';
+      ctx.strokeStyle = '#3b1c06';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy - sr * 1.4);
+      ctx.quadraticCurveTo(ox + sr, oy, ox, oy + sr);
+      ctx.quadraticCurveTo(ox - sr, oy, ox, oy - sr * 1.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffe5ad';
+      ctx.beginPath();
+      ctx.arc(ox - sr * 0.25, oy - sr * 0.1, sr * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   if (e.ember) {
-    ctx.fillStyle = '#ff7b3b';
+    // Flickering kiln flame tongue licking enemy shoulder
+    const flick = Math.sin(tick * 0.45 + e.id) * 2;
+    ctx.fillStyle = '#ff6b26';
+    ctx.strokeStyle = '#3b1206';
+    ctx.lineWidth = 1.0;
     ctx.beginPath();
-    ctx.arc(r * 0.72, -r * 1.05, 4.2, 0, Math.PI * 2);
+    ctx.moveTo(r * 0.45, -r * 0.72);
+    ctx.quadraticCurveTo(r * 0.96, -r * 1.15 + flick, r * 0.72, -r * 1.5 + flick * 0.6);
+    ctx.quadraticCurveTo(r * 0.48, -r * 1.15, r * 0.45, -r * 0.72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff1b5';
+    ctx.beginPath();
+    ctx.arc(r * 0.66, -r * 0.96, 2.1, 0, Math.PI * 2);
     ctx.fill();
   }
   if (e.tide) {
-    ctx.fillStyle = '#48c8e6';
+    // Curling turquoise wave crest mark
+    ctx.strokeStyle = '#5ee0f5';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(-r * 0.9, -8, 4.0, 0, Math.PI * 2);
+    ctx.arc(-r * 0.86, -8, 5.2, Math.PI * 0.45, Math.PI * 1.6);
+    ctx.stroke();
+    ctx.fillStyle = '#ebffff';
+    ctx.beginPath();
+    ctx.arc(-r * 0.86 - 3, -12, 1.8, 0, Math.PI * 2);
     ctx.fill();
   }
   if (e.brittle) {
-    ctx.strokeStyle = '#c8f7ff';
+    ctx.strokeStyle = '#ccf7ff';
     ctx.lineWidth = 2.0;
+    ctx.setLineDash([5, 4]);
     ctx.beginPath();
     ctx.arc(0, -8, r + 6, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.setLineDash([]);
   }
   for (let s = 0; s < e.seedCount; s += 1) {
+    const sx = (s - (e.seedCount - 1) * 0.5) * 8;
     ctx.fillStyle = '#8bd454';
-    ctx.strokeStyle = '#254a0e';
-    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = '#1f420a';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc((s - (e.seedCount - 1) * 0.5) * 7, -r - 16, 3.4, 0, Math.PI * 2);
+    ctx.arc(sx, -r - 17, 3.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = '#f2ffcf';
+    ctx.beginPath();
+    ctx.arc(sx - 1.1, -r - 18.2, 1.2, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   ctx.restore();
@@ -1957,19 +2377,26 @@ export function drawSculptedKiln(
   ctx.save();
   ctx.translate(k.x, k.y);
   const r = k.radius;
+  const warming = !k.hot && k.heat01 > 0.5;
 
-  // Floor pad & warm radiance when HOT (drawn softly under plinth)
+  // Floor pad & warm sunlit halo strictly when HOT (calm golden-amber, NEVER danger crimson!)
   if (k.hot) {
-    const floorGlow = ctx.createRadialGradient(0, 6, r * 0.2, 0, 6, r + 38);
-    floorGlow.addColorStop(0, 'rgba(255, 224, 152, 0.36)');
-    floorGlow.addColorStop(1, 'rgba(255, 224, 152, 0)');
+    const pulse = 1 + Math.sin(state.tick * 0.12 + k.id) * 0.05;
+    const floorGlow = ctx.createRadialGradient(0, 6, r * 0.2, 0, 6, (r + 42) * pulse);
+    floorGlow.addColorStop(0, 'rgba(255, 232, 166, 0.42)');
+    floorGlow.addColorStop(0.55, 'rgba(235, 178, 86, 0.18)');
+    floorGlow.addColorStop(1, 'rgba(235, 178, 86, 0)');
     ctx.fillStyle = floorGlow;
     ctx.beginPath();
-    ctx.arc(0, 6, r + 38, 0, Math.PI * 2);
+    ctx.arc(0, 6, (r + 42) * pulse, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  ctx.strokeStyle = k.hot ? 'rgba(255, 246, 214, 0.92)' : 'rgba(232, 206, 174, 0.26)';
+  ctx.strokeStyle = k.hot
+    ? 'rgba(255, 248, 214, 0.94)'
+    : warming
+      ? 'rgba(238, 192, 118, 0.5)'
+      : 'rgba(218, 198, 172, 0.24)';
   ctx.lineWidth = k.hot ? 3 : 1.8;
   if (k.hot) ctx.setLineDash([7, 5]);
   ctx.beginPath();
@@ -1977,10 +2404,10 @@ export function drawSculptedKiln(
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Calm brass-sand heat progress ring (never confused with crimson enemy rings!)
+  // Calm brass-sand heat progress ring (unmistakably non-combat UI!)
   if (!k.hot) {
-    ctx.strokeStyle = k.heat01 > 0.5 ? '#e8c488' : '#b29b7e';
-    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = warming ? '#f0be6e' : '#a8947d';
+    ctx.lineWidth = warming ? 3.8 : 3.0;
     ctx.beginPath();
     ctx.arc(0, 8, r + 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k.heat01);
     ctx.stroke();
@@ -1993,98 +2420,175 @@ export function drawSculptedKiln(
   }
 
   // Long morning-sun cast shadow
-  ctx.fillStyle = 'rgba(26, 12, 7, 0.45)';
+  ctx.fillStyle = 'rgba(26, 12, 7, 0.48)';
   ctx.beginPath();
-  ctx.ellipse(10, 14, r * 1.18, r * 0.58, 0, 0, Math.PI * 2);
+  ctx.ellipse(11, 15, r * 1.24, r * 0.62, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Raised circular stone plinth base
-  ctx.fillStyle = '#9c8266';
+  // Stepped carved limestone plinth apron
+  ctx.fillStyle = '#8b735a';
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.0;
   ctx.beginPath();
-  ctx.ellipse(0, 9, r * 1.04, r * 0.58, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 10, r * 1.14, r * 0.64, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#bfa685';
+  ctx.beginPath();
+  ctx.ellipse(0, 7, r * 1.0, r * 0.54, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Extruded 2.5D upright beehive terracotta brick kiln dome!
-  const domeGrad = ctx.createRadialGradient(-r * 0.36, -r * 0.62, r * 0.14, 0, -r * 0.25, r * 1.18);
+  // Extruded Mediterranean masonry dome-kiln!
+  // Distinct 3-state color language: Cold (cool slate clay) -> Warming (terracotta) -> Hot (sunlit golden-terracotta)
+  const domeGrad = ctx.createRadialGradient(-r * 0.36, -r * 0.64, r * 0.14, 0, -r * 0.22, r * 1.22);
   if (k.hot) {
-    domeGrad.addColorStop(0, '#d87e4b');
-    domeGrad.addColorStop(0.55, '#a14d2d');
-    domeGrad.addColorStop(1, '#582515');
+    domeGrad.addColorStop(0, '#f0a958');
+    domeGrad.addColorStop(0.5, '#ba642e');
+    domeGrad.addColorStop(1, '#632e12');
+  } else if (warming) {
+    domeGrad.addColorStop(0, '#c48358');
+    domeGrad.addColorStop(0.55, '#8c5338');
+    domeGrad.addColorStop(1, '#47261a');
   } else {
-    domeGrad.addColorStop(0, '#996f59');
-    domeGrad.addColorStop(0.55, '#6d4a3a');
-    domeGrad.addColorStop(1, '#3c241b');
+    domeGrad.addColorStop(0, '#8d8076');
+    domeGrad.addColorStop(0.55, '#61544d');
+    domeGrad.addColorStop(1, '#332925');
   }
   ctx.fillStyle = domeGrad;
-  ctx.strokeStyle = k.hot ? '#fff2d0' : INK;
-  ctx.lineWidth = k.hot ? 2.4 : 2.0;
+  ctx.strokeStyle = k.hot ? '#fff4d4' : INK;
+  ctx.lineWidth = k.hot ? 2.5 : 2.1;
   ctx.beginPath();
-  ctx.moveTo(-r * 0.94, 8);
-  ctx.quadraticCurveTo(-r * 0.88, -r * 0.98, -r * 0.26, -r * 1.12);
-  ctx.lineTo(r * 0.26, -r * 1.12);
-  ctx.quadraticCurveTo(r * 0.88, -r * 0.98, r * 0.94, 8);
-  ctx.quadraticCurveTo(0, r * 0.42, -r * 0.94, 8);
+  ctx.moveTo(-r * 0.96, 8);
+  ctx.quadraticCurveTo(-r * 0.92, -r * 1.02, -r * 0.28, -r * 1.18);
+  ctx.lineTo(r * 0.28, -r * 1.18);
+  ctx.quadraticCurveTo(r * 0.92, -r * 1.02, r * 0.96, 8);
+  ctx.quadraticCurveTo(0, r * 0.42, -r * 0.96, 8);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Horizontal laid-brick courses
-  ctx.strokeStyle = 'rgba(42, 18, 10, 0.36)';
-  ctx.lineWidth = 1.3;
-  for (const by of [-r * 0.72, -r * 0.38, -r * 0.04]) {
-    const hw = by < -r * 0.6 ? r * 0.62 : by < -r * 0.2 ? r * 0.82 : r * 0.92;
+  // Horizontal laid-brick courses & staggered vertical joints
+  ctx.strokeStyle = 'rgba(38, 18, 10, 0.36)';
+  ctx.lineWidth = 1.25;
+  for (const [by, hw, off] of [
+    [-r * 0.78, r * 0.62, 0.2],
+    [-r * 0.44, r * 0.84, 0.0],
+    [-r * 0.08, r * 0.94, 0.16],
+  ] as const) {
     ctx.beginPath();
-    ctx.ellipse(0, by, hw, r * 0.14, 0, 0, Math.PI);
+    ctx.ellipse(0, by, hw, r * 0.13, 0, 0, Math.PI);
     ctx.stroke();
+    for (let bx = -hw * 0.72 + off * r; bx <= hw * 0.72; bx += r * 0.36) {
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx, by - r * 0.24);
+      ctx.stroke();
+    }
   }
 
-  // Chimney crown lip + hot flue glow
-  ctx.fillStyle = k.hot ? '#ffcf7a' : '#261712';
+  // Inlaid turquoise ceramic mosaic shoulder frieze (ties kilns to aqueduct cisterns!)
+  ctx.strokeStyle = k.hot ? '#54d4cb' : warming ? '#3c9694' : '#3c6a70';
+  ctx.lineWidth = 4.2;
+  ctx.beginPath();
+  ctx.ellipse(0, -r * 0.56, r * 0.76, r * 0.12, 0, 0.08, Math.PI - 0.08);
+  ctx.stroke();
+
+  // Riveted iron belly tension strap
+  ctx.strokeStyle = '#33221c';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.ellipse(0, -r * 0.24, r * 0.9, r * 0.13, 0, 0.06, Math.PI - 0.06);
+  ctx.stroke();
+
+  // Terracotta flue collar + inner chimney glow
+  ctx.fillStyle = k.hot ? '#ffebb0' : warming ? '#d47c3e' : '#241814';
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.ellipse(0, -r * 1.12, r * 0.3, r * 0.12, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, -r * 1.18, r * 0.34, r * 0.13, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Vaulted front hearth doorway
-  ctx.fillStyle = k.hot ? '#fff2c4' : k.heat01 > 0.55 ? '#c45b2b' : '#24140f';
+  // Vaulted stone-arch voussoir hearth doorway
+  ctx.fillStyle = '#c4a984';
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(-11, 14);
-  ctx.lineTo(-11, -2);
-  ctx.arc(0, -2, 11, Math.PI, 0);
-  ctx.lineTo(11, 14);
+  ctx.moveTo(-15, 14);
+  ctx.lineTo(-15, -3);
+  ctx.arc(0, -3, 15, Math.PI, 0);
+  ctx.lineTo(15, 14);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Cast-bronze bell hanging from iron yoke when HOT
-  if (k.hot) {
-    const swing = Math.sin(state.tick * 0.2) * 0.2;
-    ctx.strokeStyle = '#332018';
-    ctx.lineWidth = 2.4;
+  const coalPulse = 0.85 + Math.sin(state.tick * 0.22 + k.id * 2) * 0.15;
+  ctx.fillStyle = k.hot ? '#fff4cc' : warming ? '#e09142' : '#241612';
+  ctx.beginPath();
+  ctx.moveTo(-10.5, 14);
+  ctx.lineTo(-10.5, -2);
+  ctx.arc(0, -2, 10.5, Math.PI, 0);
+  ctx.lineTo(10.5, 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  if (warming) {
+    // Glowing amber coals flickering behind iron grate
+    ctx.fillStyle = `rgba(255, 224, 128, ${coalPulse.toFixed(2)})`;
     ctx.beginPath();
-    ctx.moveTo(-11, -r * 1.08);
-    ctx.lineTo(-11, -r * 1.48);
-    ctx.lineTo(11, -r * 1.48);
-    ctx.lineTo(11, -r * 1.08);
+    ctx.ellipse(0, 9, 7, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (!k.hot) {
+    ctx.strokeStyle = '#33221c';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-4, -10);
+    ctx.lineTo(-4, 13);
+    ctx.moveTo(4, -10);
+    ctx.lineTo(4, 13);
+    ctx.stroke();
+  }
+
+  // Cast-bronze bell hanging from iron yoke + miniature turquoise pennant when HOT!
+  if (k.hot) {
+    const swing = Math.sin(state.tick * 0.2) * 0.22;
+    ctx.strokeStyle = '#332018';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-12, -r * 1.12);
+    ctx.lineTo(-12, -r * 1.56);
+    ctx.lineTo(12, -r * 1.56);
+    ctx.lineTo(12, -r * 1.12);
+    ctx.stroke();
+
+    // Small festive turquoise pennant waving atop hot yoke
+    const wave = Math.sin(state.tick * 0.18 + k.id) * 3;
+    ctx.fillStyle = '#2fa89f';
+    ctx.strokeStyle = '#183838';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(12, -r * 1.56);
+    ctx.lineTo(29, -r * 1.62 + wave);
+    ctx.lineTo(25, -r * 1.48 + wave * 0.8);
+    ctx.lineTo(29, -r * 1.38 + wave * 0.6);
+    ctx.lineTo(12, -r * 1.36);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
 
     ctx.save();
-    ctx.translate(0, -r * 1.46);
+    ctx.translate(0, -r * 1.54);
     ctx.rotate(swing);
-    ctx.fillStyle = '#c98838';
-    ctx.strokeStyle = '#fff4d6';
+    ctx.fillStyle = '#d4943a';
+    ctx.strokeStyle = '#fff6dc';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.arc(0, 4, 6.8, Math.PI, 0);
-    ctx.lineTo(8.5, 11);
-    ctx.lineTo(-8.5, 11);
+    ctx.arc(0, 4, 7.2, Math.PI, 0);
+    ctx.lineTo(9.2, 12);
+    ctx.lineTo(-9.2, 12);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -2096,7 +2600,7 @@ export function drawSculptedKiln(
       ctx.strokeStyle = '#fffaf0';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.roundRect(px - 5, -r - 36, 10, 10, 2);
+      ctx.roundRect(px - 5, -r - 40, 10, 10, 2);
       ctx.fill();
       ctx.stroke();
       px += 14;
@@ -2106,22 +2610,22 @@ export function drawSculptedKiln(
       ctx.strokeStyle = '#4e2e0b';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(px, -r - 31, 5, 0, Math.PI * 2);
+      ctx.arc(px, -r - 35, 5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(34, 18, 12, 0.92)';
-    ctx.strokeStyle = '#b9884a';
-    ctx.lineWidth = 1.2;
+    ctx.fillStyle = 'rgba(22, 16, 12, 0.94)';
+    ctx.strokeStyle = '#5ee0d4';
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.roundRect(-27, 20, 54, 17, 5);
+    ctx.roundRect(-30, 21, 60, 18, 5);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#fff6dc';
+    ctx.fillStyle = '#eafffc';
     ctx.font = 'bold 9.5px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('KILN · E', 0, 28.8);
+    ctx.fillText('RING · E', 0, 30.2);
   }
   ctx.restore();
 }
@@ -2135,20 +2639,20 @@ export function drawSculptedPillar(
   const scale = 1 + p.pulse01 * 0.14;
   const r = p.radius * scale;
 
-  // Ground resonance ring
-  ctx.strokeStyle = p.ready01 >= 1 ? 'rgba(220, 255, 248, 0.65)' : 'rgba(220, 204, 180, 0.22)';
-  ctx.lineWidth = 2.4;
+  // Ground acoustic resonance ring
+  ctx.strokeStyle = p.ready01 >= 1 ? 'rgba(130, 245, 232, 0.72)' : 'rgba(220, 204, 180, 0.24)';
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.ellipse(0, 8, r + 13, (r + 13) * 0.56, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p.ready01);
+  ctx.ellipse(0, 8, r + 14, (r + 14) * 0.56, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p.ready01);
   ctx.stroke();
 
-  // Cast shadow
-  ctx.fillStyle = 'rgba(24, 12, 7, 0.45)';
+  // Long morning-sun cast shadow
+  ctx.fillStyle = 'rgba(22, 11, 7, 0.48)';
   ctx.beginPath();
-  ctx.ellipse(9, 13, r * 1.15, r * 0.58, 0, 0, Math.PI * 2);
+  ctx.ellipse(10, 14, r * 1.22, r * 0.6, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const drawOct = (rad: number, oy: number, sy: number = 0.68): void => {
+  const drawOct = (rad: number, oy: number, sy: number = 0.62): void => {
     ctx.beginPath();
     for (let i = 0; i < 8; i += 1) {
       const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
@@ -2160,62 +2664,104 @@ export function drawSculptedPillar(
     ctx.closePath();
   };
 
-  // Lower carved plinth base
-  ctx.fillStyle = '#9c8368';
+  // Stepped two-tier carved octagonal limestone plinth
+  ctx.fillStyle = '#8d745a';
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.0;
-  drawOct(r * 1.08, 7, 0.62);
+  drawOct(r * 1.18, 9, 0.62);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#b99f7f';
+  drawOct(r * 0.96, 4, 0.58);
   ctx.fill();
   ctx.stroke();
 
-  // Vertical extruded octagonal limestone column shaft (true 2.5D silhouette!)
-  const shaftH = 26;
-  const shGrad = ctx.createLinearGradient(-r * 0.8, 0, r * 0.8, 0);
-  shGrad.addColorStop(0, '#e3d2b6');
-  shGrad.addColorStop(0.55, '#bfa584');
-  shGrad.addColorStop(1, '#7d644b');
+  // Tapered extruded octagonal obelisk resonator shaft!
+  const shaftH = 34;
+  const shGrad = ctx.createLinearGradient(-r * 0.72, 0, r * 0.72, 0);
+  shGrad.addColorStop(0, '#ebe0ca');
+  shGrad.addColorStop(0.5, '#bfa584');
+  shGrad.addColorStop(1, '#755c44');
   ctx.fillStyle = shGrad;
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.0;
   ctx.beginPath();
-  ctx.rect(-r * 0.72, -shaftH + 2, r * 1.44, shaftH + 4);
-  ctx.fill();
-  ctx.stroke();
-
-  // Fluted vertical carving accents
-  ctx.strokeStyle = 'rgba(54, 34, 20, 0.32)';
-  ctx.lineWidth = 1.4;
-  for (const fx of [-r * 0.34, 0, r * 0.34]) {
-    ctx.beginPath();
-    ctx.moveTo(fx, -shaftH + 4);
-    ctx.lineTo(fx, 4);
-    ctx.stroke();
-  }
-
-  // Beveled top cornice cap
-  const capGrad = ctx.createLinearGradient(-r, -shaftH - r * 0.5, r, -shaftH + r * 0.5);
-  capGrad.addColorStop(0, p.pulse01 > 0.2 ? '#ffffff' : '#f2e4cc');
-  capGrad.addColorStop(1, '#a68c6e');
-  ctx.fillStyle = capGrad;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.0;
-  drawOct(r * 0.96, -shaftH, 0.6);
-  ctx.fill();
-  ctx.stroke();
-
-  // Floating acoustic turquoise resonator crystal jewel
-  const floatY = -shaftH - 12 + (p.ready01 >= 1 ? Math.sin(p.pulse01 * 5) * 2 : 0);
-  ctx.fillStyle = p.ready01 >= 1 ? '#5ae0d0' : '#7b6c60';
-  ctx.strokeStyle = p.ready01 >= 1 ? '#eafffa' : INK;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(0, floatY - 10);
-  ctx.lineTo(7, floatY);
-  ctx.lineTo(0, floatY + 10);
-  ctx.lineTo(-7, floatY);
+  ctx.moveTo(-r * 0.72, 4);
+  ctx.lineTo(-r * 0.56, -shaftH + 2);
+  ctx.lineTo(r * 0.56, -shaftH + 2);
+  ctx.lineTo(r * 0.72, 4);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+
+  // Vertical inlaid turquoise glaze resonance channel
+  ctx.fillStyle = p.ready01 >= 1 ? '#45cfc0' : '#46686e';
+  ctx.fillRect(-3.2, -shaftH + 6, 6.4, shaftH - 6);
+  ctx.strokeStyle = 'rgba(235, 255, 252, 0.45)';
+  ctx.lineWidth = 1.0;
+  ctx.strokeRect(-3.2, -shaftH + 6, 6.4, shaftH - 6);
+
+  // Forged bronze harmonic collar rings
+  ctx.fillStyle = '#9e7a4f';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.2;
+  ctx.fillRect(-r * 0.66, -12, r * 1.32, 4.5);
+  ctx.strokeRect(-r * 0.66, -12, r * 1.32, 4.5);
+  ctx.fillRect(-r * 0.6, -shaftH + 4, r * 1.2, 4.2);
+  ctx.strokeRect(-r * 0.6, -shaftH + 4, r * 1.2, 4.2);
+
+  // Beveled top cornice cap
+  const capGrad = ctx.createLinearGradient(-r, -shaftH - r * 0.4, r, -shaftH + r * 0.4);
+  capGrad.addColorStop(0, p.pulse01 > 0.2 ? '#ffffff' : '#f4e8d2');
+  capGrad.addColorStop(1, '#a08566');
+  ctx.fillStyle = capGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.0;
+  drawOct(r * 0.9, -shaftH, 0.56);
+  ctx.fill();
+  ctx.stroke();
+
+  // Notched bronze crown prongs cradling hovering diamond-cut acoustic crystal!
+  const floatY = -shaftH - 16 + (p.ready01 >= 1 ? Math.sin(p.pulse01 * 5) * 2 : 0);
+  ctx.strokeStyle = '#6e4e2d';
+  ctx.lineWidth = 2.2;
+  for (const dir of [-1, 1] as const) {
+    ctx.beginPath();
+    ctx.moveTo(dir * 8, -shaftH - 2);
+    ctx.lineTo(dir * 12, floatY + 2);
+    ctx.stroke();
+  }
+
+  if (p.ready01 >= 1) {
+    const aura = ctx.createRadialGradient(0, floatY, 2, 0, floatY, 18);
+    aura.addColorStop(0, 'rgba(130, 250, 238, 0.58)');
+    aura.addColorStop(1, 'rgba(130, 250, 238, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, floatY, 18, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = p.ready01 >= 1 ? '#52e3d4' : '#736559';
+  ctx.strokeStyle = p.ready01 >= 1 ? '#eafffc' : INK;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(0, floatY - 12);
+  ctx.lineTo(8.5, floatY);
+  ctx.lineTo(0, floatY + 12);
+  ctx.lineTo(-8.5, floatY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Crisp crystal inner specular facet
+  ctx.fillStyle = p.ready01 >= 1 ? '#d8fffb' : '#9c8f83';
+  ctx.beginPath();
+  ctx.moveTo(0, floatY - 9);
+  ctx.lineTo(4.2, floatY - 1);
+  ctx.lineTo(0, floatY + 2);
+  ctx.lineTo(-3.2, floatY - 2);
+  ctx.closePath();
+  ctx.fill();
 
   ctx.restore();
 }
