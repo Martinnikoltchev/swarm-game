@@ -17,7 +17,7 @@ concurrency:
 jobs:
   verify-online:
     name: TypeScript + Sim Gates + Node/WebKit/Firefox Parity
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
 
     steps:
@@ -35,9 +35,9 @@ jobs:
           path: |
             ~/.npm
             ~/.cache/ms-playwright
-          key: ci-online-${{ runner.os }}-ts5.7-pw1.52.0-v1
+          key: ci-online-ubuntu24-ts5.7-pw-v2
           restore-keys: |
-            ci-online-${{ runner.os }}-ts5.7-pw1.52.0-
+            ci-online-ubuntu24-ts5.7-pw-
 
       - name: Strict TypeScript typecheck (tsc --noEmit)
         run: |
@@ -76,7 +76,7 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/ci-pw
           printf '{"private":true}\n' > /tmp/ci-pw/package.json
-          npm --prefix /tmp/ci-pw install --no-save --no-audit --no-fund playwright@1.52.0
+          npm --prefix /tmp/ci-pw install --no-save --no-audit --no-fund playwright@latest
           /tmp/ci-pw/node_modules/.bin/playwright install --with-deps webkit firefox
 
       - name: Cross-engine determinism parity (Node V8 vs WebKit vs Firefox)
