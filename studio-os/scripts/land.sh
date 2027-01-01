@@ -172,5 +172,9 @@ gh pr merge "$PR_URL" --merge --delete-branch --match-head-commit "$(git rev-par
 }
 
 git fetch -q origin main
-git branch -f main origin/main
+if [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ]; then
+  git merge --ff-only -q origin/main
+else
+  git branch -f main origin/main
+fi
 echo "[land] Landed $CURRENT_BRANCH cleanly onto main via audited PR: $PR_URL"
