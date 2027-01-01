@@ -26,7 +26,21 @@ for (const bandId of ['vanguard', 'bastion']) {
   let state = sim.createInitialState(90123001, { bandId, chorusMode: 'chorus', startingGuardians: 2 });
   let ticks = 0;
   const maxTicks = 60 * 90;
-  while (ticks < maxTicks && state.phase === 'running') {
+  while (ticks < maxTicks && state.phase !== 'lost') {
+    if (state.phase === 'level_up') {
+      state = sim.stepSim(state, {
+        players: [{ moveX: 0, moveY: 0, strike: false, togglePause: false, restart: false, bandSelect: 0, draftCmd: { type: 'level_pick', cardIndex: 0, target: { kind: 'hero' } } }],
+      });
+      ticks += 1;
+      continue;
+    }
+    if (state.phase === 'kiln') {
+      state = sim.stepSim(state, {
+        players: [{ moveX: 0, moveY: 0, strike: false, togglePause: false, restart: false, bandSelect: 0, draftCmd: { type: 'kiln_close' } }],
+      });
+      ticks += 1;
+      continue;
+    }
     state = sim.stepSim(state, IDLE_FRAME);
     ticks += 1;
   }
@@ -41,7 +55,21 @@ for (const bandId of ['vanguard', 'bastion']) {
   assert.equal(state.guardians.length, 0, '[canary] No-Band run must start with 0 guardians');
   let ticks = 0;
   const maxTicks = 60 * 120;
-  while (ticks < maxTicks && state.phase === 'running') {
+  while (ticks < maxTicks && state.phase !== 'lost') {
+    if (state.phase === 'level_up') {
+      state = sim.stepSim(state, {
+        players: [{ moveX: 0, moveY: 0, strike: false, togglePause: false, restart: false, bandSelect: 0, draftCmd: { type: 'level_pick', cardIndex: 0, target: { kind: 'hero' } } }],
+      });
+      ticks += 1;
+      continue;
+    }
+    if (state.phase === 'kiln') {
+      state = sim.stepSim(state, {
+        players: [{ moveX: 0, moveY: 0, strike: false, togglePause: false, restart: false, bandSelect: 0, draftCmd: { type: 'kiln_close' } }],
+      });
+      ticks += 1;
+      continue;
+    }
     let ax = 0;
     let ay = 0;
     for (const e of state.enemies) {
