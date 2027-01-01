@@ -994,9 +994,11 @@ export function drawSculptedGuardian(
   ctx: CanvasRenderingContext2D,
   g: RenderState['guardians'][number],
   state: RenderState,
+  pulse01 = 0,
+  hitFlash01 = 0,
 ): void {
   const pal = GLAZE_PALETTE[g.glaze];
-  const pulseScale = 1 + g.pulse01 * 0.2;
+  const pulseScale = 1 + pulse01 * 0.2;
   const r = g.radius * 1.24 * pulseScale * (g.pieces >= 2 ? 1.07 : 1);
 
   if (g.shattered) {
@@ -1084,9 +1086,9 @@ export function drawSculptedGuardian(
     r,
     g.glaze,
     state.tick,
-    g.pulse01,
+    pulse01,
     g.gilded,
-    g.hitFlash01 > 0.55,
+    hitFlash01 > 0.35,
     false,
   );
   ctx.restore();
@@ -1201,12 +1203,17 @@ export function drawSculptedPortrait(
   ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
 }
 
-export function drawSculptedHero(ctx: CanvasRenderingContext2D, state: RenderState): void {
+export function drawSculptedHero(
+  ctx: CanvasRenderingContext2D,
+  state: RenderState,
+  hitFlash01 = 0,
+  strikeSwing01 = 0,
+): void {
   const h = state.hero;
   const r = h.radius * 1.18;
   const flipX = h.facingX < -0.1 ? -1 : 1;
   const invulnBlink = h.invuln01 > 0 && Math.floor(state.tick / 3) % 2 === 0;
-  const strikeSwing = Math.max(0, state.chorus.recentStrikeFlash01);
+  const strikeSwing = Math.max(0, strikeSwing01);
   const bob = Math.sin(state.tick * 0.16) * 2.0;
 
   // Segmented Tier-1 locator ring hugging the flagstones
@@ -1295,8 +1302,8 @@ export function drawSculptedHero(ctx: CanvasRenderingContext2D, state: RenderSta
 
   // Broad slate-iron pauldrons + Porcelain breastplate
   const torsoGrad = ctx.createLinearGradient(-r * 0.7, -r * 0.3, r * 0.7, r * 0.5);
-  torsoGrad.addColorStop(0, h.hitFlash01 > 0.2 ? '#ffaba2' : '#4a6274');
-  torsoGrad.addColorStop(1, h.hitFlash01 > 0.2 ? '#d9534f' : '#1f2d38');
+  torsoGrad.addColorStop(0, hitFlash01 > 0.2 ? '#ffaba2' : '#4a6274');
+  torsoGrad.addColorStop(1, hitFlash01 > 0.2 ? '#d9534f' : '#1f2d38');
   ctx.fillStyle = torsoGrad;
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.2;
@@ -1333,7 +1340,7 @@ export function drawSculptedHero(ctx: CanvasRenderingContext2D, state: RenderSta
   ctx.save();
   ctx.translate(0, -r * 0.62 - splitOff * 0.5);
   const hGrad = ctx.createRadialGradient(-3, -4, 1, 0, 0, r * 0.62);
-  if (h.hitFlash01 > 0.2) {
+  if (hitFlash01 > 0.2) {
     hGrad.addColorStop(0, '#ffe4e0');
     hGrad.addColorStop(1, '#f09c94');
   } else {
@@ -1405,10 +1412,11 @@ export function drawSculptedEnemy(
   ctx: CanvasRenderingContext2D,
   e: RenderState['enemies'][number],
   tick: number,
+  hitFlash01 = 0,
 ): void {
   const role: EnemyRole = e.role;
   const r = e.radius;
-  const flash = e.hitFlash01 > 0.2;
+  const flash = hitFlash01 > 0.2;
   const flipX = e.facingX < -0.1 ? -1 : 1;
 
   // Grounded morning-sun cast shadow (zero harsh white sticker outline!)
@@ -2129,10 +2137,11 @@ export function drawSculptedKiln(
 export function drawSculptedPillar(
   ctx: CanvasRenderingContext2D,
   p: RenderState['pillars'][number],
+  pulse01 = 0,
 ): void {
   ctx.save();
   ctx.translate(p.x, p.y);
-  const scale = 1 + p.pulse01 * 0.14;
+  const scale = 1 + pulse01 * 0.14;
   const r = p.radius * scale;
 
   // Ground resonance ring
@@ -2194,7 +2203,7 @@ export function drawSculptedPillar(
 
   // Beveled top cornice cap
   const capGrad = ctx.createLinearGradient(-r, -shaftH - r * 0.5, r, -shaftH + r * 0.5);
-  capGrad.addColorStop(0, p.pulse01 > 0.2 ? '#ffffff' : '#f2e4cc');
+  capGrad.addColorStop(0, pulse01 > 0.2 ? '#ffffff' : '#f2e4cc');
   capGrad.addColorStop(1, '#a68c6e');
   ctx.fillStyle = capGrad;
   ctx.strokeStyle = INK;
@@ -2204,7 +2213,7 @@ export function drawSculptedPillar(
   ctx.stroke();
 
   // Floating acoustic turquoise resonator crystal jewel
-  const floatY = -shaftH - 12 + (p.ready01 >= 1 ? Math.sin(p.pulse01 * 5) * 2 : 0);
+  const floatY = -shaftH - 12 + (p.ready01 >= 1 ? Math.sin(pulse01 * 5) * 2 : 0);
   ctx.fillStyle = p.ready01 >= 1 ? '#5ae0d0' : '#7b6c60';
   ctx.strokeStyle = p.ready01 >= 1 ? '#eafffa' : INK;
   ctx.lineWidth = 1.6;

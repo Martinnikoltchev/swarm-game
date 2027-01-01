@@ -14,8 +14,9 @@ fi
 CANDIDATE_DIR="$(cd "$1" && pwd)"
 BASE_DIR="$(cd "$2" && pwd)"
 VERIFY_DIR="$BASE_DIR/packages/verify"
+LOCK_PATH="$VERIFY_DIR/protocol-lock.json"
 
-echo "[check] Running trusted gate from base=$BASE_DIR against candidate=$CANDIDATE_DIR"
+echo "[check] Running Studio v2.1 trusted gate from base=$BASE_DIR against candidate=$CANDIDATE_DIR"
 
 # 1. Defense-in-depth Hard Floor guards
 if [ -f "$CANDIDATE_DIR/studio/HALT" ] || [ -f "$BASE_DIR/studio/HALT" ]; then
@@ -28,13 +29,18 @@ cmp -s "$CANDIDATE_DIR/studio/ROOT_ASK.md" "$BASE_DIR/studio/ROOT_ASK.md" || {
   exit 1
 }
 
+if [ ! -f "$LOCK_PATH" ]; then
+  echo "[check] REFUSED: missing trusted protocol lock at $LOCK_PATH" >&2
+  exit 1
+fi
+
 # 2. Isolated trusted build via base/packages/verify/build-trusted.mjs
 TMP_OUT="$(mktemp -d)"
 trap 'rm -rf "$TMP_OUT"' EXIT
 
 node "$VERIFY_DIR/build-trusted.mjs" "$CANDIDATE_DIR" "$TMP_OUT"
 
-# 3. Canonical purity/determinism lint + vendor byte-equality check
+# 3. Canonical purity/determinism lint + dist & vendor byte-equality check
 node "$VERIFY_DIR/lint-sim-core.mjs" "$CANDIDATE_DIR" "$TMP_OUT/sim-core/dist"
 
 # 4. Candidate unit tests executed against trusted-transpiled dist
@@ -42,31 +48,16 @@ if [ -d "$TMP_OUT/sim-core/tests" ]; then
   node --test "$TMP_OUT/sim-core/tests/"*.test.mjs
 fi
 
-# 5. Strictly bind trusted-side vault by exact (protocolVersion, protocolHash) pair.
-SELECTED_VAULT="$(node --input-type=module -e "
-  import { pathToFileURL } from 'node:url';
-  import path from 'node:path';
-  const sim = await import(pathToFileURL(path.resolve(process.argv[1], 'index.js')).href);
-  const v = sim.SIM_PROTOCOL_VERSION;
-  const h = sim.SIM_PROTOCOL_HASH;
-  if (v === 4 && h === '1637e927') {
-    console.log('v04-replay-vault.json');
-  } else {
-    console.error('[check] REFUSED: unapproved (protocolVersion, protocolHash) pair: v' + v + ' / ' + h);
-    process.exit(1);
-  }
-" "$TMP_OUT/sim-core/dist")"
+# 5. Protocol-invariant semantic replay suite + compact protocol-lock.json gate
+node "$VERIFY_DIR/verify-replay-vault.mjs" "$TMP_OUT/sim-core/dist" "$LOCK_PATH"
 
-VAULT_PATH="$VERIFY_DIR/holdouts/$SELECTED_VAULT"
-echo "[check] Selected trusted holdout vault: $SELECTED_VAULT"
+# 6. Multi-tier playable bot matrix (structural failure canaries + positive winnability canary)
+node "$VERIFY_DIR/eval-bots.mjs" "$TMP_OUT/sim-core/dist"
 
-# 6. Independent holdout Replay Vault, deep-freeze mutation, round-trip & fuzz gate
-node "$VERIFY_DIR/verify-replay-vault.mjs" "$TMP_OUT/sim-core/dist" "$VAULT_PATH"
+# 7. Deterministic acoustic DSP mix sanity gate over shared live voice-capped mixer
+node "$VERIFY_DIR/verify-audio.mjs" "$TMP_OUT/web/dist/js" "$TMP_OUT/sim-core/dist"
 
-# 7. Structural failure canaries (mandatory)
-node "$VERIFY_DIR/verify-canaries.mjs" "$TMP_OUT/sim-core/dist"
-
-# 8. Independent headless Chrome cross-engine parity, liveness & zero-error gate
-python3 "$VERIFY_DIR/verify-browser.py" "$TMP_OUT/web/dist" "$VAULT_PATH"
+# 8. Independent headless Chrome real-input E2E, multi-viewport layout, rAF & Node<->Chrome parity gate
+python3 "$VERIFY_DIR/verify-browser.py" "$TMP_OUT/web/dist" "$LOCK_PATH"
 
 echo "[check] ALL TRUSTED GATES PASSED."

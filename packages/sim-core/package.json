@@ -12,7 +12,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint:sim": "node scripts/lint-sim.mjs",
+    "lint:sim": "node ../verify/lint-sim-core.mjs ../.. ./dist",
     "test": "node --test tests/*.test.mjs"
   }
 }

@@ -1,4 +1,4 @@
-export type SimPhase = 'running' | 'paused' | 'level_up' | 'kiln' | 'lost' | 'victory';
+export type SimPhase = 'title' | 'playing' | 'level_up' | 'kiln' | 'paused' | 'lost' | 'victory';
 
 export type BandId = 'vanguard' | 'bastion';
 
@@ -10,6 +10,10 @@ export type GuardianKind = 'lion' | 'crane' | 'boar' | 'owl' | 'ibis' | 'tortois
 
 export type GuardianGlaze = 'cobalt' | 'celadon' | 'ochre' | 'plum' | 'indigo' | 'jade';
 
+export type GuardianFormationRole = 'vanguard' | 'flanker' | 'support';
+
+export type GuardianAttackShape = 'cleave' | 'lance' | 'ram' | 'volley' | 'boomerang' | 'pulse';
+
 export type PayloadId =
   | 'crescendo_echo'
   | 'breaker_wedge'
@@ -20,6 +24,8 @@ export type PayloadId =
   | 'kiln_ember'
   | 'tide_surge';
 
+export type ElementalComboKind = 'flash_kiln' | 'steam' | 'brittle';
+
 export type EnemyRole = 'swarmer' | 'thrower' | 'heavy' | 'boss';
 
 export type EnemyIntent = 'move' | 'windup' | 'recover' | 'stagger';
@@ -28,78 +34,292 @@ export type LossCause = 'swarmer' | 'thrower' | 'heavy' | 'boss';
 
 export type DropKind = 'xp' | 'gold' | 'shard';
 
-export type BurstKind =
-  | 'hero_strike'
-  | 'guardian_cleave'
-  | 'guardian_lance'
-  | 'guardian_ram'
-  | 'guardian_volley'
-  | 'guardian_boomerang'
-  | 'guardian_pulse'
-  | 'pillar_echo'
-  | 'kiln_bell'
-  | 'gild_fuse'
-  | 'combo_flash_kiln'
-  | 'combo_steam'
-  | 'combo_brittle'
-  | 'seed_pop'
-  | 'heavy_slam'
-  | 'heavy_interrupt'
-  | 'ring_impact'
-  | 'shard_shatter'
-  | 'swarmer_pop'
-  | 'hero_crack';
-
-export type SoundEventKind =
-  | 'chorus_pip_1'
-  | 'chorus_pip_2'
-  | 'chorus_full'
-  | 'strike_partial'
-  | 'strike_full'
-  | 'strike_flat'
-  | 'auto_cleave'
-  | 'auto_lance'
-  | 'auto_ram'
-  | 'auto_volley'
-  | 'auto_boomerang'
-  | 'auto_pulse'
-  | 'enemy_pop'
-  | 'heavy_windup'
-  | 'heavy_interrupt'
-  | 'heavy_slam'
-  | 'thrower_cast'
-  | 'ring_impact'
-  | 'guardian_crack'
-  | 'guardian_shatter'
-  | 'guardian_reform'
-  | 'hero_crack'
-  | 'hero_shattered'
-  | 'band_switch'
-  | 'pickup_xp'
-  | 'pickup_gold'
-  | 'pickup_shard'
-  | 'level_up'
-  | 'kiln_ready'
-  | 'kiln_open'
-  | 'kiln_roll'
-  | 'kiln_lock'
+export type KilnActionKind =
+  | 'buy'
+  | 'roll'
+  | 'lock'
+  | 'unlock'
+  | 'sell'
+  | 'swap'
   | 'shard_reroll'
-  | 'piece_buy'
-  | 'guardian_sell'
-  | 'guardian_gild_fuse'
-  | 'pillar_echo'
-  | 'combo_flash_kiln'
-  | 'combo_steam'
-  | 'combo_brittle'
-  | 'seed_pop'
-  | 'boss_arrive'
-  | 'boss_break'
-  | 'victory';
+  | 'close';
 
-export interface SoundEvent {
-  kind: SoundEventKind;
-  intensity: number; // [0, 1]
-}
+/**
+ * Authoritative per-tick gameplay events (ZERO cosmetic fields or hex colors).
+ * Clients drive all bursts, particles, hit flashes, screen shake, and audio from these events.
+ */
+export type SimEvent =
+  | {
+      type: 'run_start';
+      tick: number;
+      ownerPlayerId: number;
+      bandId: BandId;
+    }
+  | {
+      type: 'chorus_pip';
+      tick: number;
+      ownerPlayerId: number;
+      litCount: number;
+      standingCount: number;
+      isFull: boolean;
+    }
+  | {
+      type: 'chorus_strike';
+      tick: number;
+      ownerPlayerId: number;
+      x: number;
+      y: number;
+      angle: number;
+      radius: number;
+      litCount: number;
+      isFull: boolean;
+      isFlat: boolean;
+      isTwinWave: boolean;
+      isEcho: boolean;
+    }
+  | {
+      type: 'guardian_attack';
+      tick: number;
+      ownerPlayerId: number;
+      guardianId: number;
+      guardianKind: GuardianKind;
+      shape: GuardianAttackShape;
+      x: number;
+      y: number;
+      targetX: number;
+      targetY: number;
+      angle: number;
+      halfArc: number;
+      range: number;
+      rayCount: number;
+      isAuto: boolean;
+      isChorus: boolean;
+      isEcho: boolean;
+      gilded: boolean;
+    }
+  | {
+      type: 'enemy_hit';
+      tick: number;
+      ownerPlayerId: number;
+      enemyId: number;
+      role: EnemyRole;
+      x: number;
+      y: number;
+      damage: number;
+      isAuto: boolean;
+      isCrit: boolean;
+    }
+  | {
+      type: 'enemy_killed';
+      tick: number;
+      enemyId: number;
+      role: EnemyRole;
+      x: number;
+      y: number;
+      radius: number;
+    }
+  | {
+      type: 'combo_trigger';
+      tick: number;
+      ownerPlayerId: number;
+      combo: ElementalComboKind;
+      x: number;
+      y: number;
+      radius: number;
+    }
+  | {
+      type: 'seed_pop';
+      tick: number;
+      ownerPlayerId: number;
+      enemyId: number;
+      x: number;
+      y: number;
+      seeds: number;
+      radius: number;
+    }
+  | {
+      type: 'guardian_crack';
+      tick: number;
+      ownerPlayerId: number;
+      guardianId: number;
+      guardianKind: GuardianKind;
+      x: number;
+      y: number;
+      cracks: number;
+      maxCracks: number;
+    }
+  | {
+      type: 'guardian_shatter';
+      tick: number;
+      ownerPlayerId: number;
+      guardianId: number;
+      guardianKind: GuardianKind;
+      x: number;
+      y: number;
+      gilded: boolean;
+    }
+  | {
+      type: 'guardian_reform';
+      tick: number;
+      ownerPlayerId: number;
+      guardianId: number;
+      guardianKind: GuardianKind;
+      x: number;
+      y: number;
+    }
+  | {
+      type: 'hero_crack';
+      tick: number;
+      ownerPlayerId: number;
+      x: number;
+      y: number;
+      cause: LossCause;
+      cracks: number;
+      maxCracks: number;
+    }
+  | {
+      type: 'hero_down';
+      tick: number;
+      ownerPlayerId: number;
+      x: number;
+      y: number;
+      cause: LossCause;
+    }
+  | {
+      type: 'heavy_windup';
+      tick: number;
+      enemyId: number;
+      role: 'heavy' | 'boss';
+      x: number;
+      y: number;
+      targetX: number;
+      targetY: number;
+    }
+  | {
+      type: 'heavy_slam';
+      tick: number;
+      enemyId: number;
+      role: 'heavy' | 'boss';
+      x: number;
+      y: number;
+      targetX: number;
+      targetY: number;
+      angle: number;
+      halfArc: number;
+      range: number;
+    }
+  | {
+      type: 'heavy_interrupt';
+      tick: number;
+      ownerPlayerId: number;
+      enemyId: number;
+      role: 'heavy' | 'boss';
+      x: number;
+      y: number;
+      radius: number;
+    }
+  | {
+      type: 'thrower_cast';
+      tick: number;
+      enemyId: number;
+      x: number;
+      y: number;
+      targetX: number;
+      targetY: number;
+      radius: number;
+      fromBoss: boolean;
+    }
+  | {
+      type: 'ring_impact';
+      tick: number;
+      hazardId: number;
+      x: number;
+      y: number;
+      radius: number;
+      fromBoss: boolean;
+    }
+  | {
+      type: 'pillar_pulse';
+      tick: number;
+      ownerPlayerId: number;
+      pillarId: number;
+      x: number;
+      y: number;
+      radius: number;
+    }
+  | {
+      type: 'kiln_ready';
+      tick: number;
+      kilnTier: number;
+    }
+  | {
+      type: 'kiln_ring';
+      tick: number;
+      ownerPlayerId: number;
+      kilnId: number;
+      x: number;
+      y: number;
+      radius: number;
+      kilnTier: number;
+    }
+  | {
+      type: 'kiln_action';
+      tick: number;
+      ownerPlayerId: number;
+      action: KilnActionKind;
+    }
+  | {
+      type: 'level_up';
+      tick: number;
+      ownerPlayerId: number;
+      level: number;
+    }
+  | {
+      type: 'gild_fuse';
+      tick: number;
+      ownerPlayerId: number;
+      guardianId: number;
+      guardianKind: GuardianKind;
+      x: number;
+      y: number;
+      radius: number;
+    }
+  | {
+      type: 'boss_arrive';
+      tick: number;
+      enemyId: number;
+      x: number;
+      y: number;
+    }
+  | {
+      type: 'boss_break';
+      tick: number;
+      enemyId: number;
+      x: number;
+      y: number;
+      phase: number;
+    }
+  | {
+      type: 'victory';
+      tick: number;
+      x: number;
+      y: number;
+    }
+  | {
+      type: 'pickup';
+      tick: number;
+      ownerPlayerId: number;
+      kind: DropKind;
+      x: number;
+      y: number;
+      amount: number;
+    }
+  | {
+      type: 'band_switch';
+      tick: number;
+      ownerPlayerId: number;
+      bandId: BandId;
+    };
 
 export interface SimInitOptions {
   bandId?: BandId;
@@ -107,6 +327,9 @@ export interface SimInitOptions {
   economyMode?: EconomyMode;
   startingGuardians?: 0 | 2;
   bossArrivalSec?: number;
+  playerCount?: 1 | 2 | 3 | 4;
+  startAtTitle?: boolean;
+  skipTitle?: boolean;
 }
 
 export interface NormalizedSimOptions {
@@ -115,6 +338,8 @@ export interface NormalizedSimOptions {
   economyMode: EconomyMode;
   startingGuardians: 0 | 2;
   bossArrivalSec: number;
+  playerCount: 1 | 2 | 3 | 4;
+  startAtTitle: boolean;
 }
 
 export type DraftTargetRef =
@@ -123,6 +348,10 @@ export type DraftTargetRef =
   | { kind: 'sideboard'; sideboardIndex: number };
 
 export type DraftCommand =
+  | {
+      type: 'start_run';
+      bandId?: BandId;
+    }
   | {
       type: 'level_pick';
       cardIndex: number;
@@ -172,7 +401,6 @@ export type DraftCommand =
 
 /**
  * Canonical per-player input snapshot quantized before entering the simulation.
- * New v3 fields (`interact`, `draftCmd`) stay optional so v2-shaped minimal frames work cleanly.
  */
 export interface PlayerSlotInput {
   moveX: number;
@@ -182,11 +410,12 @@ export interface PlayerSlotInput {
   restart: boolean;
   bandSelect?: 0 | 1 | 2;
   interact?: boolean;
+  startRun?: boolean;
   draftCmd?: DraftCommand | null;
 }
 
 /**
- * Slot-extensible per-tick input frame (solo uses slot 0 in v0.3; co-op appends slots later).
+ * Slot-extensible per-tick input frame (supports 1..4 co-op players cleanly).
  */
 export interface SimInputFrame {
   players: PlayerSlotInput[];
@@ -194,6 +423,7 @@ export interface SimInputFrame {
 
 export interface HeroState {
   id: number;
+  ownerPlayerId: number;
   x: number;
   y: number;
   vx: number;
@@ -204,18 +434,19 @@ export interface HeroState {
   crackCount: number;
   maxCracks: number;
   invulnTicks: number;
-  hitFlashTicks: number;
   strikeCooldownTicks: number;
   payloads: PayloadId[];
 }
 
 export interface GuardianState {
   id: number;
+  ownerPlayerId: number;
   slotIndex: number;
   kind: GuardianKind;
   label: string;
   glaze: GuardianGlaze;
   pieces: number; // 1, 2, or 3 (3 = Gild-Fused)
+  investedGold: number;
   gilded: boolean;
   maxPayloadSlots: number; // 1 at Piece 1, 2 at Piece 2/3
   payloads: PayloadId[];
@@ -230,18 +461,18 @@ export interface GuardianState {
   chargeFraction: number;
   cracks: number;
   maxCracks: number;
+  invulnTicks: number;
   shattered: boolean;
   reformTicksRemaining: number;
   reformMaxTicks: number;
   autoCooldownTicks: number;
-  hitFlashTicks: number;
-  pulseTicks: number;
   lastStrikeTick: number;
 }
 
 export interface ReserveGuardianData {
   kind: GuardianKind;
   pieces: number;
+  investedGold: number;
   gilded: boolean;
   payloads: PayloadId[];
 }
@@ -274,7 +505,6 @@ export interface PillarState {
   y: number;
   radius: number;
   cooldownTicks: number;
-  pulseTicks: number;
 }
 
 export interface EnemyState {
@@ -289,16 +519,16 @@ export interface EnemyState {
   maxHp: number;
   facingX: number;
   facingY: number;
-  hitFlashTicks: number;
   intent: EnemyIntent;
   actionCooldownTicks: number;
   windupTicks: number;
   windupMaxTicks: number;
   recoverTicks: number;
+  targetPlayerId: number | null;
   targetGuardianId: number | null;
   targetX: number;
   targetY: number;
-  attackPattern: number; // used by boss to alternate slam ring vs sweep arc
+  attackPattern: number;
   shardInterruptDropped: boolean;
   bossBreakPhase: number; // 0 = intact, 1 = 66% popped, 2 = 33% popped
   resinTicks: number;
@@ -320,36 +550,62 @@ export interface HazardRingState {
   fromBoss: boolean;
 }
 
-export interface BurstEffectState {
-  id: number;
-  x: number;
-  y: number;
-  targetX: number;
-  targetY: number;
-  angle: number;
-  halfArc: number;
-  radius: number;
-  maxRadius: number;
-  ageTicks: number;
-  maxAgeTicks: number;
-  kind: BurstKind;
-  color: string;
-  isAuto: boolean;
-  gilded: boolean;
-}
-
 export interface PendingLevelUpState {
   level: number;
   cards: PayloadId[];
 }
 
+export interface KilnOfferCard {
+  kind: GuardianKind;
+  pieces: 1 | 2;
+  cost: number;
+  sold: boolean;
+  lockedFromPrev: boolean;
+}
+
 export interface PendingKilnState {
   tier: number;
-  cards: Array<GuardianKind | null>;
+  cards: KilnOfferCard[];
   locked: boolean;
+  rollCost: number;
   stipendBase: number;
   interestBonus: number;
   kilnId: number;
+}
+
+export interface PlayerState {
+  playerId: number;
+  bandId: BandId;
+  alive: boolean;
+  lossCause: LossCause | null;
+  hero: HeroState;
+  guardians: GuardianState[];
+  chorusCharge: number;
+  chorusLitCount: number;
+  flatCooldownTicks: number;
+  flatCooldownMaxTicks: number;
+  lastStrikeTick: number;
+  lastStrikeLitCount: number;
+  level: number;
+  xp: number;
+  nextLevelXp: number;
+  pendingLevelUps: number;
+  gold: number;
+  shards: number;
+  kilnLocked: boolean;
+  kilnSavedCards: Array<KilnOfferCard | null> | null;
+  kilnBreatherTicks: number;
+  pendingLevelUp: PendingLevelUpState | null;
+  pendingKiln: PendingKilnState | null;
+  sideboard: SideboardSlot[];
+  totalStrikes: number;
+  totalHeavyInterrupts: number;
+  totalGuardiansShattered: number;
+  totalGildFused: number;
+  totalPivots: number;
+  totalShardsSpent: number;
+  totalCombos: number;
+  totalPillarEchoes: number;
 }
 
 export interface SimState {
@@ -359,7 +615,7 @@ export interface SimState {
   seed: number;
   rngState: number;
   phase: SimPhase;
-  bandId: BandId;
+  localPlayerId: number;
   chorusMode: ChorusMode;
   economyMode: EconomyMode;
   startingGuardians: 0 | 2;
@@ -369,55 +625,121 @@ export interface SimState {
   bossSpawned: boolean;
   bossDefeated: boolean;
   nextEntityId: number;
-  chorusCharge: number;
-  chorusLitCount: number;
-  flatCooldownTicks: number;
-  flatCooldownMaxTicks: number;
   hitStopTicks: number;
-  screenShakeTicks: number;
-  screenShakeMagnitude: number;
-  totalStrikes: number;
   totalDefeated: number;
-  totalHeavyInterrupts: number;
-  totalGuardiansShattered: number;
-  totalGildFused: number;
-  totalPivots: number;
-  totalShardsSpent: number;
   totalCrisisKilns: number;
-  totalCombos: number;
-  totalPillarEchoes: number;
-  lastStrikeTick: number;
-  lastStrikeLitCount: number;
   lossCause: LossCause | null;
   swarmerSpawnTimerTicks: number;
   throwerSpawnTimerTicks: number;
   heavySpawnTimerTicks: number;
-  // Progression & Economy
+  kilnTier: number;
+  kilnHeat01: number;
+  kilnHot: boolean;
+  kilnCrisisContributed: boolean;
+  players: PlayerState[];
+  kilns: KilnState[];
+  pillars: PillarState[];
+  drops: DropState[];
+  enemies: EnemyState[];
+  hazards: HazardRingState[];
+  simEvents: SimEvent[];
+}
+
+export interface RenderHeroState {
+  id: number;
+  ownerPlayerId: number;
+  x: number;
+  y: number;
+  radius: number;
+  facingX: number;
+  facingY: number;
+  crackCount: number;
+  maxCracks: number;
+  invuln01: number;
+  payloads: PayloadId[];
+}
+
+export interface RenderGuardianState {
+  id: number;
+  ownerPlayerId: number;
+  slotIndex: number;
+  kind: GuardianKind;
+  label: string;
+  glaze: GuardianGlaze;
+  pieces: number;
+  investedGold: number;
+  gilded: boolean;
+  maxPayloadSlots: number;
+  payloads: PayloadId[];
+  x: number;
+  y: number;
+  radius: number;
+  facingX: number;
+  facingY: number;
+  lit: boolean;
+  chargeFraction: number;
+  cracks: number;
+  maxCracks: number;
+  invuln01: number;
+  shattered: boolean;
+  reformProgress01: number;
+}
+
+export interface RenderChorusState {
+  mode: ChorusMode;
+  charge01: number;
+  litCount: number;
+  totalSlots: number;
+  standingSlots: number;
+  readyFull: boolean;
+  flatReady: boolean;
+  flatProgress01: number;
+  lastStrikeTick: number;
+}
+
+export interface RenderEconomyState {
   level: number;
   xp: number;
   nextLevelXp: number;
-  pendingLevelUps: number;
   gold: number;
   shards: number;
   kilnTier: number;
   kilnHeat01: number;
   kilnHot: boolean;
   kilnLocked: boolean;
-  kilnSavedCards: Array<GuardianKind | null> | null;
-  kilnCrisisContributed: boolean;
-  kilnBreatherTicks: number;
+  canSellActive: boolean;
+  sellRefundPerPiece: number;
+  canAffordPiece: boolean;
+  needsRepair: boolean;
+  pieceCost: number;
+  bundleCost: number;
+  rollCost: number;
+}
+
+export interface RenderHudState {
+  totalStrikes: number;
+  totalDefeated: number;
+  totalHeavyInterrupts: number;
+  totalGuardiansShattered: number;
+  totalGildFused: number;
+  level: number;
+  lastStrikeLitCount: number;
+  lossCause: LossCause | null;
+}
+
+export interface RenderPlayerState {
+  playerId: number;
+  bandId: BandId;
+  alive: boolean;
+  lossCause: LossCause | null;
+  hero: RenderHeroState;
+  guardians: RenderGuardianState[];
+  chorus: RenderChorusState;
+  economy: RenderEconomyState;
+  sideboard: SideboardSlot[];
   pendingLevelUp: PendingLevelUpState | null;
   pendingKiln: PendingKilnState | null;
-  sideboard: SideboardSlot[];
-  kilns: KilnState[];
-  pillars: PillarState[];
-  drops: DropState[];
-  hero: HeroState;
-  guardians: GuardianState[];
-  enemies: EnemyState[];
-  hazards: HazardRingState[];
-  bursts: BurstEffectState[];
-  tickEvents: SoundEvent[];
+  hud: RenderHudState;
 }
 
 export interface RenderState {
@@ -425,6 +747,8 @@ export interface RenderState {
   tick: number;
   elapsedSec: number;
   phase: SimPhase;
+  simPhase: SimPhase;
+  localPlayerId: number;
   bandId: BandId;
   chorusMode: ChorusMode;
   economyMode: EconomyMode;
@@ -432,22 +756,17 @@ export interface RenderState {
     halfWidth: number;
     halfHeight: number;
   };
-  shake: {
-    x: number;
-    y: number;
-    intensity01: number;
-  };
-  chorus: {
-    mode: ChorusMode;
-    charge01: number;
-    litCount: number;
-    totalSlots: number;
-    standingSlots: number;
-    readyFull: boolean;
-    flatReady: boolean;
-    flatProgress01: number;
-    recentStrikeFlash01: number;
-  };
+  players: RenderPlayerState[];
+  // Local-player convenience projections
+  chorus: RenderChorusState;
+  economy: RenderEconomyState;
+  sideboard: SideboardSlot[];
+  pendingLevelUp: PendingLevelUpState | null;
+  pendingKiln: PendingKilnState | null;
+  hero: RenderHeroState;
+  guardians: RenderGuardianState[];
+  hud: RenderHudState;
+  // Shared world projections
   boss: {
     preHeatSec: number;
     arrivalSec: number;
@@ -455,23 +774,6 @@ export interface RenderState {
     spawned: boolean;
     defeated: boolean;
     hpRatio: number;
-  };
-  economy: {
-    level: number;
-    xp: number;
-    nextLevelXp: number;
-    gold: number;
-    shards: number;
-    kilnTier: number;
-    kilnHeat01: number;
-    kilnHot: boolean;
-    kilnLocked: boolean;
-    canSellActive: boolean;
-    sellRefundPerPiece: number;
-    canAffordPiece: boolean;
-    needsRepair: boolean;
-    pieceCost: number;
-    rollCost: number;
   };
   kilns: Array<{
     id: number;
@@ -488,7 +790,6 @@ export interface RenderState {
     y: number;
     radius: number;
     ready01: number;
-    pulse01: number;
   }>;
   drops: Array<{
     id: number;
@@ -496,47 +797,7 @@ export interface RenderState {
     x: number;
     y: number;
     amount: number;
-    bob01: number;
-  }>;
-  sideboard: SideboardSlot[];
-  pendingLevelUp: PendingLevelUpState | null;
-  pendingKiln: PendingKilnState | null;
-  hero: {
-    id: number;
-    x: number;
-    y: number;
-    radius: number;
-    facingX: number;
-    facingY: number;
-    crackCount: number;
-    maxCracks: number;
-    invuln01: number;
-    hitFlash01: number;
-    payloads: PayloadId[];
-  };
-  guardians: Array<{
-    id: number;
-    slotIndex: number;
-    kind: GuardianKind;
-    label: string;
-    glaze: GuardianGlaze;
-    pieces: number;
-    gilded: boolean;
-    maxPayloadSlots: number;
-    payloads: PayloadId[];
-    x: number;
-    y: number;
-    radius: number;
-    facingX: number;
-    facingY: number;
-    lit: boolean;
-    chargeFraction: number;
-    cracks: number;
-    maxCracks: number;
-    shattered: boolean;
-    reformProgress01: number;
-    hitFlash01: number;
-    pulse01: number;
+    ageTicks: number;
   }>;
   enemies: Array<{
     id: number;
@@ -547,9 +808,9 @@ export interface RenderState {
     hpRatio: number;
     facingX: number;
     facingY: number;
-    hitFlash01: number;
     intent: EnemyIntent;
     windupProgress01: number;
+    targetPlayerId: number | null;
     targetGuardianId: number | null;
     targetX: number;
     targetY: number;
@@ -571,33 +832,18 @@ export interface RenderState {
     sourceY: number | null;
     fromBoss: boolean;
   }>;
-  bursts: Array<{
-    id: number;
-    x: number;
-    y: number;
-    targetX: number;
-    targetY: number;
-    angle: number;
-    halfArc: number;
-    radius: number;
-    maxRadius: number;
-    alpha01: number;
-    kind: BurstKind;
-    color: string;
-    isAuto: boolean;
-    gilded: boolean;
-  }>;
-  hud: {
-    totalStrikes: number;
-    totalDefeated: number;
-    totalHeavyInterrupts: number;
-    totalGuardiansShattered: number;
-    totalGildFused: number;
-    level: number;
-    lastStrikeLitCount: number;
-    lossCause: LossCause | null;
-  };
-  tickEvents: SoundEvent[];
+  simEvents: SimEvent[];
+}
+
+export interface PreviewTimelineEvent {
+  emittedAtCycleTick: number;
+  ageTicks: number;
+  event: SimEvent;
+}
+
+export interface ChorusPreviewState extends RenderState {
+  previewCycleTick: number;
+  previewTimelineEvents: PreviewTimelineEvent[];
 }
 
 export interface ReplayCheckpoint {
@@ -632,4 +878,29 @@ export interface ReplayRunResult {
     actual: string;
   };
   state: SimState;
+}
+
+export interface SaveSettings {
+  muted: boolean;
+  masterVolume: number;
+}
+
+export interface SaveStats {
+  runsPlayed: number;
+  runsWon: number;
+  totalDefeated: number;
+  totalHeavyInterrupts: number;
+  totalGildFused: number;
+  bestSurvivalSec: number;
+  highestLevel: number;
+}
+
+export interface SaveEnvelope {
+  save_version: number;
+  local_profile_id: string;
+  metaCurrency: number;
+  unlocks: string[];
+  highestTier: number;
+  stats: SaveStats;
+  settings: SaveSettings;
 }

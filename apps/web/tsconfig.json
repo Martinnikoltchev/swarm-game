@@ -7,8 +7,8 @@
     "paths": {
       "@game/sim-core": ["../../packages/sim-core/src/index.ts"]
     },
-    "rootDir": "src",
-    "outDir": "dist/js"
+    "declaration": false,
+    "noEmit": true
   },
   "include": ["src/**/*.ts"]
 }

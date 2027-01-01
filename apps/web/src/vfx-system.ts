@@ -7,9 +7,284 @@
  *   EXCLUSIVELY for 3-piece Gild-Fused guardians and their attacks.
  * - Zero-Puddle rule: every burst clears cleanly and renders beneath top-layer crimson hazards.
  */
-import type { RenderState } from '@game/sim-core';
+import { GUARDIAN_CATALOG } from '@game/sim-core';
+import type { RenderState, SimEvent } from '@game/sim-core';
 
-type BurstItem = RenderState['bursts'][number];
+export type ClientBurstKind =
+  | 'guardian_cleave'
+  | 'guardian_lance'
+  | 'guardian_ram'
+  | 'guardian_volley'
+  | 'guardian_boomerang'
+  | 'guardian_pulse'
+  | 'hero_strike'
+  | 'pillar_echo'
+  | 'kiln_bell'
+  | 'gild_fuse'
+  | 'heavy_slam'
+  | 'heavy_interrupt'
+  | 'combo_flash_kiln'
+  | 'combo_steam'
+  | 'combo_brittle'
+  | 'seed_pop'
+  | 'shard_shatter'
+  | 'ring_impact'
+  | 'hero_crack'
+  | 'hero_down'
+  | 'swarmer_pop';
+
+export interface ClientBurst {
+  id: number;
+  kind: ClientBurstKind;
+  x: number;
+  y: number;
+  targetX: number;
+  targetY: number;
+  angle: number;
+  halfArc: number;
+  radius: number;
+  maxRadius: number;
+  bornTick: number;
+  lifeTicks: number;
+  alpha01: number;
+  color: string;
+  isAuto: boolean;
+  gilded: boolean;
+}
+
+type BurstItem = ClientBurst;
+
+export function createBurstsFromSimEvent(
+  ev: SimEvent,
+  bornTick: number,
+  allocId: () => number,
+): ClientBurst[] {
+  const out: ClientBurst[] = [];
+  const push = (
+    kind: ClientBurstKind,
+    x: number,
+    y: number,
+    maxRadius: number,
+    lifeTicks: number,
+    color: string,
+    extra?: {
+      targetX?: number;
+      targetY?: number;
+      angle?: number;
+      halfArc?: number;
+      isAuto?: boolean;
+      gilded?: boolean;
+    },
+  ): void => {
+    out.push({
+      id: allocId(),
+      kind,
+      x,
+      y,
+      targetX: extra?.targetX ?? x,
+      targetY: extra?.targetY ?? y,
+      angle: extra?.angle ?? 0,
+      halfArc: extra?.halfArc ?? 0.65,
+      radius: maxRadius * 0.35,
+      maxRadius,
+      bornTick,
+      lifeTicks: Math.max(4, lifeTicks),
+      alpha01: 1,
+      color,
+      isAuto: extra?.isAuto ?? false,
+      gilded: extra?.gilded ?? false,
+    });
+  };
+
+  switch (ev.type) {
+    case 'chorus_strike':
+      push(
+        'hero_strike',
+        ev.x,
+        ev.y,
+        ev.radius,
+        ev.isFull ? 16 : 12,
+        ev.isFull ? '#fff8d4' : '#f2e8d2',
+        { angle: ev.angle, isAuto: ev.isEcho, gilded: false },
+      );
+      break;
+    case 'guardian_attack': {
+      const def = GUARDIAN_CATALOG[ev.guardianKind];
+      const hasDelta = Math.hypot(ev.targetX - ev.x, ev.targetY - ev.y) > 4;
+      const tx = hasDelta ? ev.targetX : ev.x + Math.cos(ev.angle) * ev.range;
+      const ty = hasDelta ? ev.targetY : ev.y + Math.sin(ev.angle) * ev.range;
+      const life = ev.isAuto ? 10 : ev.gilded ? 18 : 15;
+      if (ev.shape === 'cleave') {
+        push('guardian_cleave', ev.x, ev.y, ev.range, life, def.color, {
+          targetX: tx,
+          targetY: ty,
+          angle: ev.angle,
+          halfArc: ev.halfArc > 0 ? ev.halfArc : 0.85,
+          isAuto: ev.isAuto,
+          gilded: ev.gilded,
+        });
+      } else if (ev.shape === 'lance') {
+        push('guardian_lance', ev.x, ev.y, ev.range, life, def.color, {
+          targetX: tx,
+          targetY: ty,
+          angle: ev.angle,
+          halfArc: ev.halfArc,
+          isAuto: ev.isAuto,
+          gilded: ev.gilded,
+        });
+      } else if (ev.shape === 'ram') {
+        push('guardian_ram', ev.x, ev.y, ev.gilded ? 74 : ev.isAuto ? 42 : 58, life, def.color, {
+          targetX: tx,
+          targetY: ty,
+          angle: ev.angle,
+          halfArc: ev.halfArc,
+          isAuto: ev.isAuto,
+          gilded: ev.gilded,
+        });
+      } else if (ev.shape === 'volley') {
+        push('guardian_volley', ev.x, ev.y, Math.max(1, ev.rayCount), life, def.color, {
+          targetX: tx,
+          targetY: ty,
+          angle: ev.angle,
+          halfArc: ev.halfArc > 0 ? ev.halfArc : 0.45,
+          isAuto: ev.isAuto,
+          gilded: ev.gilded,
+        });
+      } else if (ev.shape === 'boomerang') {
+        push('guardian_boomerang', ev.x, ev.y, ev.range, life + 2, def.color, {
+          targetX: tx,
+          targetY: ty,
+          angle: ev.angle,
+          halfArc: ev.halfArc,
+          isAuto: ev.isAuto,
+          gilded: ev.gilded,
+        });
+      } else {
+        push('guardian_pulse', ev.x, ev.y, ev.range, life, def.color, {
+          targetX: tx,
+          targetY: ty,
+          angle: ev.angle,
+          halfArc: ev.halfArc,
+          isAuto: ev.isAuto,
+          gilded: ev.gilded,
+        });
+      }
+      break;
+    }
+    case 'enemy_killed':
+      push(
+        ev.role === 'heavy' || ev.role === 'boss' ? 'shard_shatter' : 'swarmer_pop',
+        ev.x,
+        ev.y,
+        ev.role === 'boss' ? 96 : ev.role === 'heavy' ? 62 : Math.max(24, ev.radius * 2.1),
+        ev.role === 'boss' ? 26 : ev.role === 'heavy' ? 20 : 13,
+        ev.role === 'thrower' ? '#7a3346' : '#523830',
+      );
+      break;
+    case 'combo_trigger': {
+      const cKind: ClientBurstKind =
+        ev.combo === 'flash_kiln'
+          ? 'combo_flash_kiln'
+          : ev.combo === 'steam'
+            ? 'combo_steam'
+            : 'combo_brittle';
+      push(
+        cKind,
+        ev.x,
+        ev.y,
+        Math.max(48, ev.radius),
+        ev.combo === 'flash_kiln' ? 22 : 18,
+        ev.combo === 'flash_kiln' ? '#ff8b38' : '#7ae7ff',
+      );
+      break;
+    }
+    case 'seed_pop':
+      push('seed_pop', ev.x, ev.y, Math.max(42, ev.radius), 15, '#8bd454');
+      break;
+    case 'guardian_crack': {
+      const def = GUARDIAN_CATALOG[ev.guardianKind];
+      push('ring_impact', ev.x, ev.y, 34, 12, def.highlight);
+      break;
+    }
+    case 'guardian_shatter': {
+      const def = GUARDIAN_CATALOG[ev.guardianKind];
+      push('shard_shatter', ev.x, ev.y, ev.gilded ? 72 : 58, 22, def.color, {
+        gilded: ev.gilded,
+      });
+      break;
+    }
+    case 'guardian_reform': {
+      const def = GUARDIAN_CATALOG[ev.guardianKind];
+      push('pillar_echo', ev.x, ev.y, 52, 16, def.highlight);
+      break;
+    }
+    case 'hero_crack':
+      push('hero_crack', ev.x, ev.y, 58, 16, '#ff3b56');
+      break;
+    case 'hero_down':
+      push('hero_down', ev.x, ev.y, 88, 28, '#ff3b56');
+      break;
+    case 'heavy_slam':
+      push('heavy_slam', ev.x, ev.y, ev.range, 16, '#e02446', {
+        targetX: ev.targetX,
+        targetY: ev.targetY,
+        angle: ev.angle,
+        halfArc: ev.halfArc,
+      });
+      break;
+    case 'heavy_interrupt':
+      push('heavy_interrupt', ev.x, ev.y, Math.max(76, ev.radius), 20, '#fff8d4');
+      break;
+    case 'ring_impact':
+      push('ring_impact', ev.x, ev.y, ev.radius, 14, ev.fromBoss ? '#ff3352' : '#ff4d6a');
+      break;
+    case 'pillar_pulse':
+      push('pillar_echo', ev.x, ev.y, ev.radius, 18, '#4ac4b2');
+      break;
+    case 'kiln_ring':
+      push('kiln_bell', ev.x, ev.y, ev.radius, 22, '#e69f48');
+      break;
+    case 'gild_fuse':
+      push('gild_fuse', ev.x, ev.y, ev.radius, 26, '#ffb91f', { gilded: true });
+      break;
+    case 'boss_arrive':
+      push('heavy_slam', ev.x, ev.y, 140, 22, '#ff3a52', {
+        targetX: ev.x,
+        targetY: ev.y + 80,
+        angle: Math.PI / 2,
+        halfArc: Math.PI,
+      });
+      break;
+    case 'boss_break':
+      push('shard_shatter', ev.x, ev.y, 92, 24, '#ff7b3b');
+      break;
+    case 'victory':
+      push('gild_fuse', ev.x, ev.y, 160, 32, '#fff2a6', { gilded: true });
+      break;
+    default:
+      break;
+  }
+
+  return out;
+}
+
+export function evaluateBurstAtAge(b: ClientBurst, ageTicks: number): ClientBurst | null {
+  if (ageTicks < 0 || ageTicks >= b.lifeTicks) return null;
+  const progress = ageTicks / b.lifeTicks;
+  const alpha01 = Math.max(0, Math.min(1, 1 - progress));
+  const ease = 1 - (1 - progress) * (1 - progress);
+  const radius =
+    b.kind === 'heavy_slam'
+      ? b.maxRadius * (0.72 + 0.28 * ease)
+      : b.kind === 'guardian_volley'
+        ? b.maxRadius
+        : b.maxRadius * (0.32 + 0.68 * ease);
+  return {
+    ...b,
+    alpha01,
+    radius,
+  };
+}
 
 function detHash(seed: number): number {
   let x = (seed | 0) ^ 0x9e3779b9;
@@ -757,6 +1032,38 @@ export function drawLayeredBurst(
         0.95 + (i % 3) * 0.16,
         i % 2 === 0 ? b.color : '#efe6d6',
         '#fff9ee',
+        a,
+      );
+    }
+  } else if (b.kind === 'hero_down') {
+    // Dramatic porcelain-ivory + crimson final ceramic shatter for Hero down (distinct from guardian break!)
+    const rg = ctx.createRadialGradient(b.x, b.y, 4, b.x, b.y, b.radius * 1.15);
+    rg.addColorStop(0, 'rgba(255, 246, 238, 0.82)');
+    rg.addColorStop(0.5, 'rgba(224, 36, 70, 0.45)');
+    rg.addColorStop(1, 'rgba(130, 14, 32, 0)');
+    ctx.fillStyle = rg;
+    ctx.globalAlpha = a;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.radius * 1.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ff4b66';
+    ctx.lineWidth = 7 * a + 2;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (let i = 0; i < 14; i += 1) {
+      const sa = ((b.id * 19 + i * 26) % 360) * (Math.PI / 180);
+      const dist = b.radius * (0.42 + ((i * 13) % 10) / 14);
+      drawCeramicShard(
+        ctx,
+        b.x + Math.cos(sa) * dist,
+        b.y + Math.sin(sa) * dist - Math.sin(progress * Math.PI) * 16,
+        sa + progress * 3.4,
+        1.0 + (i % 3) * 0.14,
+        i % 3 === 0 ? '#e02446' : '#f4ece0',
+        '#ffffff',
         a,
       );
     }

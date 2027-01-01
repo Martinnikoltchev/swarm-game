@@ -1,4 +1,11 @@
-import type { GuardianKind, PayloadId, RenderState } from '@game/sim-core';
+import { GUARDIAN_CATALOG } from '@game/sim-core';
+import type {
+  ChorusPreviewState,
+  GuardianKind,
+  PayloadId,
+  RenderState,
+  SimEvent,
+} from '@game/sim-core';
 import {
   drawSculptedEnemy,
   drawSculptedGuardian,
@@ -16,14 +23,17 @@ import {
   drawSunlitDustMotes,
 } from './art-textures.js';
 import type { BakedCourtyard } from './art-textures.js';
+import type { ArenaRenderer, PortraitProvider } from './renderer-interface.js';
 import {
+  createBurstsFromSimEvent,
   drawAftermathDecals,
   drawBossSmokeWisps,
   drawFloatingCallouts,
   drawKilnAmbientWisps,
   drawLayeredBurst,
+  evaluateBurstAtAge,
 } from './vfx-system.js';
-import type { AftermathDecal, FloatingCallout } from './vfx-system.js';
+import type { AftermathDecal, ClientBurst, FloatingCallout } from './vfx-system.js';
 
 export function drawPayloadGlyph(
   ctx: CanvasRenderingContext2D,
@@ -43,21 +53,55 @@ export function drawGuardianPortrait(
   drawSculptedPortrait(canvas, kind, gilded);
 }
 
+export class CanvasPortraitProvider implements PortraitProvider {
+  public renderGuardianPortrait(
+    canvas: HTMLCanvasElement,
+    kind: GuardianKind,
+    gilded: boolean,
+  ): void {
+    drawSculptedPortrait(canvas, kind, gilded);
+  }
+
+  public renderPayloadIcon(canvas: HTMLCanvasElement, payloadId: PayloadId): void {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    drawSculptedPayloadGlyph(ctx, payloadId, w * 0.5, h * 0.5, Math.min(w, h) * 0.3);
+  }
+}
+
 interface DrawableItem {
   y: number;
   draw: () => void;
 }
 
-export class SunlitArenaRenderer {
+export class SunlitArenaRenderer implements ArenaRenderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private cssWidth = 1280;
   private cssHeight = 800;
   private courtyardCache: BakedCourtyard | null = null;
+  private apronCanvas: HTMLCanvasElement | null = null;
+  private apronKey = '';
   private lastRenderTick = -1;
-  private seenBurstIds = new Set<number>();
+
+  private burstIdSeq = 1;
+  private bursts: ClientBurst[] = [];
   private decals: AftermathDecal[] = [];
   private callouts: FloatingCallout[] = [];
+
+  private readonly enemyFlashUntil = new Map<number, number>();
+  private readonly guardianFlashUntil = new Map<number, number>();
+  private readonly guardianPulseUntil = new Map<number, number>();
+  private readonly pillarPulseUntil = new Map<number, number>();
+  private heroHitFlashUntil = -1;
+  private heroVignetteFlashUntil = -1;
+
+  private shakePower = 0;
+  private shakeUntilTick = -1;
+  private shakeDuration = 1;
 
   public constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -77,6 +121,245 @@ export class SunlitArenaRenderer {
     this.canvas.width = Math.floor(width * dpr);
     this.canvas.height = Math.floor(height * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.apronKey = '';
+  }
+
+  private drawCachedOuterApron(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    baseCenterX: number,
+    baseCenterY: number,
+    scale: number,
+  ): void {
+    const key = `${w}x${h}:${scale.toFixed(3)}`;
+    if (!this.apronCanvas || this.apronKey !== key) {
+      const off = document.createElement('canvas');
+      off.width = Math.max(1, Math.floor(w));
+      off.height = Math.max(1, Math.floor(h));
+      const octx = off.getContext('2d');
+      if (octx) {
+        drawOuterLimestoneBackdrop(octx, off.width, off.height, baseCenterX, baseCenterY, scale);
+      }
+      this.apronCanvas = off;
+      this.apronKey = key;
+    }
+    ctx.drawImage(this.apronCanvas, 0, 0, w, h);
+  }
+
+  public resetCosmetics(): void {
+    this.bursts = [];
+    this.decals = [];
+    this.callouts = [];
+    this.enemyFlashUntil.clear();
+    this.guardianFlashUntil.clear();
+    this.guardianPulseUntil.clear();
+    this.pillarPulseUntil.clear();
+    this.heroHitFlashUntil = -1;
+    this.heroVignetteFlashUntil = -1;
+    this.shakePower = 0;
+    this.shakeUntilTick = -1;
+    this.shakeDuration = 1;
+    this.lastRenderTick = -1;
+  }
+
+  private addShake(tick: number, power: number, durationTicks: number): void {
+    const currentRem =
+      this.shakeUntilTick > tick
+        ? this.shakePower * ((this.shakeUntilTick - tick) / Math.max(1, this.shakeDuration))
+        : 0;
+    if (power >= currentRem) {
+      this.shakePower = power;
+      this.shakeDuration = Math.max(4, durationTicks);
+      this.shakeUntilTick = tick + this.shakeDuration;
+    }
+  }
+
+  private pushCallout(
+    x: number,
+    y: number,
+    text: string,
+    color: string,
+    tick: number,
+    scale: number,
+  ): void {
+    let cy = y;
+    for (let iter = 0; iter < 4; iter += 1) {
+      const hit = this.callouts.some((c) => Math.abs(c.x - x) < 96 && Math.abs(c.y - cy) < 24);
+      if (!hit) break;
+      cy -= 24;
+    }
+    this.callouts.push({
+      id: this.burstIdSeq++,
+      x,
+      y: cy,
+      text,
+      color,
+      bornTick: tick,
+      lifeTicks: 46,
+      scale,
+    });
+  }
+
+  public ingestSimEvents(events: readonly SimEvent[], tick: number): void {
+    if (tick < this.lastRenderTick) {
+      this.resetCosmetics();
+    }
+
+    for (let i = 0; i < events.length; i += 1) {
+      const ev = events[i];
+      if (!ev) continue;
+
+      const created = createBurstsFromSimEvent(ev, tick, () => this.burstIdSeq++);
+      for (let b = 0; b < created.length; b += 1) {
+        const item = created[b];
+        if (item) this.bursts.push(item);
+      }
+
+      switch (ev.type) {
+        case 'enemy_hit':
+          this.enemyFlashUntil.set(ev.enemyId, tick + 7);
+          break;
+        case 'enemy_killed':
+          this.decals.push({
+            id: this.burstIdSeq++,
+            x: ev.x,
+            y: ev.y,
+            bornTick: tick,
+            lifeTicks: ev.role === 'heavy' || ev.role === 'boss' ? 280 : 180,
+            radius: ev.role === 'boss' ? 44 : ev.role === 'heavy' ? 30 : 16,
+            kind: 'shards',
+          });
+          if (ev.role === 'heavy') {
+            this.addShake(tick, 6, 10);
+          }
+          break;
+        case 'chorus_strike':
+          if (ev.isFull) this.addShake(tick, 5.2, 10);
+          break;
+        case 'guardian_attack':
+          this.guardianPulseUntil.set(ev.guardianId, tick + 12);
+          break;
+        case 'guardian_crack':
+          this.guardianFlashUntil.set(ev.guardianId, tick + 10);
+          this.addShake(tick, 3.2, 8);
+          break;
+        case 'guardian_shatter': {
+          const def = GUARDIAN_CATALOG[ev.guardianKind];
+          this.guardianFlashUntil.set(ev.guardianId, tick + 14);
+          this.addShake(tick, 7.5, 14);
+          this.decals.push({
+            id: this.burstIdSeq++,
+            x: ev.x,
+            y: ev.y,
+            bornTick: tick,
+            lifeTicks: 280,
+            radius: 32,
+            kind: 'shards',
+          });
+          this.pushCallout(
+            ev.x,
+            ev.y,
+            'SHATTER!',
+            ev.gilded ? '#ffdf5e' : def.highlight,
+            tick,
+            1.16,
+          );
+          break;
+        }
+        case 'guardian_reform':
+          this.guardianPulseUntil.set(ev.guardianId, tick + 16);
+          this.pushCallout(ev.x, ev.y, 'REFORMED!', '#c8f8ec', tick, 1.08);
+          break;
+        case 'hero_crack':
+          // Hero damage NEVER triggers guardian 'BREAK!' toast; drives crisp crimson hit flash + screen shake!
+          this.heroHitFlashUntil = tick + 16;
+          this.heroVignetteFlashUntil = tick + 28;
+          this.addShake(tick, 9.5, 16);
+          break;
+        case 'hero_down':
+          this.heroHitFlashUntil = tick + 30;
+          this.heroVignetteFlashUntil = tick + 45;
+          this.addShake(tick, 14, 22);
+          break;
+        case 'heavy_slam':
+          this.decals.push({
+            id: this.burstIdSeq++,
+            x: ev.targetX,
+            y: ev.targetY,
+            bornTick: tick,
+            lifeTicks: 240,
+            radius: ev.role === 'boss' ? 62 : 52,
+            kind: 'scorch',
+          });
+          this.addShake(tick, ev.role === 'boss' ? 11 : 7.5, 15);
+          break;
+        case 'heavy_interrupt':
+          this.addShake(tick, 8.5, 14);
+          this.pushCallout(ev.x, ev.y, 'INTERRUPT!', '#fff8d4', tick, 1.28);
+          break;
+        case 'combo_trigger':
+          if (ev.combo === 'flash_kiln') {
+            this.decals.push({
+              id: this.burstIdSeq++,
+              x: ev.x,
+              y: ev.y,
+              bornTick: tick,
+              lifeTicks: 240,
+              radius: 46,
+              kind: 'scorch',
+            });
+            this.addShake(tick, 7.2, 12);
+            this.pushCallout(ev.x, ev.y, 'FLASH-KILN!', '#ffcb52', tick, 1.24);
+          } else if (ev.combo === 'steam') {
+            this.addShake(tick, 4.5, 9);
+            this.pushCallout(ev.x, ev.y, 'STEAM!', '#bff6ff', tick, 1.15);
+          } else {
+            this.addShake(tick, 4.0, 8);
+            this.pushCallout(ev.x, ev.y, 'BRITTLE!', '#9eeaff', tick, 1.12);
+          }
+          break;
+        case 'pillar_pulse':
+          this.pillarPulseUntil.set(ev.pillarId, tick + 18);
+          this.pushCallout(ev.x, ev.y, 'ECHO!', '#90f5e6', tick, 1.1);
+          break;
+        case 'kiln_ring':
+          this.addShake(tick, 6.5, 14);
+          break;
+        case 'gild_fuse':
+          if (ev.guardianId > 0) this.guardianPulseUntil.set(ev.guardianId, tick + 22);
+          this.addShake(tick, 8.0, 14);
+          this.pushCallout(ev.x, ev.y, 'GILD-FUSED!', '#ffdf5e', tick, 1.32);
+          break;
+        case 'boss_arrive':
+          this.addShake(tick, 12, 22);
+          this.pushCallout(ev.x, ev.y, 'KILN-WARDEN!', '#ff9688', tick, 1.34);
+          break;
+        case 'boss_break':
+          this.addShake(tick, 10.5, 18);
+          this.decals.push({
+            id: this.burstIdSeq++,
+            x: ev.x,
+            y: ev.y,
+            bornTick: tick,
+            lifeTicks: 300,
+            radius: 44,
+            kind: 'shards',
+          });
+          this.pushCallout(ev.x, ev.y, 'CARAPACE BREAK!', '#ffe5a8', tick, 1.24);
+          break;
+        case 'victory':
+          this.addShake(tick, 9, 20);
+          this.pushCallout(ev.x, ev.y, 'WARDEN SHATTERED!', '#fff4bd', tick, 1.38);
+          break;
+        default:
+          break;
+      }
+    }
+
+    if (this.bursts.length > 140) this.bursts = this.bursts.slice(-140);
+    if (this.decals.length > 26) this.decals = this.decals.slice(-26);
+    if (this.callouts.length > 12) this.callouts = this.callouts.slice(-12);
   }
 
   private getCourtyard(halfW: number, halfH: number): BakedCourtyard {
@@ -90,96 +373,57 @@ export class SunlitArenaRenderer {
     return this.courtyardCache;
   }
 
-  private updateCosmeticFx(state: RenderState): void {
-    if (state.tick < this.lastRenderTick || state.tick === 0) {
-      this.seenBurstIds.clear();
-      this.decals = [];
-      this.callouts = [];
+  private pruneCosmetics(tick: number): void {
+    if (tick < this.lastRenderTick) {
+      this.resetCosmetics();
     }
-    this.lastRenderTick = state.tick;
+    this.lastRenderTick = tick;
 
-    for (const b of state.bursts) {
-      if (this.seenBurstIds.has(b.id)) continue;
-      this.seenBurstIds.add(b.id);
-      if (this.seenBurstIds.size > 400) {
-        const first = this.seenBurstIds.values().next().value;
-        if (first !== undefined) this.seenBurstIds.delete(first);
-      }
+    this.bursts = this.bursts.filter((b) => tick >= b.bornTick && tick - b.bornTick < b.lifeTicks);
+    this.decals = this.decals.filter((d) => tick >= d.bornTick && tick - d.bornTick < d.lifeTicks);
+    this.callouts = this.callouts.filter(
+      (c) => tick >= c.bornTick && tick - c.bornTick < c.lifeTicks,
+    );
 
-      if (b.kind === 'combo_flash_kiln' || b.kind === 'heavy_slam') {
-        this.decals.push({
-          id: b.id,
-          x: b.kind === 'heavy_slam' ? b.targetX : b.x,
-          y: b.kind === 'heavy_slam' ? b.targetY : b.y,
-          bornTick: state.tick,
-          lifeTicks: 240,
-          radius: b.kind === 'heavy_slam' ? 54 : 44,
-          kind: 'scorch',
-        });
-      } else if (b.kind === 'shard_shatter' || b.kind === 'swarmer_pop') {
-        this.decals.push({
-          id: b.id,
-          x: b.x,
-          y: b.y,
-          bornTick: state.tick,
-          lifeTicks: b.kind === 'shard_shatter' ? 280 : 180,
-          radius: b.kind === 'shard_shatter' ? 32 : 16,
-          kind: 'shards',
-        });
-      }
-
-      const calloutSpec: { text: string; color: string; scale: number } | null =
-        b.kind === 'combo_flash_kiln'
-          ? { text: 'FLASH-KILN!', color: '#ffcb52', scale: 1.24 }
-          : b.kind === 'combo_steam'
-            ? { text: 'STEAM!', color: '#bff6ff', scale: 1.15 }
-            : b.kind === 'combo_brittle'
-              ? { text: 'BRITTLE!', color: '#9eeaff', scale: 1.12 }
-              : b.kind === 'heavy_interrupt'
-                ? { text: 'INTERRUPT!', color: '#fff8d4', scale: 1.28 }
-                : b.kind === 'gild_fuse'
-                  ? { text: 'GILD-FUSED!', color: '#ffdf5e', scale: 1.32 }
-                  : b.kind === 'pillar_echo'
-                    ? { text: 'ECHO!', color: '#90f5e6', scale: 1.1 }
-                    : b.kind === 'shard_shatter' && b.maxRadius >= 70
-                      ? { text: 'BREAK!', color: '#ffe5a8', scale: 1.18 }
-                      : null;
-      if (calloutSpec) {
-        let cy = b.y;
-        for (let iter = 0; iter < 4; iter += 1) {
-          const hit = this.callouts.some(
-            (c) => Math.abs(c.x - b.x) < 96 && Math.abs(c.y - cy) < 24,
-          );
-          if (!hit) break;
-          cy -= 24;
-        }
-        this.callouts.push({
-          id: b.id,
-          x: b.x,
-          y: cy,
-          text: calloutSpec.text,
-          color: calloutSpec.color,
-          bornTick: state.tick,
-          lifeTicks: 46,
-          scale: calloutSpec.scale,
-        });
-      }
+    for (const [id, until] of this.enemyFlashUntil) {
+      if (until <= tick) this.enemyFlashUntil.delete(id);
     }
+    for (const [id, until] of this.guardianFlashUntil) {
+      if (until <= tick) this.guardianFlashUntil.delete(id);
+    }
+    for (const [id, until] of this.guardianPulseUntil) {
+      if (until <= tick) this.guardianPulseUntil.delete(id);
+    }
+    for (const [id, until] of this.pillarPulseUntil) {
+      if (until <= tick) this.pillarPulseUntil.delete(id);
+    }
+  }
 
-    if (this.decals.length > 26) this.decals = this.decals.slice(-26);
-    this.decals = this.decals.filter((d) => state.tick - d.bornTick < d.lifeTicks);
-    if (this.callouts.length > 12) this.callouts = this.callouts.slice(-12);
-    this.callouts = this.callouts.filter((c) => state.tick - c.bornTick < c.lifeTicks);
+  private getShakeOffset(tick: number): { x: number; y: number } {
+    if (this.shakeUntilTick <= tick || this.shakePower <= 0.05) {
+      return { x: 0, y: 0 };
+    }
+    const frac = Math.max(0, Math.min(1, (this.shakeUntilTick - tick) / Math.max(1, this.shakeDuration)));
+    const amp = this.shakePower * frac * frac;
+    const angle = tick * 2.39996 + this.shakePower;
+    return {
+      x: Math.cos(angle) * amp,
+      y: Math.sin(angle * 1.31) * amp,
+    };
+  }
+
+  private getFlash01(untilTick: number | undefined, currentTick: number, span: number): number {
+    if (untilTick === undefined || untilTick <= currentTick) return 0;
+    return Math.max(0, Math.min(1, (untilTick - currentTick) / Math.max(1, span)));
   }
 
   private drawOpeningHook(ctx: CanvasRenderingContext2D, state: RenderState): void {
-    if (state.phase !== 'running' || state.tick > 150) return;
+    if (state.phase !== 'playing' || state.tick > 150) return;
     const alpha = state.tick < 95 ? 1 : Math.max(0, 1 - (state.tick - 95) / 55);
     ctx.save();
     ctx.translate(0, 146);
     ctx.globalAlpha = alpha * 0.96;
 
-    // Warm bronze-ink ribbon banner anchored in lower-mid courtyard (clear of Hero, pillars, Boss & kilns!)
     const bw = 390;
     const bh = 46;
     const bg = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0);
@@ -210,28 +454,127 @@ export class SunlitArenaRenderer {
     ctx.restore();
   }
 
+  private drawLowIntegrityVignette(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    state: RenderState,
+  ): void {
+    const remaining = state.hero.maxCracks - state.hero.crackCount;
+    const isCritical = state.phase === 'playing' && remaining === 1;
+    const hitFlash = this.getFlash01(this.heroVignetteFlashUntil, state.tick, 28);
+
+    if (!isCritical && hitFlash <= 0.01) return;
+
+    const pulse = isCritical ? 0.58 + 0.42 * Math.sin(state.tick * 0.16) : 0;
+    const edgeAlpha = Math.min(0.68, pulse * 0.44 + hitFlash * 0.46);
+    const outerR = Math.hypot(w * 0.5, h * 0.5);
+    const innerR = Math.min(w, h) * (isCritical ? 0.34 : 0.40);
+
+    ctx.save();
+    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, innerR, w * 0.5, h * 0.5, outerR);
+    vig.addColorStop(0, 'rgba(180, 24, 38, 0)');
+    vig.addColorStop(0.58, `rgba(176, 36, 32, ${(edgeAlpha * 0.18).toFixed(3)})`);
+    vig.addColorStop(0.84, `rgba(196, 26, 44, ${(edgeAlpha * 0.62).toFixed(3)})`);
+    vig.addColorStop(1, `rgba(128, 14, 24, ${edgeAlpha.toFixed(3)})`);
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle crisp inner danger edge border when at 1/4 integrity
+    if (isCritical) {
+      ctx.strokeStyle = `rgba(255, 92, 82, ${(0.35 + pulse * 0.4).toFixed(3)})`;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(2.5, 2.5, w - 5, h - 5);
+    }
+    ctx.restore();
+  }
+
+  private drawScreenSpaceBossBar(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    state: RenderState,
+  ): void {
+    const barW = Math.min(340, Math.max(240, Math.floor(w * 0.28)));
+    const barH = 26;
+    const hp = Math.max(0, Math.min(1, state.boss.hpRatio));
+    const cx = w * 0.5;
+    // Generous top clearance (68px): strictly below 48px top HUD plaques AND strictly above Boss horns/halo!
+    const cy = 68;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Drop shadow & dark bronze backing plate
+    ctx.fillStyle = 'rgba(14, 6, 3, 0.62)';
+    ctx.beginPath();
+    ctx.roundRect(-barW / 2 - 4, -barH / 2 - 3, barW + 8, barH + 8, 9);
+    ctx.fill();
+
+    ctx.fillStyle = '#24130d';
+    ctx.strokeStyle = '#d4a159';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(-barW / 2, -barH / 2, barW, barH, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    const fillGrad = ctx.createLinearGradient(-barW / 2, 0, barW / 2, 0);
+    fillGrad.addColorStop(0, '#a61c34');
+    fillGrad.addColorStop(0.65, '#dc2c4b');
+    fillGrad.addColorStop(1, '#f54a66');
+    ctx.fillStyle = fillGrad;
+    ctx.beginPath();
+    ctx.roundRect(-barW / 2 + 3, -barH / 2 + 3, Math.max(0, (barW - 6) * hp), barH - 6, 4);
+    ctx.fill();
+
+    // Carapace Shard break markers on outer rim so label text stays 100% crisp
+    ctx.strokeStyle = 'rgba(255, 245, 224, 0.94)';
+    ctx.lineWidth = 2.2;
+    for (const frac of [0.33, 0.66]) {
+      const nx = -barW / 2 + 3 + (barW - 6) * frac;
+      ctx.beginPath();
+      ctx.moveTo(nx, -barH / 2 - 4);
+      ctx.lineTo(nx, -barH / 2 + 1);
+      ctx.moveTo(nx, barH / 2 - 1);
+      ctx.lineTo(nx, barH / 2 + 4);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#fff8ee';
+    ctx.font = '800 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`KILN-WARDEN  ${Math.round(hp * 100)}%`, 0, 0.5);
+    ctx.restore();
+  }
+
   public render(state: RenderState): void {
-    this.updateCosmeticFx(state);
+    this.pruneCosmetics(state.tick);
     const ctx = this.ctx;
     const w = this.cssWidth;
     const h = this.cssHeight;
     ctx.clearRect(0, 0, w, h);
 
-    // Warm terracotta fallback for ultra-wide viewports beyond cached roof eaves
-    drawOuterLimestoneBackdrop(ctx, w, h);
+    // Responsive camera framing keeping gatehouse horns & parapet clear of top HUD across 16:10 & 16:9
+    const visibleW = state.arena.halfWidth * 2 + 240;
+    const visibleH = state.arena.halfHeight * 2 + 300;
+    const scale = Math.min(w / visibleW, h / visibleH) * 1.02;
+    const shake = this.getShakeOffset(state.tick);
+    const centerX = w * 0.5 + shake.x * scale;
+    const centerY = h * 0.555 + shake.y * scale;
 
-    // Full-bleed viewport framing: combat floor + aqueduct moat fill edge-to-edge while keeping gatehouse horns clear of top Chorus plaque!
-    const visibleW = state.arena.halfWidth * 2 + 236;
-    const visibleH = state.arena.halfHeight * 2 + 286;
-    const scale = Math.min(w / visibleW, h / visibleH) * 1.03;
-    const centerY = h * 0.548;
+    // Seamless full-viewport sunlit Mediterranean sandstone courtyard apron (cached offscreen, zero brown side stripes!)
+    this.drawCachedOuterApron(ctx, w, h, w * 0.5, h * 0.555, scale);
 
     ctx.save();
-    ctx.translate(w / 2 + state.shake.x * scale, centerY + state.shake.y * scale);
+    ctx.translate(centerX, centerY);
     ctx.scale(scale, scale);
 
-    // Cached 2x crisp sunlit Mediterranean courtyard, aqueduct canals, bridges, roof eaves, olive trees
-    const baked = this.getCourtyard(state.arena.halfWidth, state.arena.halfHeight);
+    const halfW = state.arena.halfWidth;
+    const halfH = state.arena.halfHeight;
+
+    // Cached 2x crisp sunlit Mediterranean courtyard, aqueduct canals, bridges, olive trees
+    const baked = this.getCourtyard(halfW, halfH);
     ctx.drawImage(
       baked.canvas,
       -(baked.halfW + baked.padX),
@@ -241,22 +584,27 @@ export class SunlitArenaRenderer {
     );
 
     // Dancing morning water shimmer inside surrounding turquoise aqueduct canals
-    drawAnimatedCanalShimmer(ctx, state.arena.halfWidth, state.arena.halfHeight, state.tick);
+    drawAnimatedCanalShimmer(ctx, halfW, halfH, state.tick);
 
     // Minute-0 Kiln-Warden looming over northern fortress archway
     if (!state.boss.spawned && !state.boss.defeated) {
       drawSculptedParapetBoss(ctx, state);
     }
 
-    // Fading aftermath decals strictly BENEATH entities & crimson danger rings (Zero-Puddle Rule!)
+    // Clipped inner-arena ground combat pass (aftermath decals + Heavy/Boss telegraphs NEVER spill past walls!)
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(-halfW + 1, -halfH + 1, halfW * 2 - 2, halfH * 2 - 2, 9);
+    ctx.clip();
     drawAftermathDecals(ctx, this.decals, state.tick);
+    this.drawHeavyTelegraphs(ctx, state);
+    ctx.restore();
 
-    // Ground layer: pickups, Chorus ribbon, and Heavy/Boss directional ground telegraphs
+    // Ground layer: pickups and Chorus ribbon
     this.drawDrops(ctx, state);
     if (state.chorus.mode === 'chorus') {
       this.drawChorusRibbon(ctx, state);
     }
-    this.drawHeavyTelegraphs(ctx, state);
 
     // True Y-sorted 2.5D depth pass across Kilns, Pillars, Enemies, Guardians & Hero!
     const drawables: DrawableItem[] = [];
@@ -264,21 +612,33 @@ export class SunlitArenaRenderer {
       drawables.push({ y: k.y, draw: () => drawSculptedKiln(ctx, k, state) });
     }
     for (const p of state.pillars) {
-      drawables.push({ y: p.y, draw: () => drawSculptedPillar(ctx, p) });
+      const pPulse = this.getFlash01(this.pillarPulseUntil.get(p.id), state.tick, 18);
+      drawables.push({ y: p.y, draw: () => drawSculptedPillar(ctx, p, pPulse) });
     }
     for (const e of state.enemies) {
+      const eFlash = this.getFlash01(this.enemyFlashUntil.get(e.id), state.tick, 7);
       drawables.push({
         y: e.y,
         draw: () => {
-          drawSculptedEnemy(ctx, e, state.tick);
+          drawSculptedEnemy(ctx, e, state.tick, eFlash);
           drawBossSmokeWisps(ctx, e, state.tick);
         },
       });
     }
     for (const g of state.guardians) {
-      drawables.push({ y: g.y, draw: () => drawSculptedGuardian(ctx, g, state) });
+      const gPulse = this.getFlash01(this.guardianPulseUntil.get(g.id), state.tick, 12);
+      const gFlash = this.getFlash01(this.guardianFlashUntil.get(g.id), state.tick, 10);
+      drawables.push({
+        y: g.y,
+        draw: () => drawSculptedGuardian(ctx, g, state, gPulse, gFlash),
+      });
     }
-    drawables.push({ y: state.hero.y, draw: () => drawSculptedHero(ctx, state) });
+    const heroFlash = this.getFlash01(this.heroHitFlashUntil, state.tick, 16);
+    const strikeSwing = Math.max(0, 1 - (state.tick - state.chorus.lastStrikeTick) / 14);
+    drawables.push({
+      y: state.hero.y,
+      draw: () => drawSculptedHero(ctx, state, heroFlash, strikeSwing),
+    });
 
     drawables.sort((a, b) => a.y - b.y);
     for (const item of drawables) item.draw();
@@ -286,28 +646,41 @@ export class SunlitArenaRenderer {
     // Hot kiln rising warm steam/ember wisps
     for (const k of state.kilns) drawKilnAmbientWisps(ctx, k, state.tick);
 
-    // Layered painterly kiln-craft VFX bursts (strictly beneath crimson danger rings!)
-    for (const b of state.bursts) drawLayeredBurst(ctx, b, state.tick);
-
-    // Top-priority crimson Thrower/Boss danger rings remain 100% unobstructed!
+    // Clipped inner-arena combat VFX bursts & top-priority crimson hazards (ZERO bleed past courtyard wall/moat!)
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(-halfW + 1, -halfH + 1, halfW * 2 - 2, halfH * 2 - 2, 9);
+    ctx.clip();
+    for (let i = 0; i < this.bursts.length; i += 1) {
+      const raw = this.bursts[i];
+      if (!raw) continue;
+      const evaluated = evaluateBurstAtAge(raw, state.tick - raw.bornTick);
+      if (evaluated) drawLayeredBurst(ctx, evaluated, state.tick);
+    }
     this.drawHazards(ctx, state);
-    drawSunlitDustMotes(ctx, state.arena.halfWidth, state.arena.halfHeight, state.tick);
+    ctx.restore();
+
+    drawSunlitDustMotes(ctx, halfW, halfH, state.tick);
     drawFloatingCallouts(ctx, this.callouts, state.tick);
     this.drawOpeningHook(ctx, state);
-    if (state.boss.spawned && !state.boss.defeated) {
-      this.drawActiveBossAlcoveBar(ctx, state);
-    }
     if (state.chorus.mode === 'chorus') {
       this.drawGuardianBadges(ctx, state);
     }
 
     ctx.restore();
+
+    // Screen-space feedback layers (always crisp, never occluded by world geometry)
+    this.drawLowIntegrityVignette(ctx, w, h, state);
+    if (state.boss.spawned && !state.boss.defeated) {
+      this.drawScreenSpaceBossBar(ctx, w, state);
+    }
   }
 
   public renderPreview(
     targetCanvas: HTMLCanvasElement,
-    previewState: RenderState,
+    previewState: ChorusPreviewState,
     hoveredPayloadId?: PayloadId,
+    synergyBadgeText?: string,
   ): void {
     const ctx = targetCanvas.getContext('2d');
     if (!ctx) return;
@@ -315,7 +688,7 @@ export class SunlitArenaRenderer {
     const h = targetCanvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Matching warm golden-sienna sunlit terracotta flagstones inside live Beat A preview!
+    // Warm golden-sienna sunlit terracotta flagstones inside live Beat A preview
     ctx.fillStyle = '#6f3f2a';
     ctx.fillRect(0, 0, w, h);
     const tileW = 62;
@@ -341,6 +714,35 @@ export class SunlitArenaRenderer {
     ctx.fillStyle = sun;
     ctx.fillRect(0, 0, w, h);
 
+    // Deterministically reconstruct active preview bursts & hit flashes from previewTimelineEvents!
+    const previewBursts: ClientBurst[] = [];
+    const enemyFlash = new Map<number, number>();
+    const guardianPulse = new Map<number, number>();
+    let previewId = 10000;
+    for (let i = 0; i < previewState.previewTimelineEvents.length; i += 1) {
+      const item = previewState.previewTimelineEvents[i];
+      if (!item) continue;
+      if (item.event.type === 'enemy_hit' && item.ageTicks <= 7) {
+        enemyFlash.set(item.event.enemyId, Math.max(enemyFlash.get(item.event.enemyId) ?? 0, 1 - item.ageTicks / 7));
+      } else if (item.event.type === 'guardian_attack' && item.ageTicks <= 12) {
+        guardianPulse.set(
+          item.event.guardianId,
+          Math.max(guardianPulse.get(item.event.guardianId) ?? 0, 1 - item.ageTicks / 12),
+        );
+      }
+      const spawned = createBurstsFromSimEvent(
+        item.event,
+        item.emittedAtCycleTick,
+        () => previewId++,
+      );
+      for (let b = 0; b < spawned.length; b += 1) {
+        const raw = spawned[b];
+        if (!raw) continue;
+        const evalB = evaluateBurstAtAge(raw, item.ageTicks);
+        if (evalB) previewBursts.push(evalB);
+      }
+    }
+
     ctx.save();
     ctx.translate(w * 0.48, h * 0.54);
     const scale = Math.min(w / 460, h / 185);
@@ -349,7 +751,6 @@ export class SunlitArenaRenderer {
     this.drawChorusRibbon(ctx, previewState);
     this.drawHeavyTelegraphs(ctx, previewState);
 
-    // Differentiated hovered payload preview cue!
     if (hoveredPayloadId === 'twin_arc') {
       ctx.strokeStyle = 'rgba(130, 245, 208, 0.65)';
       ctx.setLineDash([7, 5]);
@@ -378,10 +779,20 @@ export class SunlitArenaRenderer {
       }
     }
 
-    for (const e of previewState.enemies) drawSculptedEnemy(ctx, e, previewState.tick);
-    for (const g of previewState.guardians) drawSculptedGuardian(ctx, g, previewState);
-    drawSculptedHero(ctx, previewState);
-    for (const b of previewState.bursts) drawLayeredBurst(ctx, b, previewState.tick);
+    for (const e of previewState.enemies) {
+      drawSculptedEnemy(ctx, e, previewState.tick, enemyFlash.get(e.id) ?? 0);
+    }
+    for (const g of previewState.guardians) {
+      drawSculptedGuardian(ctx, g, previewState, guardianPulse.get(g.id) ?? 0, 0);
+    }
+    const previewStrikeSwing = Math.max(
+      0,
+      1 - (previewState.tick - previewState.chorus.lastStrikeTick) / 14,
+    );
+    drawSculptedHero(ctx, previewState, 0, previewStrikeSwing);
+    for (const b of previewBursts) {
+      drawLayeredBurst(ctx, b, previewState.tick);
+    }
 
     if (hoveredPayloadId === 'breaker_wedge') {
       const heavy = previewState.enemies.find((e) => e.role === 'heavy');
@@ -395,9 +806,9 @@ export class SunlitArenaRenderer {
     }
     ctx.restore();
 
-    // Crisp corner delta pill badge inside Live Preview
+    // Dynamic corner delta/synergy pill badge inside Live Preview (ZERO hardcoded +EMBER!)
     if (hoveredPayloadId) {
-      const deltaLabel =
+      const fallbackLabel =
         hoveredPayloadId === 'crescendo_echo'
           ? 'ECHO ×2 GHOST ARC'
           : hoveredPayloadId === 'tempo_spark'
@@ -409,74 +820,33 @@ export class SunlitArenaRenderer {
                 : hoveredPayloadId === 'seeded_burst'
                   ? 'PLANTS POP-SEEDS'
                   : hoveredPayloadId === 'resin_coat'
-                    ? 'RESIN SLOW · +EMBER'
+                    ? 'RESIN · +EMBER / +TIDE'
                     : hoveredPayloadId === 'kiln_ember'
-                      ? 'EMBER BURN · +RESIN'
-                      : 'TIDE SHOVE · +EMBER';
+                      ? 'EMBER · +RESIN / +TIDE'
+                      : 'TIDE · +EMBER / +RESIN';
+      const deltaLabel = synergyBadgeText && synergyBadgeText.length > 0 ? synergyBadgeText : fallbackLabel;
       ctx.save();
-      ctx.fillStyle = 'rgba(26, 14, 9, 0.88)';
-      ctx.strokeStyle = '#c89b52';
-      ctx.lineWidth = 1.4;
+      ctx.font = '800 9.5px system-ui, sans-serif';
+      const textW = ctx.measureText(deltaLabel).width;
+      const pillW = Math.max(142, Math.min(w - 16, Math.ceil(textW) + 20));
+      ctx.fillStyle = 'rgba(26, 14, 9, 0.90)';
+      ctx.strokeStyle = synergyBadgeText?.startsWith('COMBO:') ? '#56e0c2' : '#c89b52';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(w - 154, 8, 146, 20, 5);
+      ctx.roundRect(w - pillW - 8, 8, pillW, 21, 5);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#ffefc8';
-      ctx.font = '800 9px system-ui, sans-serif';
+      ctx.fillStyle = synergyBadgeText?.startsWith('COMBO:') ? '#d8fff4' : '#ffefc8';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(deltaLabel, w - 81, 18.5);
+      ctx.fillText(deltaLabel, w - pillW * 0.5 - 8, 19);
       ctx.restore();
     }
   }
 
-  private drawActiveBossAlcoveBar(ctx: CanvasRenderingContext2D, state: RenderState): void {
-    const halfH = state.arena.halfHeight;
-    const barW = 212;
-    const hp = Math.max(0, Math.min(1, state.boss.hpRatio));
-    ctx.save();
-    ctx.translate(0, -halfH - 42);
-
-    ctx.fillStyle = '#24130d';
-    ctx.strokeStyle = '#c89652';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.roundRect(-barW / 2, -12, barW, 24, 6);
-    ctx.fill();
-    ctx.stroke();
-
-    const fillGrad = ctx.createLinearGradient(-barW / 2, 0, barW / 2, 0);
-    fillGrad.addColorStop(0, '#a61c34');
-    fillGrad.addColorStop(1, '#f03858');
-    ctx.fillStyle = fillGrad;
-    ctx.beginPath();
-    ctx.roundRect(-barW / 2 + 2.5, -9.5, Math.max(0, (barW - 5) * hp), 19, 4);
-    ctx.fill();
-
-    // Carapace Shard break ticks on outer rim so label text stays 100% crisp
-    ctx.strokeStyle = 'rgba(255, 245, 224, 0.94)';
-    ctx.lineWidth = 2;
-    for (const frac of [0.33, 0.66]) {
-      const nx = -barW / 2 + 2.5 + (barW - 5) * frac;
-      ctx.beginPath();
-      ctx.moveTo(nx, -16);
-      ctx.lineTo(nx, -12);
-      ctx.moveTo(nx, 12);
-      ctx.lineTo(nx, 16);
-      ctx.stroke();
-    }
-
-    ctx.fillStyle = '#fff8ee';
-    ctx.font = '800 9.6px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(`KILN-WARDEN  ${Math.round(hp * 100)}%`, 0, 0.5);
-    ctx.restore();
-  }
-
   private drawDrops(ctx: CanvasRenderingContext2D, state: RenderState): void {
     for (const d of state.drops) {
-      const bob = (d.bob01 - 0.5) * 4;
+      const bob = Math.sin(d.ageTicks * 0.12 + d.id * 0.9) * 2.2;
       ctx.save();
       ctx.translate(d.x, d.y + bob);
 
@@ -498,7 +868,6 @@ export class SunlitArenaRenderer {
         ctx.fill();
         ctx.stroke();
       } else if (d.kind === 'gold') {
-        // Matte stamped copper-bronze coin (ZERO molten gold!)
         ctx.fillStyle = '#c48032';
         ctx.strokeStyle = '#3d2208';
         ctx.lineWidth = 1.7;
@@ -512,7 +881,6 @@ export class SunlitArenaRenderer {
         ctx.arc(0, 0, 4.8, 0, Math.PI * 2);
         ctx.stroke();
       } else {
-        // Sharp prismatic ice-aqua Shard!
         ctx.fillStyle = '#6fe2e8';
         ctx.strokeStyle = '#123e54';
         ctx.lineWidth = 1.9;
@@ -635,7 +1003,15 @@ export class SunlitArenaRenderer {
         ctx.lineWidth = 4;
         ctx.setLineDash([8, 6]);
         ctx.beginPath();
-        ctx.ellipse(e.x, e.y + 4, (e.radius * 1.48 + 14) * pulse, (e.radius * 0.72 + 8) * pulse, 0, 0, Math.PI * 2);
+        ctx.ellipse(
+          e.x,
+          e.y + 4,
+          (e.radius * 1.48 + 14) * pulse,
+          (e.radius * 0.72 + 8) * pulse,
+          0,
+          0,
+          Math.PI * 2,
+        );
         ctx.stroke();
         ctx.restore();
       }
@@ -715,7 +1091,8 @@ export class SunlitArenaRenderer {
       ctx.restore();
     };
 
-    const g0 = standing[0]!;
+    const g0 = standing[0];
+    if (!g0) return;
     drawPartialSegment(
       hero.x,
       hero.y + 4,
@@ -734,8 +1111,9 @@ export class SunlitArenaRenderer {
     );
 
     for (let i = 1; i < standing.length; i += 1) {
-      const prev = standing[i - 1]!;
-      const g = standing[i]!;
+      const prev = standing[i - 1];
+      const g = standing[i];
+      if (!prev || !g) continue;
       const dx = g.x - prev.x;
       const dy = g.y - prev.y;
       const len = Math.max(1, Math.hypot(dx, dy));
@@ -763,7 +1141,8 @@ export class SunlitArenaRenderer {
   private drawGuardianBadges(ctx: CanvasRenderingContext2D, state: RenderState): void {
     for (const g of state.guardians) {
       if (g.shattered) continue;
-      const r = g.radius * 1.24 * (1 + g.pulse01 * 0.2);
+      const pulse01 = this.getFlash01(this.guardianPulseUntil.get(g.id), state.tick, 12);
+      const r = g.radius * 1.24 * (1 + pulse01 * 0.2);
       const bx = g.x - r * 0.92;
       const by = g.y - r * 1.26;
       ctx.save();

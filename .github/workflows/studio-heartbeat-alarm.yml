@@ -89,8 +89,8 @@ jobs:
             exit 1
           fi
 
-          # 4. Alive is not the same as shipping game progress: verify game code/assets (outside studio/meta paths) changed on main within MAX_GAME_DAYS
-          GAME_EPOCH=$(git log -1 --format='%ct' refs/remotes/origin/main -- . ':!studio' ':!.agents' ':!.github' ':!AGENTS.md' ':!scripts' ':!.gitignore' || true)
+          # 4. Alive is not the same as shipping game progress: verify game code/assets (outside studio/meta/verify paths) changed on main within MAX_GAME_DAYS
+          GAME_EPOCH=$(git log -1 --format='%ct' refs/remotes/origin/main -- . ':!studio' ':!.agents' ':!.github' ':!AGENTS.md' ':!README.md' ':!scripts' ':!.gitignore' ':!packages/verify' || true)
           if [ -z "$GAME_EPOCH" ]; then
             GAME_EPOCH=$(git log --format='%ct' refs/remotes/origin/main | tail -1)
           fi

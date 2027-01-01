@@ -1,0 +1,169 @@
+{
+  "schema_version": 2,
+  "protocolVersion": 5,
+  "protocolHash": "da0741b9",
+  "inputProfile": "rational_periodic_v1",
+  "traces": [
+    {
+      "name": "vanguard",
+      "seed": 501001,
+      "ticks": 480,
+      "checkpointInterval": 120,
+      "options": {
+        "bandId": "vanguard",
+        "chorusMode": "chorus",
+        "economyMode": "surge_interest",
+        "startingGuardians": 2,
+        "playerCount": 1,
+        "startAtTitle": false
+      },
+      "checkpoints": [
+        {
+          "tick": 120,
+          "stateHash": "57a4053f"
+        },
+        {
+          "tick": 240,
+          "stateHash": "d48f5788"
+        },
+        {
+          "tick": 360,
+          "stateHash": "3d2359f7"
+        },
+        {
+          "tick": 480,
+          "stateHash": "2b1ba8d8"
+        }
+      ],
+      "finalHash": "2b1ba8d8"
+    },
+    {
+      "name": "bastion",
+      "seed": 501002,
+      "ticks": 480,
+      "checkpointInterval": 120,
+      "options": {
+        "bandId": "bastion",
+        "chorusMode": "chorus",
+        "economyMode": "surge_interest",
+        "startingGuardians": 2,
+        "playerCount": 1,
+        "startAtTitle": false
+      },
+      "checkpoints": [
+        {
+          "tick": 120,
+          "stateHash": "b14ca7d3"
+        },
+        {
+          "tick": 240,
+          "stateHash": "26375da5"
+        },
+        {
+          "tick": 360,
+          "stateHash": "aca421ac"
+        },
+        {
+          "tick": 480,
+          "stateHash": "6494d75f"
+        }
+      ],
+      "finalHash": "6494d75f"
+    },
+    {
+      "name": "flat_cooldown",
+      "seed": 501003,
+      "ticks": 480,
+      "checkpointInterval": 120,
+      "options": {
+        "bandId": "vanguard",
+        "chorusMode": "flat_cooldown",
+        "economyMode": "surge_interest",
+        "startingGuardians": 2,
+        "playerCount": 1,
+        "startAtTitle": false
+      },
+      "checkpoints": [
+        {
+          "tick": 120,
+          "stateHash": "ab94a72e"
+        },
+        {
+          "tick": 240,
+          "stateHash": "933282fa"
+        },
+        {
+          "tick": 360,
+          "stateHash": "2f9ef021"
+        },
+        {
+          "tick": 480,
+          "stateHash": "326f0cb0"
+        }
+      ],
+      "finalHash": "326f0cb0"
+    },
+    {
+      "name": "kiln_tier",
+      "seed": 501004,
+      "ticks": 480,
+      "checkpointInterval": 120,
+      "options": {
+        "bandId": "bastion",
+        "chorusMode": "chorus",
+        "economyMode": "kiln_tier",
+        "startingGuardians": 2,
+        "playerCount": 1,
+        "startAtTitle": false
+      },
+      "checkpoints": [
+        {
+          "tick": 120,
+          "stateHash": "4b51d1df"
+        },
+        {
+          "tick": 240,
+          "stateHash": "e63c46ac"
+        },
+        {
+          "tick": 360,
+          "stateHash": "61c886eb"
+        },
+        {
+          "tick": 480,
+          "stateHash": "c552393c"
+        }
+      ],
+      "finalHash": "c552393c"
+    },
+    {
+      "name": "2p_coop",
+      "seed": 501005,
+      "ticks": 420,
+      "checkpointInterval": 140,
+      "options": {
+        "bandId": "vanguard",
+        "chorusMode": "chorus",
+        "economyMode": "surge_interest",
+        "startingGuardians": 2,
+        "playerCount": 2,
+        "startAtTitle": false
+      },
+      "checkpoints": [
+        {
+          "tick": 140,
+          "stateHash": "ec51cbd0"
+        },
+        {
+          "tick": 280,
+          "stateHash": "da53dc30"
+        },
+        {
+          "tick": 420,
+          "stateHash": "0b1238b7"
+        }
+      ],
+      "finalHash": "0b1238b7"
+    }
+  ]
+}

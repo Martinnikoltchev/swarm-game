@@ -419,13 +419,13 @@ function drawNorthernGatehouse(
 }
 
 export function bakeArenaCourtyard(halfW: number, halfH: number): BakedCourtyard {
-  // Large full-bleed architectural margins so ZERO blank tan gaps appear on 16:10 or 16:9!
-  const padX = 240;
-  const padTop = 180;
-  const padBottom = 160;
+  // Generous full-bleed architectural margins blending seamlessly into world-aligned sandstone apron on 16:10, 16:9 & ultrawide!
+  const padX = 340;
+  const padTop = 190;
+  const padBottom = 165;
   const worldW = halfW * 2 + padX * 2;
   const worldH = halfH * 2 + padTop + padBottom;
-  const scale = 2;
+  const scale = 1.5;
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(worldW * scale);
@@ -438,39 +438,7 @@ export function bakeArenaCourtyard(halfW: number, halfH: number): BakedCourtyard
   ctx.scale(scale, scale);
   ctx.translate(halfW + padX, halfH + padTop);
 
-  // 1. Full-bleed outer sunlit sandstone terrace base
-  const outerW = halfW + padX;
-  const outerH = halfH + Math.max(padTop, padBottom) + 30;
-  const terraceGrad = ctx.createLinearGradient(-outerW, -outerH, outerW, outerH);
-  terraceGrad.addColorStop(0, '#eddcb8');
-  terraceGrad.addColorStop(0.5, '#d5ba92');
-  terraceGrad.addColorStop(1, '#b59268');
-  ctx.fillStyle = terraceGrad;
-  ctx.fillRect(-halfW - padX, -halfH - padTop, worldW, worldH);
-
-  // Large sunlit ashlar courtyard paving joints
-  ctx.strokeStyle = 'rgba(110, 78, 48, 0.22)';
-  ctx.lineWidth = 1.5;
-  for (let y = -halfH - padTop; y < halfH + padBottom; y += 54) {
-    ctx.beginPath();
-    ctx.moveTo(-halfW - padX, y);
-    ctx.lineTo(halfW + padX, y);
-    ctx.stroke();
-    const off = (Math.floor((y + 600) / 54) % 2) * 42;
-    for (let x = -halfW - padX - off; x < halfW + padX; x += 84) {
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x, y + 54);
-      ctx.stroke();
-    }
-  }
-
-  // Outer perimeter sunlit Mediterranean terracotta barrel-tile roof eaves
-  drawTerracottaRoofBand(ctx, -halfW - padX - 8, -halfH - padTop - 8, worldW + 16, 48, false);
-  drawTerracottaRoofBand(ctx, -halfW - padX - 8, -halfH - padTop + 40, 48, worldH - 40, true);
-  drawTerracottaRoofBand(ctx, halfW + padX - 40, -halfH - padTop + 40, 48, worldH - 40, true);
-  drawTerracottaRoofBand(ctx, -halfW - padX - 8, halfH + padBottom - 40, worldW + 16, 48, false);
-
+  // 1. Seamless outer sunlit sandstone terrace base (transparent edges let world-aligned apron blend invisibly!)
   const wall = 28;
 
   // 2. Turquoise Aqueduct Water Canal surrounding the entire raised arena courtyard!
@@ -777,6 +745,12 @@ export function bakeArenaCourtyard(halfW: number, halfH: number): BakedCourtyard
   drawOliveTree(ctx, -halfW - 128, -96, 26, 505);
   drawOliveTree(ctx, halfW + 128, 102, 26, 506);
 
+  // Outer flank olive canopies framing widescreen 16:9 terrace gracefully
+  drawOliveTree(ctx, -halfW - 228, -148, 34, 507);
+  drawOliveTree(ctx, halfW + 228, -148, 34, 508);
+  drawOliveTree(ctx, -halfW - 236, 152, 36, 509);
+  drawOliveTree(ctx, halfW + 236, 152, 36, 510);
+
   // Ceramic amphora clusters tucked gracefully beside terrace flanks (clear of top HUD)
   drawAmphoraCluster(ctx, -halfW - 118, 84);
   drawAmphoraCluster(ctx, halfW + 116, -98);
@@ -790,14 +764,70 @@ export function drawOuterLimestoneBackdrop(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
+  centerX = w * 0.5,
+  centerY = h * 0.555,
+  scale = 1,
 ): void {
-  // Deep terracotta-roof / warm limestone fallback for ultrawide viewports beyond cached canvas
+  // Seamless sunlit Mediterranean sandstone terrace apron spanning the full viewport (zero brown side shutters!)
   const outerGrad = ctx.createLinearGradient(0, 0, w, h);
-  outerGrad.addColorStop(0, '#c06b42');
-  outerGrad.addColorStop(0.5, '#9d4f30');
-  outerGrad.addColorStop(1, '#6f321d');
+  outerGrad.addColorStop(0, '#eddcb8');
+  outerGrad.addColorStop(0.52, '#d5ba92');
+  outerGrad.addColorStop(1, '#b59268');
   ctx.fillStyle = outerGrad;
   ctx.fillRect(0, 0, w, h);
+
+  // World-aligned sunlit ashlar limestone courtyard paving across entire screen
+  const tileW = 84 * scale;
+  const tileH = 54 * scale;
+  if (tileW >= 12 && tileH >= 12) {
+    ctx.save();
+    const minRow = Math.floor(-centerY / tileH) - 1;
+    const maxRow = Math.ceil((h - centerY) / tileH) + 1;
+    const minCol = Math.floor(-centerX / tileW) - 2;
+    const maxCol = Math.ceil((w - centerX) / tileW) + 2;
+
+    // Subtle stone tone variation across outer courtyard apron
+    for (let r = minRow; r <= maxRow; r += 1) {
+      const sy = centerY + r * tileH;
+      const offX = ((r & 1) !== 0 ? 0.5 : 0) * tileW;
+      for (let c = minCol; c <= maxCol; c += 1) {
+        const sx = centerX + c * tileW + offX;
+        const tone = detHash(r * 193 + c * 97 + 41);
+        if (tone > 0.72) {
+          ctx.fillStyle = 'rgba(255, 246, 224, 0.14)';
+          ctx.fillRect(sx + 1, sy + 1, tileW - 2, tileH - 2);
+        } else if (tone < 0.24) {
+          ctx.fillStyle = 'rgba(116, 82, 50, 0.09)';
+          ctx.fillRect(sx + 1, sy + 1, tileW - 2, tileH - 2);
+        }
+      }
+    }
+
+    ctx.strokeStyle = 'rgba(110, 78, 48, 0.22)';
+    ctx.lineWidth = Math.max(1, 1.35 * scale);
+    ctx.beginPath();
+    for (let r = minRow; r <= maxRow; r += 1) {
+      const sy = centerY + r * tileH;
+      ctx.moveTo(0, sy);
+      ctx.lineTo(w, sy);
+      const offX = ((r & 1) !== 0 ? 0.5 : 0) * tileW;
+      for (let c = minCol; c <= maxCol; c += 1) {
+        const sx = centerX + c * tileW + offX;
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx, sy + tileH);
+      }
+    }
+    ctx.stroke();
+
+    // Soft warm morning sun radiance from top-left tying courtyard & apron together
+    const sun = ctx.createRadialGradient(w * 0.16, h * 0.1, 20, w * 0.3, h * 0.25, Math.max(w, h) * 0.9);
+    sun.addColorStop(0, 'rgba(255, 248, 222, 0.22)');
+    sun.addColorStop(0.55, 'rgba(255, 238, 198, 0.05)');
+    sun.addColorStop(1, 'rgba(66, 36, 18, 0.14)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
 }
 
 export function drawAnimatedCanalShimmer(

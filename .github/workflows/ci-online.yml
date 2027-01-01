@@ -1,0 +1,253 @@
+name: Online CI — Typecheck, Sim Gates & Cross-Engine Parity
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-online-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify-online:
+    name: TypeScript + Sim Gates + Node/WebKit/Firefox Parity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Cache npm and Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/ms-playwright
+          key: ci-online-${{ runner.os }}-ts5.7-pw1.52.0-v1
+          restore-keys: |
+            ci-online-${{ runner.os }}-ts5.7-pw1.52.0-
+
+      - name: Strict TypeScript typecheck (tsc --noEmit)
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("node:fs");
+            const base = JSON.parse(fs.readFileSync("tsconfig.base.json", "utf8"));
+            if (!base.compilerOptions || base.compilerOptions.strict !== true) {
+              throw new Error("tsconfig.base.json must keep compilerOptions.strict === true");
+            }
+            for (const cfg of ["packages/sim-core/tsconfig.json", "apps/web/tsconfig.json"]) {
+              const parsed = JSON.parse(fs.readFileSync(cfg, "utf8"));
+              if (parsed.extends !== "../../tsconfig.base.json") {
+                throw new Error(cfg + " must extend ../../tsconfig.base.json");
+              }
+            }
+            console.log("[ci:tsc] Verified tsconfig.base.json inheritance.");
+          '
+          npx --yes --package=typescript@5.7 -- tsc --version
+          npx --yes --package=typescript@5.7 -- tsc --noEmit -p packages/sim-core/tsconfig.json
+          npx --yes --package=typescript@5.7 -- tsc --noEmit -p apps/web/tsconfig.json
+
+      - name: Build, purity lint, unit tests, replay/protocol lock & bot matrix
+        run: |
+          set -euo pipefail
+          node scripts/build.mjs
+          node packages/verify/lint-sim-core.mjs . packages/sim-core/dist
+          node --test packages/sim-core/tests/*.test.mjs
+
+          node packages/verify/verify-replay-vault.mjs packages/sim-core/dist packages/verify/protocol-lock.json
+          node packages/verify/eval-bots.mjs packages/sim-core/dist
+          node packages/verify/verify-audio.mjs apps/web/dist/js packages/sim-core/dist
+
+      - name: Install isolated Playwright WebKit & Firefox (outside workspace)
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ci-pw
+          printf '{"private":true}\n' > /tmp/ci-pw/package.json
+          npm --prefix /tmp/ci-pw install --no-save --no-audit --no-fund playwright@1.52.0
+          /tmp/ci-pw/node_modules/.bin/playwright install --with-deps webkit firefox
+
+      - name: Cross-engine determinism parity (Node V8 vs WebKit vs Firefox)
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'EOF'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import http from 'node:http';
+          import path from 'node:path';
+          import { createRequire } from 'node:module';
+          import { pathToFileURL } from 'node:url';
+
+          const requireFromPw = createRequire('/tmp/ci-pw/package.json');
+          const { webkit, firefox } = requireFromPw('playwright');
+
+          const sim = await import(pathToFileURL(path.resolve('packages/sim-core/dist/index.js')).href);
+          const webDist = path.resolve('apps/web/dist');
+
+          function buildDeterministicTrace(totalTicks) {
+            const inputs = [];
+            for (let t = 0; t < totalTicks; t += 1) {
+              const phase = t % 120;
+              const moveX = phase < 30 ? 1 : phase < 60 ? 0 : phase < 90 ? -1 : 0.70710678;
+              const moveY = phase < 30 ? 0.25 : phase < 60 ? 1 : phase < 90 ? -0.5 : -0.70710678;
+              const strike = t === 45 || t === 135 || t === 225 || t === 315;
+              const togglePause = t === 160 || t === 165;
+              inputs.push({
+                players: [
+                  {
+                    moveX,
+                    moveY,
+                    strike,
+                    togglePause,
+                    restart: false,
+                  },
+                ],
+              });
+            }
+            return inputs;
+          }
+
+          function runTraceInSim(mod, seed, inputs) {
+            let state = mod.createInitialState(seed);
+            const checkpoints = [];
+            const midTick = Math.floor(inputs.length / 2);
+            let roundTripHash = null;
+
+            for (let i = 0; i < inputs.length; i += 1) {
+              state = mod.stepSim(state, inputs[i]);
+              const tickNum = i + 1;
+              if (tickNum === midTick) {
+                const restored = mod.deserializeState(mod.serializeState(state));
+                roundTripHash = mod.computeStateHash(restored);
+                const directHash = mod.computeStateHash(state);
+                if (roundTripHash !== directHash) {
+                  throw new Error(`Round-trip mismatch at tick ${tickNum}: ${roundTripHash} != ${directHash}`);
+                }
+                state = restored;
+              }
+              if (tickNum % 60 === 0) {
+                checkpoints.push({ tick: tickNum, hash: mod.computeStateHash(state) });
+              }
+            }
+
+            return {
+              protocolVersion: mod.SIM_PROTOCOL_VERSION,
+              protocolHash: mod.SIM_PROTOCOL_HASH,
+              roundTripHash,
+              checkpoints,
+              finalHash: mod.computeStateHash(state),
+            };
+          }
+
+          const seeds = [4242, 9001];
+          const inputs = buildDeterministicTrace(360);
+          const nodeResults = seeds.map((seed) => ({
+            seed,
+            result: runTraceInSim(sim, seed, inputs),
+          }));
+
+          const mimeTypes = {
+            '.html': 'text/html; charset=utf-8',
+            '.js': 'application/javascript; charset=utf-8',
+            '.mjs': 'application/javascript; charset=utf-8',
+            '.css': 'text/css; charset=utf-8',
+            '.json': 'application/json; charset=utf-8',
+          };
+
+          const server = http.createServer((req, res) => {
+            const reqPath = (req.url || '/').split('?')[0];
+            if (reqPath === '/__parity__.html') {
+              res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+              res.end('<!doctype html><html><head><meta charset="utf-8"></head><body>parity</body></html>');
+              return;
+            }
+            const safeRel = path.normalize(reqPath).replace(/^(\.\.(\/|\\|$))+/, '').replace(/^\/+/, '');
+            const fullPath = path.resolve(webDist, safeRel);
+            if (!fullPath.startsWith(webDist + path.sep) || !fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
+              res.writeHead(404);
+              res.end('Not found');
+              return;
+            }
+            const ext = path.extname(fullPath);
+            res.writeHead(200, { 'Content-Type': mimeTypes[ext] || 'application/octet-stream' });
+            fs.createReadStream(fullPath).pipe(res);
+          });
+
+          await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+          const { port } = server.address();
+          const parityUrl = `http://127.0.0.1:${port}/__parity__.html`;
+
+          try {
+            for (const [engineName, launcher] of [
+              ['WebKit (JavaScriptCore)', webkit],
+              ['Firefox (SpiderMonkey)', firefox],
+            ]) {
+              const browser = await launcher.launch({ headless: true });
+              try {
+                const page = await browser.newPage();
+                const pageErrors = [];
+                page.on('pageerror', (err) => pageErrors.push(String(err)));
+                await page.goto(parityUrl, { waitUntil: 'domcontentloaded' });
+
+                const browserResults = await page.evaluate(async ({ seedsArg, inputsArg }) => {
+                  const mod = await import('/vendor/sim-core/index.js');
+                  const out = [];
+                  for (const seed of seedsArg) {
+                    let state = mod.createInitialState(seed);
+                    const checkpoints = [];
+                    const midTick = Math.floor(inputsArg.length / 2);
+                    let roundTripHash = null;
+                    for (let i = 0; i < inputsArg.length; i += 1) {
+                      state = mod.stepSim(state, inputsArg[i]);
+                      const tickNum = i + 1;
+                      if (tickNum === midTick) {
+                        const restored = mod.deserializeState(mod.serializeState(state));
+                        roundTripHash = mod.computeStateHash(restored);
+                        const directHash = mod.computeStateHash(state);
+                        if (roundTripHash !== directHash) {
+                          throw new Error(`Browser round-trip mismatch at tick ${tickNum}: ${roundTripHash} != ${directHash}`);
+                        }
+                        state = restored;
+                      }
+                      if (tickNum % 60 === 0) {
+                        checkpoints.push({ tick: tickNum, hash: mod.computeStateHash(state) });
+                      }
+                    }
+                    out.push({
+                      seed,
+                      result: {
+                        protocolVersion: mod.SIM_PROTOCOL_VERSION,
+                        protocolHash: mod.SIM_PROTOCOL_HASH,
+                        roundTripHash,
+                        checkpoints,
+                        finalHash: mod.computeStateHash(state),
+                      },
+                    });
+                  }
+                  return out;
+                }, { seedsArg: seeds, inputsArg: inputs });
+
+                assert.equal(pageErrors.length, 0, `${engineName} page errors: ${pageErrors.join('; ')}`);
+                assert.deepStrictEqual(browserResults, nodeResults, `Determinism divergence between Node V8 and ${engineName}`);
+                const summary = browserResults.map((r) => `seed=${r.seed}:v${r.result.protocolVersion}/${r.result.protocolHash}:${r.result.finalHash}`).join(', ');
+                console.log(`[ci:parity] PASS — Node V8 == ${engineName} (${summary})`);
+              } finally {
+                await browser.close();
+              }
+            }
+          } finally {
+            server.close();
+          }
+          EOF

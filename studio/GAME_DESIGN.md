@@ -1,6 +1,6 @@
 # SUNGLAZE *(Working Title)* — Living Game Design Document
 
-**Archetype:** *Vanguard Squad* (Survivors-like × Auto-Battler) · **Aesthetic:** *SUNGLAZE* (Sunlit Mediterranean Kiln-Craft; League/Hearthstone neutral-vibrant mood — NOT dark/melancholy, NOT cute/blocky, ZERO WoW) · **Platforms:** Steam/PC primary (controller-first + Steam Deck), zero-install Web playtests, Mobile later as a port · **Budget:** **$0 external art & $0 marketing** · **Status:** `v0.3` / `v0.4` Finding — Shop Lock/Freeze, Sell/Refund, multi-target Sideboard, sculpted `Kiln-Warden`/`Heavy`/`Lion`/`Owl`/payload art, explosive combos & floating callouts won blind A/B `3–0` (`ROUND-009`, `proto 4`, `surge_interest`, *"not confirmed by people"*; audio & continuous 60 Hz motion `"unjudged"`)
+**Archetype:** *Vanguard Squad* (Survivors-like × Auto-Battler) · **Aesthetic:** *SUNGLAZE* (Sunlit Mediterranean Kiln-Craft; League/Hearthstone neutral-vibrant mood — NOT dark/melancholy, NOT cute/blocky, ZERO WoW) · **Platforms:** Steam/PC primary (controller-first + Steam Deck), zero-install Web playtests, Mobile later as a port · **Budget:** **$0 external art & $0 marketing** · **Status:** `v0.3` / `v0.4` Finding — Studio v2.1 + P0 engine/UX reset landed; next up: `ROUND-011` WebGL2 2.5D stylized art rethink (`v0.4`, 2-strike rule) and `ROUND-012` real spatial balance/Tier 2+ depth graduation (`v0.3`) (*"not confirmed by people"*; subjective audio & continuous 60 Hz motion `"unjudged"`)
 
 > Every choice below carries its *reason*. Where playtesting hasn't happened yet, we state shape and intent—never fake hard-coded numbers. If real play or testing disproves a reason, change the design and update this document in the same change.
 
@@ -22,7 +22,7 @@ Solo stands completely on its own as a tense action-strategy game. Co-op has **n
 Steering a Hero while an unrelated pet pack auto-plays nearby splits the game in two. Conversely, forcing the whole band to charge onto whatever spot your Hero's strike hit breaks 360° swarm survival: when a Hero's high-AoE blow clears one pocket, dragging guardians onto empty ground wastes swings and leaves your rear flank open.
 
 ### The Core Loop in Combat
-1. **Start With Two Guardians & 360° Perimeter Coverage:** Runs begin with **two guardians** (so one bad hit never leaves you helpless, and line order matters from Second 1). Guardians maintain 360° autonomous role coverage around your Hero's movement—no fiddly RTS unit micromanagement—while your Hero carries a crisp, lightweight tempo presence so moving and kiting always feels responsive (*your Band remains the overwhelming source of your damage*). *(`v0.2` can optionally test an aimed-rally variant if guardians ever feel too passive spatially.)*
+1. **Start With Two Guardians & True 360° Role-Based Perimeter Autonomy:** Runs begin with **two guardians** (so one bad hit never leaves you helpless, and line order matters from Second 1). Guardians maintain genuine **role-based 360° perimeter spacing** around your Hero's movement—Vanguards step forward toward lane threats while ranged/support units hold flanking arcs with mutual separation (no fiddly RTS micromanagement, and no glued center-circle pileup)—while your Hero carries a crisp, lightweight tempo presence so moving and kiting always feels responsive (*your Band remains the overwhelming source of your damage*).
 2. **Wait for the Light — The Charging Chorus Strike (Replaces a Plain Cooldown):**
    - A visible **golden-white charge light runs down your band's line (`1 → 2 → 3…`)** as you fight, starting fully lit at the beginning of a run and restarting after each strike.
    - Pressing **Strike** fires your Hero's blow **plus every guardian the light has reached**, escalating everyone's impact the more guardians join in!
@@ -34,7 +34,7 @@ Steering a Hero while an unrelated pet pack auto-plays nearby splits the game in
 ### Open Composable Synergies (No Bolted-On Trait Checklists)
 Instead of flat TFT trait ladders (`2/4/6`), synergies emerge directly from **Guardian Shape × Slotted Payloads × Chorus Line Order**:
 - **Guardian = Strike Shape + Personality + Weakness:** Every guardian defines the physical geometry of its part of the strike, carries a distinct personality tied to its rule (e.g., the heavy closer at the end of the line wants the last word), and has **a clear weakness** so there is never one solved cookie-cutter squad.
-- **Payloads = Composable Effects Slotted Inside Guardians:** Most payloads work broadly with *anything* (*"every later lit hit bursts planted seeds," "repeat the guardian before you," "double damage when breaking a Heavy's swing"*) alongside roughly **3 iconic elemental pairs** (like resin + fire) rather than bloated pair charts.
+- **Payloads = Composable Effects Slotted Inside Guardians (or Hero):** Every payload has real effect on both Guardians and the Hero, and **double-slotting a payload on a 2-slot Guardian genuinely stacks**. Most payloads work broadly with *anything* (*"every later lit hit bursts planted seeds," "repeat the guardian before you," "double damage when breaking a Heavy's swing"*) alongside **3 iconic elemental pairs** (`Resin + Ember = Flash-Kiln`, `Ember + Tide = Steam`, `Resin + Tide = Brittle`) rather than bloated pair charts.
 - **Zero-Puddle Floor Rule:** Friendly effects **never** leave persistent floor puddles that hide enemy crimson danger rings. States read cleanly on enemy bodies and crisp, fast-clearing bursts.
 
 ---
@@ -42,14 +42,15 @@ Instead of flat TFT trait ladders (`2/4/6`), synergies emerge directly from **Gu
 ## 2. Movement, Aggro, Cracks & Losing
 
 - **Aggro & Walk-to-Pickups:** The horde **wants your Hero**, colliding with and fighting guardians standing in its lane. **Drops (XP and Gold) must be walked to**—otherwise endless edge-kiting becomes too safe. In Co-op, **what one player picks up, everyone receives in full**, while each player spends their own Gold independently.
-- **Two Structural Sanity Checks:**
+- **Two Structural Sanity Checks + Positive Winnability:**
   1. **Idle Hero + Strong Band MUST Lose** — standing still gets your Hero flanked and broken regardless of band strength.
   2. **Skilled Hero + No Band MUST Lose** — dodging alone cannot clear escalating Surges or Boss checks without building the band.
+  3. **Skilled Hero + Synergistic Band MUST Win** — strong play and intentional drafting must beat the Boss at a healthy non-zero rate.
 - **Guardian Shatter-and-Reform:** Rather than 20 noisy HP bars, guardians **visibly crack** under pressure and **shatter into glowing glazed shards** at zero durability—leaving an unmistakable hole in your perimeter. Broken guardians reform slowly on their own (~1 minute), or **all at once when a Kiln rings**. Merged guardians are never permanently lost.
-- **How You Lose — Hero Ceramic Cracks (In `v0.2` From Day 1):**
+- **How You Lose — Hero Ceramic Cracks:**
   - Your Hero takes a **small, clear number of discrete hits shown as visible ceramic cracks**, mended **only at a hot Kiln**.
   - In Co-op, **landing a Chorus Strike where a downed friend fell snaps them back up** with a couple of hits left (once per Kiln cycle); the run ends when every Hero is down.
-  - After a loss, show clearly **what broke and how close you came**, and restart within seconds.
+  - Runs open cleanly on a **Title Screen** (never Frame-0 AFK death). After a loss, show clearly **what broke and how close you came**, and restart within seconds.
 
 ---
 
@@ -65,7 +66,7 @@ Splitting **fast Level-Up Payload Slotting** from **big Hot Kiln Guardian Rollin
 
 ### Beat B — Hot Kilns (~3–4 Big Stops per Run · Rolling, Pieces, Line Order & Mending)
 - Several **Kilns** stand across every bounded map (always one a short run away), sharing one team heat state: **all hot or all cold together**.
-- **Opening a Hot Kiln:** Any teammate can ring a hot Kiln. **A bell chimes, every player and band gathers there, the horde is hurled back, and every shattered guardian and cracked Hero mends whole.** Then everyone spends Gold & Shards to roll for **Guardian Pieces**, manage their **compact 2–3 slot Sideboard Shelf** (for reserve guardians or unmounted payloads / Boss tech swaps), and rearrange their **Chorus Line** (newcomers auto-slot sensibly; keen players optimize order). Afterward, the Kilns go cold.
+- **Opening a Hot Kiln:** Any teammate can ring a hot Kiln. **A bell chimes, every player and band gathers there, the horde is hurled back, and every shattered guardian and cracked Hero mends whole.** Then everyone spends Gold & Shards to roll for **Guardian Pieces**, manage their **unified 3-slot Sideboard Shelf** (for reserve guardians or unmounted payloads / Boss tech swaps), and rearrange their **Chorus Line** (newcomers auto-slot sensibly; keen players optimize order). Afterward, the Kilns go cold.
 - **Pacing & Crisis Reheat:** Kilns first heat up at the first Surge, are **always hot before the Boss**, and have a base cooldown slightly longer than the gap between Surges so you must plan *when* to spend—**and whenever guardians shatter or heroes crack, the Kiln warms faster ("Crisis Reheat")** so a battered band can fight to the nearest Kiln for an emergency roll-down without 20 tiny mid-combat pauses!
 - **Kiln Door Signifiers:** The Kiln door shows clearly who has broken guardians/cracks and who can afford pieces, and warns when your band looks underpowered for the next Surge.
 
@@ -74,12 +75,12 @@ Splitting **fast Level-Up Payload Slotting** from **big Hot Kiln Guardian Rollin
   - **1st Piece:** Summons the guardian (empty payload core).
   - **2nd Piece:** Immediately strengthens her and unlocks an extra **payload slot**.
   - **3rd Piece:** **Gild-Fuses her whole in molten gold**, visually ascending her outline/crest and transforming her signature behavior!
-- **Zero-Friction Full-Band Pivots:** Kilns keep offering unowned guardians; replacing someone in a full band **refunds that guardian's Gold** and **transfers all her held payloads** cleanly onto the newcomer (even if temporarily over slot count!), or moves her to your compact Sideboard Shelf so pivoting never feels punishing.
+- **Zero-Friction Full-Band Pivots:** Kilns keep offering unowned guardians; replacing someone in a full band **refunds that guardian's Gold** and **transfers all her held payloads** cleanly onto the newcomer (even if temporarily over slot count!), or moves her to your 3-slot Sideboard Shelf so pivoting never feels punishing.
 
-### Currencies & Economy (`proto 4` — `surge_interest` Adopted, *"not confirmed by people"*)
-1. **Gold (In-Run Kiln Wallet):** Shared full pickup in co-op, spent individually at Hot Kilns to buy Guardian Pieces (`6g`), roll the 5-card Kiln tray (`2g`), or **Lock/Freeze** unbought offers across Kiln visits (`L`; sold slots refill next visit while locked unbought cards hold). Selling active (last-guardian blocked) or reserve guardians refunds full Gold and transfers all payloads losslessly. Interest pays `+1g` per `5g` held (capped `+4g`, 4 diamond pips) alongside `Tier` base stipends (`surge_interest` validated over `kiln_tier` in `ROUND-006`).
+### Currencies & Economy (`surge_interest` Provisional — Re-Validating Spatially in `ROUND-012`, *"not confirmed by people"*)
+1. **Gold (In-Run Kiln Wallet):** Shared full pickup in co-op, spent individually at Hot Kilns to buy Guardian Pieces (`6g`, with Tier 2+ introducing escalated offers/bundles rather than flat Tier 1 repeats), roll the 5-card Kiln tray (`2g`), or **Lock/Freeze** unbought offers for the next Kiln visit (`L`; lock auto-clears on arrival and stamps only preserved cards, while unlocked purchases mark only the bought slot sold). Selling active (last-guardian blocked) or reserve guardians refunds full Gold and transfers all payloads losslessly. Interest pays `+1g` per `5g` held (capped `+4g`, 4 diamond pips) alongside `Tier` stipends (`surge_interest` was provisionally adopted in `ROUND-006`, and must be re-validated strictly in real spatial `eval-bots.mjs` runs now that the retired abstract sweep's tautology was caught).
 2. **Single-Slot Reroll Shard (Layered After Gold Sings):** Earned strictly from **combat risk** (Elites, dangerous map events). Rerolls **ONE specific card slot** at a Kiln (or Level-Up) while preserving the other 4 untouched—a surgical decision Gold cannot buy.
-3. **Meta-Currency (Out-of-Run):** Permanent progression & unlocks between runs.
+3. **Meta-Currency (Out-of-Run):** Permanent progression & unlocks between runs, persisted inside our versioned `SaveEnvelope`.
 
 ### Draft Pool Discipline
 - Keep the active run pool compact (`~12–15` starter guardian types early; curated `~16–20` active pools as the full roster expands) so **unlocking more guardians never dilutes 3-piece Gild-Fusing odds**.
@@ -91,9 +92,9 @@ Splitting **fast Level-Up Payload Slotting** from **big Hot Kiln Guardian Rollin
 - **Enemies That Shape Movement & Strike Timing:** Start with three razor-distinct core roles (expanding cleanly once they sing):
   1. **Swarmers** — fast 360° perimeter floods that force constant spacing and carving paths to drops.
   2. **Throwers** — stay out of reach firing crimson danger rings that punish standing still.
-  3. **Heavies** — armored juggernauts with a **slow, heavily telegraphed swing that shatters the guardian it aims at**; **only a Chorus Strike joined by most of your standing guardians breaks that swing**!
+  3. **Heavies** — armored juggernauts with a **slow, heavily telegraphed, range-checked swing that shatters the guardian it hits**; **only a full-band Chorus Strike breaks that swing**!
   *(Add Divers / flanking specialists once the core 3 roles prove sharp.)* Limit stuns/CC that stop the horde from ever hitting back.
-- **Bounded Maps, 1 Device Each & Known Boss From Minute 0:** Handcrafted *League Swarm*-style bounded citadels (~15 min combat → ~18 min solo / ~20 min 4P including pauses) with edge-in flowfield waves, 1 memorable map device each (*Tidal Restoration Basin*, *Aqueduct Flood-Sluices*, *Armor-Cracking Firing Hearths*, *Resonant Stone Pillars*), and a **Boss known from Minute 0** so you draft and save intentionally.
+- **Bounded Maps, 1 Device Each & Known Boss From Minute 0:** Handcrafted *League Swarm*-style **scrolling bounded citadels** (~10–15 min combat → ~15–20 min including pauses) with edge-in flowfield waves, 1 memorable map device each (*Resonant Stone Pillars* on Map 1, plus *Tidal Restoration Basin*, *Aqueduct Flood-Sluices*, *Armor-Cracking Firing Hearths*), and a **Boss known from Minute 0** so you draft and save intentionally.
 - **Alive Minute 1 & Smart Permanent Upgrades:**
   - **Hard from the start, worth coming back to:** Run 1 gets roughly halfway and unlocks meaningful progression; beating a map takes several runs through both player skill and permanent power—never ten easy, sleepy opening minutes.
   - Teach first: *drag the horde, strike, wait for the light, guardians break and return, walk to drops, slot something into a guardian*. Let Kiln rolling and the sideboard arrive right when they first matter (the first Kiln lets everyone buy something they immediately feel!).
@@ -105,20 +106,27 @@ Splitting **fast Level-Up Payload Slotting** from **big Hot Kiln Guardian Rollin
 ## 5. SUNGLAZE Visual & Audio Direction ($0 Pipeline)
 
 - **Working Title:** *SUNGLAZE* (keep flexible—close to names in use).
-- **Sunlit Mediterranean Light on Darker Terracotta Floors:** Bright, inviting daylight over **darker kiln-baked terracotta and weathered limestone** so bright units pop and enemy danger rings remain **crisp crimson** (never washed-out pink on white marble).
+- **Sunlit Mediterranean Light on Darker Terracotta Floors:** Bright, inviting diagonal daylight and cast shadows over **darker kiln-baked terracotta and weathered limestone** so bright units pop and enemy danger rings remain **crisp crimson** (never washed-out pink on white marble) across 16:9 and 16:10 viewports with zero side-bar artifacts.
 - **Rich Glaze Colors (White as Accent Only):** Saturated cobalt, celadon, vermilion, ochre, and plum glazes per guardian with white ceramic strictly as trim—avoiding *League*'s blue-white-gold Porcelain skin line.
 - **Invented Kiln-Craft Culture:** Original sunlit cisterns, stepped kiln terraces, and wind-towers—**no generic Greek temple columns** and **avoid the overused word "kintsugi"** (in-world craft: *Gild-Fusing*).
-- **Beasts & Heroic Figures FIRST, Vessels SECOND:** Weighty, dignified beasts (lions, cranes, boars, owls) mixed with humanoid wardens/artisans—never walking teapots. Every guardian exposes an **open or translucent glaze-core** visibly showing the payloads it holds (fire, bees, tide, gale, volt).
-- **Rigid Jointed Ceramic Construction ($0 Motion Edge):** Ceramic doesn't bend organically. Articulated rigid jointed parts (procedural Blender `bpy` → Three.js Stylized 2.5D) avoid stretchy AI-animation uncanniness and shatter naturally into glazed shards.
+- **Beasts & Heroic Figures FIRST, Vessels SECOND:** Weighty, dignified beasts (lions, cranes, boars, owls) mixed with humanoid wardens/artisans—never walking teapots or chibi blobs. Every guardian exposes an **open or translucent glaze-core** visibly showing the payloads it holds (fire, bees, tide, gale, volt).
+- **WebGL2 2.5D Stylized Shaders + `$0` Baked Sprite/Portrait Atlases (Retiring Pure Canvas 2D Beziers & Offline Blender-in-VM):**
+  - Hand-typed Canvas 2D Bezier paths (`art-entities.ts`) cannot scale to 25+ guardians, 4 scrolling maps, and *Hearthstone*-caliber portraits without a visual cohesion wall and CPU overdraw collapse; meanwhile offline cloud VMs lack `blender` and npm `Three.js` while supporting **WebGL2 (`webgl2: true`)**.
+  - Render behind clean **`ArenaRenderer` + `PortraitProvider`** interfaces using **zero-dep WebGL2 2.5D stylized cel/glaze/lighting shaders** (directional sunlight, normal/rim specular glaze, soft ground shadows, water caustics, bloom/heat-glow, GPU-instanced swarms & VFX) paired with **baked `$0` sprite & portrait atlases** (authored offline via `$0` AI-generated/processed sheets or online via GitHub Actions Blender `bpy` renders, with rigid articulated ceramic parts that shatter cleanly into shards).
+  - **Whole-Cast Cohesion Only (`Hard Floor #4`):** Upgrade the entire visible cast, enemies, props, portraits, and lighting together—never merge partial-cast art swaps into `main`.
 - **Gold Reserved Strictly for Merges:** Zero mundane gold trim. Molten gold marks 3-piece **Gild-Fused** completion only, shown via **gilded outlines, posture, and crests**—not screen-blocking unit size.
-- **Strict 5-Tier Co-op Visual Hierarchy:** **1. My Hero** (easiest thing on screen to find, with readable ceramic cracks) → **2. My Band** (with crisp charging Chorus light) → **3. Friends' Bands** (dialed-back opacity/brightness) → **4. Distinct Enemy Families** (matte dark silhouettes + top-layer crimson danger rings) → **5. Floor** (low-noise terracotta, zero friendly puddles).
-- **Hearthstone Craft Priority:** Invest $0 polish in **crisp card portraits**, **punchy hit-stop, shatter bursts & Kiln bell shockwaves**, and **tactile ceramic sound** (ascending Chorus chimes as the light travels, ceramic crack/shatter cues, roaring Kiln chord on Gild-Fusing).
-- **AI License & 10-Second Motion Clip Gate:** Check EU/UK and commercial terms for every AI art/audio tool used (recording every asset in `studio/ASSETS.md`, and disclosing honestly on Steam if AI assets ship). Before scaling content, build **one 10-second real-engine motion clip** (walking, charging light, striking, shattering, Gild-Fusing, sound, 4-squad fight) and judge it blind against shipped games—never judge art from static stills.
+- **Strict 5-Tier Co-op Visual Hierarchy:** **1. My Hero** (easiest thing on screen to find, with readable ceramic cracks + low-HP screen danger cue) → **2. My Band** (with crisp charging Chorus light) → **3. Friends' Bands** (dialed-back opacity/brightness) → **4. Distinct Enemy Families** (matte dark silhouettes + top-layer crimson danger rings) → **5. Floor** (low-noise terracotta, zero friendly puddles).
+- **Hearthstone Craft Priority & Priority-Mixed Ceramic Audio:** Invest $0 polish in **crisp card portraits**, **punchy hit-stop, shatter bursts & Kiln bell shockwaves**, and **tactile priority-mixed ceramic sound** (ascending Chorus chimes, ceramic crack/shatter cues, roaring Kiln chord on Gild-Fusing, pitch/velocity variation, stereo panning, and adaptive ambience/music stems, verified objectively by acoustic DSP telemetry while keeping subjective mix feel `"unjudged"` until truly heard).
+- **Asset Provenance & External Benchmark Gate:** Log every baked atlas, portrait, shader pack, audio stem, or reference in `studio/ASSETS.md` immediately; commercial rights and Steam AI disclosure belong strictly to the Founder. Before scaling content, judge real-engine captures blind against **`studio/references/concept_sunglaze_mood.jpg` + shipped genre rivals**—never judge visual readiness from internal `Round N vs Round N-1` A/B alone.
 
 ---
 
 ## 6. Still Open (Empirical Questions)
 
-> Build order, studio modes (`Finding` / `Making` / `Finishing`), version exit questions, and idea arbitration live in `studio/ROADMAP.md`.
+> Build order, studio modes (`Finding` / `Making` / `Finishing`), version exit questions, and idea arbitration live in `studio/ROADMAP.md`. *(Settled in `ROUND-006`: unified 3-slot Sideboard Shelf and Map 1 Resonant Stone Pillars.)*
 
-*Explicitly open to empirical testing (never locked in spreadsheets upfront):* 360° perimeter Chorus vs. aimed-rally band movement; Kiln-Tier Scaling alone vs. Surge/Kiln Interest; exact Kiln heat/Crisis Reheat cadence; Sideboard Shelf size (2 vs 3 slots); Single-Slot Shard drop cadence; Hero light-auto presence vs. pure band-as-weapon.
+*Explicitly open to empirical testing (never locked in spreadsheets upfront):*
+- **`surge_interest` spatial economy & Tier 2+ pool curve** (provisionally adopted in `ROUND-006`, explicitly reopened for real spatial `eval-bots.mjs` validation in `ROUND-012` after the retired abstract sweep's hardcoded tautology was caught).
+- **Role-based 360° perimeter autonomy vs. aimed-rally band movement** on larger scrolling maps (10–15 min run pacing).
+- **Exact Kiln heat / Crisis Reheat cadence** and **Single-Slot Shard drop cadence** (balancing combat-to-pause ratio so early minutes feel kinetic, not menu-heavy).
+- **Hero lightweight auto-presence vs. pure band-as-weapon** feel once scrolling combat and Boss pacing are online.

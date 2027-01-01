@@ -32,7 +32,8 @@ function transpileDir(srcDir, outDir) {
     const rel = path.relative(srcDir, file);
     const source = fs.readFileSync(file, 'utf8');
     // Node 22 built-in erasable TypeScript stripping preserves exact line numbers.
-    const js = stripTypeScriptTypes(source, { mode: 'strip', sourceUrl: file });
+    const sourceUrl = path.relative(ROOT, file).replaceAll('\\', '/');
+    const js = stripTypeScriptTypes(source, { mode: 'strip', sourceUrl });
     if (!CHECK_ONLY) {
       const dest = path.join(outDir, rel.replace(/\.ts$/, '.js'));
       fs.mkdirSync(path.dirname(dest), { recursive: true });

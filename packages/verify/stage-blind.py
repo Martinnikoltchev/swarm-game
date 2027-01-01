@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Opaque blind-evaluation staging helper (protected path).
 
-Copies screenshots (data bytes only, no source mtime/mode/xattrs) into neutral,
-randomized directories under /tmp/studio-blind-eval/<hex>/ with zero round,
-version, build, or 'placebo' strings in paths or filenames, and saves the
-unblinding key outside at /tmp/studio-blind-keys/<key_hex>.json.
+Copies ONLY image pixel data (stripping source mtime/mode/xattrs and PNG/EXIF metadata
+chunks when Pillow is available) into neutral, randomized directories under
+/tmp/studio-blind-eval/<hex>/ with zero round, version, build, manifest, or 'placebo'
+strings in paths or filenames, and saves the unblinding key outside at
+/tmp/studio-blind-keys/<key_hex>.json.
 
 Note: 0700/0600 key permissions protect against other OS users only; in a
 single-UID sandbox, judge isolation relies on path separation + prompt scope.
@@ -23,6 +24,11 @@ import secrets
 import shutil
 import sys
 from pathlib import Path
+
+try:
+    from PIL import Image
+except ImportError:
+    Image = None  # type: ignore[assignment]
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 
@@ -43,13 +49,27 @@ def list_images(directory: Path) -> dict[str, Path]:
     return found
 
 
+def copy_clean_image(src: Path, dst: Path) -> None:
+    """Copies pixel bytes cleanly, stripping PNG text chunks / EXIF metadata when Pillow is present."""
+    if Image is not None and src.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}:
+        with Image.open(src) as im:
+            clean = im.copy()
+            clean.info = {}
+            fmt = "PNG" if src.suffix.lower() == ".png" else ("JPEG" if src.suffix.lower() in {".jpg", ".jpeg"} else "WEBP")
+            if fmt == "JPEG" and clean.mode not in ("RGB", "L"):
+                clean = clean.convert("RGB")
+            clean.save(dst, format=fmt)
+    else:
+        shutil.copyfile(src, dst)
+
+
 def copy_frames(files: dict[str, Path], names: list[str], dst: Path) -> dict[str, str]:
     dst.mkdir(parents=True, exist_ok=True)
     mapping: dict[str, str] = {}
     for idx, orig_name in enumerate(names, start=1):
         src = files[orig_name]
         opaque_name = f"frame_{idx:02d}{src.suffix.lower()}"
-        shutil.copyfile(src, dst / opaque_name)
+        copy_clean_image(src, dst / opaque_name)
         mapping[opaque_name] = orig_name
     return mapping
 

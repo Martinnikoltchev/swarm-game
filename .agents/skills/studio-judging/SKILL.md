@@ -1,42 +1,48 @@
 ---
 name: studio-judging
-description: Single home for directors, Product Lead, and Instrument Keeper to arrange independent game evaluation, verification cadence, and check governance; blind judges themselves do not read this file.
+description: Single home for directors, Product Lead, and Instrument Keeper to arrange independent game evaluation, protocol-invariant verification, real-input E2E, playable bot matrices, acoustic DSP telemetry, calibration, and check governance; blind judges do not read this file.
 ---
 
 # Studio Judging & Leak-Proof Ratchet Governance
 
 Checks prove something is broken. Playing and viewing suggest quality. Only real humans can eventually confirm fun—so always stamp un-playtested milestones **`"not confirmed by people"`**.
 
-## 1. True Blindness, Verified Senses & Evidence-Diverse Judges
-- **Verify what agents can actually sense:** Check `studio/TECH_DEFAULTS.md` for what models can truly see, hear, and play in this environment. Mark anything unsensed honestly as **`"unjudged"`** instead of guessing.
-- **Keep judges blind for real:** Stage evidence outside the repository (`/tmp/studio-blind-eval/`). Start every blind judge by asking what it already knows about this game; if it knows internal details, start it differently or flag non-blind beside its verdict. Never tell judges which build is newer or how we test them.
+## 1. True Blindness, External Reference Benchmarks & Verified Senses
+- **Verify what agents can actually sense:** Check `studio/TECH_DEFAULTS.md` §3 for verified sensory capabilities. Mark unsensed subjective qualities (such as subjective audio feel or continuous 60 Hz motion feel when tools only inspect static stills) honestly as **`"unjudged"`** instead of guessing.
+- **Keep judges genuinely blind:** Stage captures outside the repository via `packages/verify/stage-blind.py` (data-bytes-only copies, opaque `/tmp/studio-blind-eval/<hex>/` directories, randomized `alpha`/`beta` coin flips). **Never burn feature names, version labels, or proof headers into judge PNGs**—keep all labels strictly in external sidecar JSON. Ask every judge to declare any environment context it already sees (such as auto-loaded `AGENTS.md` / repo slug) beside its verdict.
+- **Always judge against external benchmarks (break the self-A/B local-optimum trap):** Internal `Build Alpha` vs. `Build Beta` comparisons (`Round N` vs. `Round N-1`) measure local delta only and can celebrate monotonic improvement inside a weak visual or design basin. For every visual, UX, or graduation judgment, include **external reference benchmarks**—our checked-in mood target (`studio/references/`) and real shipped genre rivals (`studio/COMPETITOR_MAP.md`)—so judges evaluate genuine commercial appeal, not just incremental self-wins.
 - **Three evidence-diverse blind lenses (zero contrarian personas):**
-  1. **Player-Only:** Sees ONLY the running build / clips staged outside the repo.
-  2. **Intent:** Sees ONLY verbatim `studio/ROOT_ASK.md` + the running build / clips.
-  3. **Reference / Market:** Sees ONLY `studio/COMPETITOR_MAP.md` + shipped genre rivals + the running build / clips.
-- Judges write independently **before** reading each other. Use randomized **`Build Alpha` vs. `Build Beta`** labels for A/B comparisons. Small changes need 1 judge; major changes and version graduations use all 3. **`"This is fine"`** and **`"no clear difference"`** are complete, respected verdicts. Never collapse distinct dimensions into one scalar score.
+  1. **Player-Only:** Sees ONLY staged captures/clips outside the repo.
+  2. **Intent:** Sees ONLY verbatim `studio/ROOT_ASK.md` + staged captures/clips.
+  3. **Reference / Market:** Sees ONLY `studio/COMPETITOR_MAP.md` + checked-in mood/rival references + staged captures/clips.
+- Judges write independently **before** reading each other. Small changes need 1 judge; major changes and version graduations use all 3. **`"This is fine"`** and **`"no clear difference"`** are complete, respected verdicts. Never collapse distinct dimensions into one scalar score. If **`>=2/3` blind judges** flag a Hard Floor #4 partial replacement, merging live is blocked until the surface is unified.
 
-## 2. Calibration & Behavioral Simulation
-- **Calibrate judges periodically** inside `packages/verify/calibration/`:
-  - *Sensitivity pair:* Known-good build vs. deliberately dulled twin (sleepy opening, flat upgrades, muted feedback, muddy telegraphs). If a judge praises the dull twin, fix the judge setup first.
+## 2. Calibration, Playable Bot Matrices & Objective Sensory Telemetry
+- **Maintain real calibration pairs** inside `packages/verify/calibration/` (staged through `stage-blind.py`):
+  - *Sensitivity pair:* Known-good build vs. deliberately dulled twin (muted feedback, muddy telegraphs, flatter contrast/pacing). If a judge praises or cannot distinguish the dull twin, repair the judge setup first.
   - *Placebo pair:* Identical build vs. itself—judges must return `"no clear difference"` / `"this is fine"` without inventing faults.
-- **Simulate varied players, not fun:** Vary bots across independent axes—sloppy vs. sharp movement, careless vs. disciplined build decisions, Run 1 vs. progressed unlocks, Solo vs. Co-op—and run the structural failure canaries and choice-impact checks defined in `studio/GAME_DESIGN.md`.
+- **Multi-Tier Playable Bot Matrix (`packages/verify/eval-bots.mjs`):** Run full spatial simulation sweeps across varied player profiles—never hardcoded abstract shortcuts:
+  - *Structural failure canaries:* Idle/stand-still player with a strong squad MUST lose; skilled dodger with no squad MUST lose.
+  - *Positive winnability canary:* A skilled, synergistic build MUST clear the primary boss/objective at a non-zero rate (preventing silent impossible-balance regressions).
+  - *Pacing & decision telemetry:* Novice vs. skilled survival curves, combat-vs-modal-pause ratio, build pick entropy, pivot rate, and adversarial exploit checks.
+- **Real-Input Browser E2E & Live Layout/Frame Sensors (`packages/verify/verify-browser.py`):** Exercise genuine `keyboard`, `mouse`, and mocked `gamepad` inputs across combat, draft/shop overlays, pause, and restart at multiple viewports (`1280×800` and `1920×1080`). Assert zero console/page errors, zero overlapping interactive controls, zero off-viewport clipping, and live `rAF` frame-time p95/p99 stability.
+- **Deterministic Acoustic DSP Telemetry:** Measure rendered audio over the **same voice-capped mixer used live** (finite PCM, true peak, clipping %, LUFS/RMS, voice-drop counts, event-to-audio triggers) as an objective sanity gate while keeping subjective sound/music feel `"unjudged"` until genuinely heard.
+- **Fail-Closed Declarative Capture:** Prefer compact, event-driven scenario captures with uniform un-cherry-picked time slices (failing non-zero if any required state is missed) over fragile multi-thousand-tick bot choreography or peak-frame cherry-picking.
 
-## 3. Two-Speed Scalable Verification & Class-Before-Instance
-- **Per-Round Fast Gate (minutes):** Four Hard Floors, fast deterministic Replay Vault, touched-system tests, and quick clip inspection for player-visible changes.
-- **Milestone Deep Suite (version graduations / ~every 5 rounds):** Cross-engine browser replays (V8 + Chromium/WebKit/Gecko), wide behavioral bot sweeps, full-roster visual cohesion sheet, peak-crowd performance/overdraw benchmarks, Reverse-Intent Audit, and Override-Drift Audit.
-- **Class-Before-Instance:** Freeze every reproduced sim defect as a compact regression replay, then ask what general blindness allowed that class of failure. Upgrade one general sensor rather than piling up narrow one-unit assertions, and retire checks that stop catching real defects.
+## 3. Protocol-Invariant Two-Speed Verification (Zero Dual-Vault Tax)
+- **Kill multi-PR dual-vault ceremony:** Separate **protocol-invariant checks** from **protocol locking**:
+  - `verify-replay-vault.mjs` generates deterministic replays on the fly covering every player command, asserting **semantic post-conditions** (commands actually mutated state—catching silent no-ops), deep-freeze immutability, fuzz resilience, and lossless `assert.deepStrictEqual(restored, state)` save/state round-trips.
+  - A compact **`~2 KB` `packages/verify/protocol-lock.json`** locks `{ protocolVersion, protocolHash, seedHashes }` against unintentional drift (eliminating multi-MB JSON replay vaults and 3-PR vault-retirement dances).
+- **Per-Round Local Gate (`scripts/check.sh`, fast offline):** Hard Floors, trusted isolated build, unified purity lint (`lint-sim-core.mjs`), candidate unit tests, protocol-invariant + `protocol-lock.json` replay gate, multi-tier bot matrix (`eval-bots.mjs`), real-input browser E2E + Node↔Chrome parity (`verify-browser.py`), and acoustic DSP sanity.
+- **Online CI Gate (`.github/workflows/ci-online.yml`, every PR & `main` push):** Genuine strict **`tsc --noEmit`** across workspace tsconfigs + full sim checks + **true cross-engine determinism parity** running the same deterministic replay across **Node V8, Playwright WebKit, and Playwright Firefox**.
+- **Milestone Deep Suite (graduations / ~every 5 rounds):** Calibration refresh, wide behavioral/soak sweeps, full-cast visual cohesion sheet against external references, Reverse-Intent Audit, and Override-Drift Audit.
+- **Class-Before-Instance:** When a real defect escapes, ask what general blindness allowed that class of failure, upgrade one general sensor, and retire redundant checks.
 
-## 4. Hard Floors, Earned Ratchets & Leak-Proof Blind Firewall
-- **Four Never-Overridable Hard Floors** (block from day 1, never overridable): zero crashes/soft-locks, zero lost saves/migrations, zero determinism/sync divergence, and zero half-migrated player surfaces (multi-round replacements stay unreachable until the set is whole).
-- **Earned Ratchets:** Everything else starts advisory and graduates into `studio/ratchets.json` only after catching a planted fault and aligning with blind creative judgment—always recording `why_it_exists` (in player terms), `what_makes_it_obsolete`, and **holdout seeds unseen by builders**.
-- **Strict Separation of Authority:**
-  - **Product Lead** is sole authority over `studio/ratchets.json` and commits the brief `studio/features/FEAT-NNN.md` (with upfront expected check shifts) *before* implementation begins.
-  - **Instrument Keeper** builds and maintains bots, capture, `scripts/check.sh`, and `packages/verify/**`, never building the feature being judged and never loosening a threshold.
-  - **Craft Specialists** NEVER edit `studio/features/**`, `studio/ratchets.json`, bots, `scripts/check.sh`, `scripts/land.sh`, or `packages/verify/**`.
-- **Unexpected Check Trip (Zero-Prose, Zero-Metric Firewall):**
-  - If an unexpected check trips, the builder emits **ONLY** the 3-field JSON stub validated against `studio/ops/ratchet_review_request.schema.json` (`{ "feature_id", "tripped_ratchet_ids", "commit_sha" }` — zero prose, zero metrics).
-  - **Instrument Keeper** attaches `FEAT-NNN.md` strictly from Product Lead's pre-implementation commit, runs `origin/main` vs. `commit_sha`, attaches raw machine-generated + holdout results, and **strips branch commit messages and new code comments** so zero biasing framing leaks.
-  - A **fresh Product Lead** (unexposed to the builder's thread) rules strictly from `FEAT-NNN.md` + raw results: `KEEP_RATCHET`, `REVISE_RATCHET` (landed alone on `main` first and logged to `studio/ops/ratchet_overrides.jsonl`), or `RETIRE_RATCHET`. **Fail-closed default:** on silence or ambiguity, the check stands.
-- **Suspected Broken Instrument:** Run the exact check mechanically against **`origin/main`** without the feature. Fails on `origin/main` too → Instrument Keeper repairs the instrument without loosening thresholds; passes on `origin/main` → genuine regression or 3-field stub above.
-- **Mechanical Gate (`scripts/land.sh`):** Mechanically rejects any branch modifying both protected gate/instrument paths and game code, and executes `origin/main`'s `scripts/check.sh` against the candidate branch (`check.sh <candidate> <base>`). Bypass `scripts/land.sh` ONLY to repair a broken check on `main`, and log why in `studio/LOG.md`.
+## 4. Hard Floors, Earned Ratchets & Honest Write-Firewall Governance
+- **Four Never-Overridable Hard Floors** (registered in `studio/ratchets.json`, never overridable): zero crashes/soft-locks, zero lost saves/migrations, zero determinism/sync divergence, and zero half-migrated player surfaces.
+- **Earned Ratchets:** Active blocking gates live transparently in `studio/ratchets.json` with `why_it_exists`, `enforced_by`, and `what_makes_it_obsolete`—earning blocking status only after catching planted faults and aligning with blind evaluation (remaining tagged `"not confirmed by people"` until real human play).
+- **Separation of Authority & Write Firewall (`scripts/land.sh`):**
+  - Protected gate, calibration, governance, and instrument paths (`scripts/check.sh`, `scripts/land.sh`, `packages/verify/**`, `studio/ratchets.json`, `studio/ops/**`, `AGENTS.md`, `.agents/**`, `.github/**`) NEVER land in the same branch as game code.
+  - Whenever a standalone protected PR edits `scripts/check.sh` or `packages/verify/**`, **`land.sh` must test the candidate `check.sh` + `packages/verify/self-test.mjs`** before merging so broken instruments cannot land on `main`.
+  - **Unexpected Ratchet Trip:** If an unexpected ratchet trips on a game branch, submit ONLY the 3-field stub validated against `studio/ops/ratchet_review_request.schema.json` (`{ "feature_id", "tripped_ratchet_ids", "commit_sha" }` — zero builder prose or metrics). Attach Product Lead's pre-implementation `FEAT-NNN.md` and raw `origin/main` vs. candidate machine outputs (stripping commit messages/comments) for a fresh blind `product-lead` ruling (`KEEP_RATCHET`, `REVISE_RATCHET` logged in `studio/ops/ratchet_overrides.jsonl`, or `RETIRE_RATCHET`; fail-closed on ambiguity). Do not fabricate ceremonial override entries when no ratchet was unexpectedly tripped.
+  - **Suspected Broken Instrument:** Run the check mechanically against `origin/main` without the feature. Fails on `origin/main` too → repair the instrument standalone without loosening thresholds; passes on `origin/main` → genuine regression or 3-field stub above.

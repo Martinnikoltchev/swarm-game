@@ -42,27 +42,58 @@ export {
   SIM_ARENA_HALF_HEIGHT,
   SIM_ARENA_HALF_WIDTH,
   SIM_FIXED_DT,
+  SIM_MAX_PLAYERS,
   SIM_PROTOCOL_HASH,
+  SIM_PROTOCOL_MANIFEST,
   SIM_PROTOCOL_VERSION,
   SIM_STARTING_GUARDIANS,
   SIM_TICK_RATE,
+  canonicalJson,
+  computeCanonicalProtocolHash,
 } from './protocol.js';
 
 export {
   ARENA_KILNS,
   ARENA_PILLARS,
   BAND_STARTERS,
+  COMBAT_CONSTANTS,
   ECONOMY_RULES,
+  ELEMENTAL_COMBO_TABLE,
   GUARDIAN_CATALOG,
   GUARDIAN_ORDER,
   PAYLOAD_CATALOG,
   PAYLOAD_ORDER,
   computeKilnStipend,
+  getKilnRollCost,
   getXpThresholdForLevel,
 } from './catalog.js';
-export type { GuardianCatalogEntry, PayloadCatalogEntry } from './catalog.js';
+export type {
+  ElementalComboSpec,
+  GuardianCatalogEntry,
+  PayloadCatalogEntry,
+} from './catalog.js';
+
+export { countPayload, hasPayload } from './combat.js';
 
 export {
+  buildEnemySpatialGrid,
+  forEachGridCandidate,
+  resolveEnemySeparationBruteForce,
+  resolveEnemySeparationSpatial,
+} from './spatial-grid.js';
+export type { EnemySpatialGrid } from './spatial-grid.js';
+
+export {
+  SAVE_VERSION,
+  createDefaultSave,
+  exportSaveJson,
+  importSaveJson,
+  migrateSave,
+  tryImportSaveJson,
+} from './save.js';
+
+export {
+  cloneState,
   computeStateHash,
   createIdleInputFrame,
   createIdlePlayerInput,
@@ -71,31 +102,36 @@ export {
   deserializeState,
   getRenderState,
   normalizeInputFrame,
+  normalizeOptions,
   runReplay,
   serializeState,
   stepSim,
 } from './engine.js';
 
-export { buildChorusPreviewState } from './preview.js';
+export { buildChorusPreviewState, clearChorusPreviewCache } from './preview.js';
 
 export type {
   BandId,
-  BurstEffectState,
-  BurstKind,
   ChorusMode,
+  ChorusPreviewState,
   DraftCommand,
   DraftTargetRef,
   DropKind,
   DropState,
   EconomyMode,
+  ElementalComboKind,
   EnemyIntent,
   EnemyRole,
   EnemyState,
+  GuardianAttackShape,
+  GuardianFormationRole,
   GuardianGlaze,
   GuardianKind,
   GuardianState,
   HazardRingState,
   HeroState,
+  KilnActionKind,
+  KilnOfferCard,
   KilnState,
   LossCause,
   NormalizedSimOptions,
@@ -104,16 +140,26 @@ export type {
   PendingLevelUpState,
   PillarState,
   PlayerSlotInput,
+  PlayerState,
+  PreviewTimelineEvent,
+  RenderChorusState,
+  RenderEconomyState,
+  RenderGuardianState,
+  RenderHeroState,
+  RenderHudState,
+  RenderPlayerState,
   RenderState,
   ReplayCheckpoint,
   ReplayLog,
   ReplayRunResult,
   ReserveGuardianData,
+  SaveEnvelope,
+  SaveSettings,
+  SaveStats,
   SideboardSlot,
+  SimEvent,
   SimInitOptions,
   SimInputFrame,
   SimPhase,
   SimState,
-  SoundEvent,
-  SoundEventKind,
 } from './types.js';
