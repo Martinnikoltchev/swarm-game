@@ -35,17 +35,18 @@ npx --yes --package=typescript@5.7 -- tsc --version
 npx --yes --package=typescript@5.7 -- tsc --noEmit -p game/packages/sim-core/tsconfig.json
 npx --yes --package=typescript@5.7 -- tsc --noEmit -p game/apps/web/tsconfig.json
 
-# Step 2: Build, purity lint, unit tests, replay/protocol lock, bot matrix & DSP audio gate
+# Step 2: Build, purity lint, unit tests, replay/protocol lock, bot matrix, DSP audio & asset bloat guard
 node game/scripts/build.mjs
 node game/checks/lint-sim-core.mjs . game/packages/sim-core/dist
 node --test game/packages/sim-core/tests/*.test.mjs
 node game/checks/verify-replay-vault.mjs game/packages/sim-core/dist game/packages/sim-core/protocol-lock.json
 node game/checks/eval-bots.mjs game/packages/sim-core/dist
 node game/checks/verify-audio.mjs game/apps/web/dist/js game/packages/sim-core/dist
+node game/checks/check-asset-bloat.mjs . .
 
 # Step 3: Install isolated Playwright WebKit & Firefox outside workspace and run cross-engine parity
 mkdir -p /tmp/ci-pw
 printf '{"private":true}\n' > /tmp/ci-pw/package.json
-npm --prefix /tmp/ci-pw install --no-save --no-audit --no-fund playwright@latest
+npm --prefix /tmp/ci-pw install --no-save --no-audit --no-fund playwright@1
 /tmp/ci-pw/node_modules/.bin/playwright install --with-deps webkit firefox
 node game/checks/parity-cross-engine.mjs game/packages/sim-core/dist game/apps/web/dist

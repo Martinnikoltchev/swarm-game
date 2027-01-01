@@ -34,10 +34,12 @@ const sim = await import(simEntry);
 
 const SEEDS = Array.from({ length: SEED_COUNT }, (_, i) => 710001 + i * 97);
 const DEFAULT_BOSS_SEC = sim.ECONOMY_RULES?.defaultBossArrivalSec ?? 135;
-// Max simulation cap per run: enough time to spawn Boss (135s) + full Boss battle (~90s)
+// Max simulation cap per run: enough time to spawn Boss + full Boss battle (~95s)
 const MAX_TICKS_ACTIVE = 60 * (DEFAULT_BOSS_SEC + 95);
 const MAX_TICKS_AFK = 60 * 90;
-const MAX_TICKS_NOBAND = 60 * 120;
+const MAX_TICKS_NOBAND = Math.max(60 * 120, Math.round(DEFAULT_BOSS_SEC * 60 * 1.15));
+// Realistic human-like reaction cadence (~150ms at 60Hz) instead of frame-perfect 60Hz micro
+const HUMAN_REACTION_CADENCE_TICKS = 9;
 
 const IDLE_PLAYER = {
   moveX: 0,
@@ -105,12 +107,26 @@ function isChorusFull(state, player) {
 /**
  * Shared smart spatial combat/kiting/interrupt micro used by BOTH `skilled_synergy`
  * and `random_drafter` (isolating drafting impact cleanly).
+ * Updates heading & triggers on a realistic ~150ms (9-tick) human reaction cadence.
  */
 function computeSkilledCombatInput(state, tickCounter, botMem) {
+  const elapsedTicks = state.elapsedTicks ?? tickCounter;
+  const ticksSinceDecision = elapsedTicks - botMem.lastDecisionTick;
+  if (ticksSinceDecision >= 0 && ticksSinceDecision < HUMAN_REACTION_CADENCE_TICKS) {
+    return makeFrame({
+      moveX: botMem.heldMoveX,
+      moveY: botMem.heldMoveY,
+      strike: false,
+      interact: false,
+    });
+  }
+  botMem.lastDecisionTick = elapsedTicks;
+
   const p0 = state.players[0];
   const hero = p0.hero;
   const halfW = sim.SIM_ARENA_HALF_WIDTH ?? 520;
   const halfH = sim.SIM_ARENA_HALF_HEIGHT ?? 320;
+  const pieceCost = sim.ECONOMY_RULES?.pieceCost ?? 6;
   const fullReady = isChorusFull(state, p0);
 
   let fx = 0;
@@ -220,7 +236,7 @@ function computeSkilledCombatInput(state, tickCounter, botMem) {
     state.kilnHot &&
     (hero.crackCount >= 2 ||
       shatteredAny ||
-      p0.gold >= 6 ||
+      p0.gold >= pieceCost ||
       state.kilnTier < 3 ||
       state.bossPreHeatTriggered ||
       state.bossSpawned);
@@ -302,11 +318,11 @@ function computeSkilledCombatInput(state, tickCounter, botMem) {
       const d = Math.sqrt(dx * dx + dy * dy) + 0.001;
       const idealR = fullReady ? 150 : 195;
       const radial = (d - idealR) / 90;
-      const dir = (tickCounter >> 8) % 2 === 0 ? 1 : -1;
+      const dir = (elapsedTicks >> 8) % 2 === 0 ? 1 : -1;
       fx += (dx / d) * radial * 2.2 + (-dy / d) * dir * 1.9;
       fy += (dy / d) * radial * 2.2 + (dx / d) * dir * 1.9;
     } else {
-      const ang = tickCounter * 0.022;
+      const ang = elapsedTicks * 0.022;
       const tx = sim.detCos(ang) * 255;
       const ty = sim.detSin(ang) * 145;
       const dx = tx - hero.x;
@@ -319,25 +335,30 @@ function computeSkilledCombatInput(state, tickCounter, botMem) {
 
   // 5. Chorus Strike timing
   if (fullReady) {
-    botMem.fullReadyTicks = (botMem.fullReadyTicks || 0) + 1;
+    if (botMem.fullReadySinceTick < 0) botMem.fullReadySinceTick = elapsedTicks;
+    const readyElapsed = elapsedTicks - botMem.fullReadySinceTick;
     const canInterrupt =
       windupThreat !== null && windupDist <= (sim.COMBAT_CONSTANTS?.heavyInterruptRange ?? 290) + windupThreat.radius;
     const bossInRange =
       boss !== null && (boss.x - hero.x) ** 2 + (boss.y - hero.y) ** 2 <= 235 * 235;
     const packReady = enemiesInStrikeRange >= 2 || veryCloseEnemy;
-    if (canInterrupt || bossInRange || packReady || botMem.fullReadyTicks >= 28) {
+    if (canInterrupt || bossInRange || packReady || readyElapsed >= 28) {
       strike = true;
-      botMem.fullReadyTicks = 0;
+      botMem.fullReadySinceTick = -1;
     }
   } else {
-    botMem.fullReadyTicks = 0;
+    botMem.fullReadySinceTick = -1;
     if (veryCloseEnemy && hero.crackCount >= 3 && p0.hero.strikeCooldownTicks === 0 && p0.chorusLitCount > 0) {
       strike = true;
     }
   }
 
   const len = Math.sqrt(fx * fx + fy * fy) || 1;
-  return makeFrame({ moveX: fx / len, moveY: fy / len, strike, interact });
+  const moveX = fx / len;
+  const moveY = fy / len;
+  botMem.heldMoveX = moveX;
+  botMem.heldMoveY = moveY;
+  return makeFrame({ moveX, moveY, strike, interact });
 }
 
 /**
@@ -493,9 +514,10 @@ function pickSkilledKilnCmd(state, botMem) {
   }
 
   // 2. If we have gold and haven't rolled too many times this visit, hunt Gild-Fuses / band fills!
+  const pieceCost = sim.ECONOMY_RULES?.pieceCost ?? 6;
   const rollsThisVisit = botMem.kilnRollsThisVisit || 0;
   const maxRolls = tray.tier >= 3 ? 4 : 2;
-  const reserveAfterRoll = tray.tier >= 2 ? 6 : 6;
+  const reserveAfterRoll = pieceCost;
   if (
     rollsThisVisit < maxRolls &&
     !wantLockCard &&
@@ -506,7 +528,7 @@ function pickSkilledKilnCmd(state, botMem) {
   }
 
   // 3. Use shard reroll if we have shards and an unwanted slot
-  if (p0.shards > 0 && !wantLockCard && p0.gold >= 6) {
+  if (p0.shards > 0 && !wantLockCard && p0.gold >= pieceCost) {
     const unsoldIdx = tray.cards.findIndex((c) => !c.sold && !ownedByKind.has(c.kind));
     if (unsoldIdx >= 0) {
       return { type: 'shard_reroll', cardIndex: unsoldIdx };
@@ -567,11 +589,20 @@ function computeNoviceCombatInput(state, tickCounter) {
 
   let interact = false;
   if (state.kilnHot && state.kilns.length > 0 && hero.crackCount >= 2) {
-    const k = state.kilns[0];
-    const dx = k.x - hero.x;
-    const dy = k.y - hero.y;
+    let nearestK = state.kilns[0];
+    let nearestD = Infinity;
+    for (let i = 0; i < state.kilns.length; i += 1) {
+      const cand = state.kilns[i];
+      const cd = sim.detHypot(cand.x - hero.x, cand.y - hero.y);
+      if (cd < nearestD) {
+        nearestD = cd;
+        nearestK = cand;
+      }
+    }
+    const dx = nearestK.x - hero.x;
+    const dy = nearestK.y - hero.y;
     const d = sim.detHypot(dx, dy) + 1;
-    if (d <= 64) interact = true;
+    if (d <= (sim.COMBAT_CONSTANTS?.kilnInteractRadius ?? 64)) interact = true;
     else {
       fx += (dx / d) * 2.2;
       fy += (dy / d) * 2.2;
@@ -651,17 +682,25 @@ function runPolicyOnSeed(policy, seed, seedIdx) {
   }
 
   const rng = makeBotRng(seed ^ 0x9e3779b9);
-  const botMem = { kilnRollsThisVisit: 0, kilnSwappedThisVisit: false, fullReadyTicks: 0 };
+  const botMem = {
+    kilnRollsThisVisit: 0,
+    kilnSwappedThisVisit: false,
+    fullReadySinceTick: -1,
+    lastDecisionTick: -HUMAN_REACTION_CADENCE_TICKS,
+    heldMoveX: 0,
+    heldMoveY: 0,
+  };
   let interestEarned = 0;
   let lastKilnTierSeen = 0;
   let kilnSteps = 0;
   let levelUpSteps = 0;
+  let totalLevelUpSteps = 0;
   let loopIter = 0;
-  const maxIters = maxTicks + 1200;
+  const maxIters = maxTicks + Math.max(2400, Math.round(maxTicks * 0.25));
 
   while (
     loopIter < maxIters &&
-    state.tick < maxTicks &&
+    (state.elapsedTicks ?? state.tick) < maxTicks &&
     state.phase !== 'lost' &&
     state.phase !== 'victory'
   ) {
@@ -669,6 +708,22 @@ function runPolicyOnSeed(policy, seed, seedIdx) {
 
     if (state.phase === 'level_up') {
       levelUpSteps += 1;
+      totalLevelUpSteps += 1;
+      botMem.lastDecisionTick = -HUMAN_REACTION_CADENCE_TICKS;
+
+      // Guard against infinite level_up command loops (matching kilnSteps > 300)
+      if (levelUpSteps > 200) {
+        const prevTick = state.tick;
+        state = sim.stepSim(
+          state,
+          makeFrame({ draftCmd: { type: 'level_pick', cardIndex: 0, target: { kind: 'hero' } } }),
+        );
+        if (state.phase === 'level_up' && state.tick === prevTick) {
+          break;
+        }
+        continue;
+      }
+
       if (policy === 'afk_idle' || policy === 'no_band_kiter' || policy === 'casual_novice') {
         state = sim.stepSim(
           state,
@@ -694,6 +749,7 @@ function runPolicyOnSeed(policy, seed, seedIdx) {
 
     if (state.phase === 'kiln') {
       kilnSteps += 1;
+      botMem.lastDecisionTick = -HUMAN_REACTION_CADENCE_TICKS;
       const p0 = state.players[0];
       if (p0.pendingKiln && p0.pendingKiln.tier > lastKilnTierSeen) {
         lastKilnTierSeen = p0.pendingKiln.tier;
@@ -753,6 +809,7 @@ function runPolicyOnSeed(policy, seed, seedIdx) {
     }
 
     kilnSteps = 0;
+    levelUpSteps = 0;
     if (policy === 'afk_idle') {
       state = sim.stepSim(state, makeFrame());
     } else if (policy === 'no_band_kiter') {
@@ -785,7 +842,7 @@ function runPolicyOnSeed(policy, seed, seedIdx) {
     interestEarned,
     level: p0.level ?? 1,
     kilnTier: state.kilnTier ?? 0,
-    levelUpSteps,
+    levelUpSteps: totalLevelUpSteps,
   };
 }
 

@@ -67,7 +67,7 @@ while IFS= read -r f; do
       TOUCHED_PROTECTED=1
       TOUCHED_CHECKS=1
       ;;
-    studio-os/*|AGENTS.md|.agents/*|.github/*|project/benchmarks/*|project/project.json)
+    studio-os/*|AGENTS.md|.agents/*|.github/*|.gitignore|project/benchmarks/*|project/project.json)
       TOUCHED_PROTECTED=1
       ;;
     project/*) ;;
@@ -78,7 +78,7 @@ while IFS= read -r f; do
 done <<< "$CHANGED_FILES"
 
 if [ "$TOUCHED_PROTECTED" -eq 1 ] && [ "$TOUCHED_GAME" -eq 1 ]; then
-  echo "[land] Refused: write firewall violation—protected governance/benchmark/check files (studio-os/** except PLATFORM.md, AGENTS.md, .agents/**, .github/**, project/benchmarks/**, project/project.json, game/checks/**) must land in their own standalone branch, never alongside game code." >&2
+  echo "[land] Refused: write firewall violation—protected governance/benchmark/check files (studio-os/** except PLATFORM.md, AGENTS.md, .agents/**, .github/**, .gitignore, project/benchmarks/**, project/project.json, game/checks/**) must land in their own standalone branch, never alongside game code." >&2
   exit 1
 fi
 
@@ -160,16 +160,56 @@ else
   PR_URL="$(gh pr create --base main --head "$CURRENT_BRANCH" --fill)"
 fi
 
-git fetch -q origin main
-if [ "$(git rev-parse origin/main)" != "$BASE_SHA" ]; then
-  echo "[land] Refused: origin/main moved after gates ran ($BASE_SHA -> $(git rev-parse origin/main)). Re-run land.sh (PR left open: $PR_URL)." >&2
+HEAD_SHA="$(git rev-parse HEAD)"
+
+# Wait up to ~20s for GitHub to finish computing PR mergeability against HEAD_SHA
+PR_READY_POLL=0
+while [ "$PR_READY_POLL" -lt 11 ]; do
+  PR_VIEW_JSON="$(gh pr view "$PR_URL" --json mergeable,headRefOid 2>/dev/null || true)"
+  if [ -n "$PR_VIEW_JSON" ]; then
+    PR_MERGEABLE="$(jq -r '.mergeable // "UNKNOWN"' <<< "$PR_VIEW_JSON" 2>/dev/null || echo "UNKNOWN")"
+    PR_HEAD_OID="$(jq -r '.headRefOid // ""' <<< "$PR_VIEW_JSON" 2>/dev/null || echo "")"
+    if [ "$PR_HEAD_OID" = "$HEAD_SHA" ] && [ "$PR_MERGEABLE" != "UNKNOWN" ] && [ -n "$PR_MERGEABLE" ]; then
+      if [ "$PR_MERGEABLE" = "CONFLICTING" ]; then
+        echo "[land] Refused: PR $PR_URL reports mergeable=CONFLICTING against main. Merge origin/main cleanly and re-run." >&2
+        exit 1
+      fi
+      break
+    fi
+  fi
+  PR_READY_POLL=$((PR_READY_POLL + 1))
+  if [ "$PR_READY_POLL" -lt 11 ]; then
+    sleep 2
+  fi
+done
+
+MERGED=0
+RETRY_DELAYS=(0 2 5 10)
+TOTAL_ATTEMPTS="${#RETRY_DELAYS[@]}"
+for idx in "${!RETRY_DELAYS[@]}"; do
+  DELAY="${RETRY_DELAYS[$idx]}"
+  ATTEMPT=$((idx + 1))
+  if [ "$DELAY" -gt 0 ]; then
+    echo "[land] Transient PR merge error; retrying in ${DELAY}s (attempt ${ATTEMPT}/${TOTAL_ATTEMPTS})..." >&2
+    sleep "$DELAY"
+  fi
+
+  git fetch -q origin main
+  if [ "$(git rev-parse origin/main)" != "$BASE_SHA" ]; then
+    echo "[land] Refused: origin/main moved after gates ran ($BASE_SHA -> $(git rev-parse origin/main)). Re-run land.sh (PR left open: $PR_URL)." >&2
+    exit 1
+  fi
+
+  if gh pr merge "$PR_URL" --merge --delete-branch --match-head-commit "$HEAD_SHA"; then
+    MERGED=1
+    break
+  fi
+done
+
+if [ "$MERGED" -ne 1 ]; then
+  echo "[land] Refused: audited PR merge failed cleanly after ${TOTAL_ATTEMPTS} attempts (PR left open: $PR_URL)." >&2
   exit 1
 fi
-
-gh pr merge "$PR_URL" --merge --delete-branch --match-head-commit "$(git rev-parse HEAD)" || {
-  echo "[land] Refused: audited PR merge failed cleanly (PR left open: $PR_URL)." >&2
-  exit 1
-}
 
 git fetch -q origin main
 if [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ]; then

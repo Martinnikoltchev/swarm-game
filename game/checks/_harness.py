@@ -27,6 +27,15 @@ MIME_MAP = {
     ".jpeg": "image/jpeg",
     ".webp": "image/webp",
     ".wav": "audio/wav",
+    ".ogg": "audio/ogg",
+    ".mp3": "audio/mpeg",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
+    ".ttf": "font/ttf",
+    ".otf": "font/otf",
+    ".glsl": "text/plain; charset=utf-8",
+    ".vert": "text/plain; charset=utf-8",
+    ".frag": "text/plain; charset=utf-8",
     ".wasm": "application/wasm",
 }
 

@@ -211,6 +211,46 @@ try {
       /Unlogged benchmark reference 'project\/benchmarks\/references\/unlogged_rival\.png'/,
     );
   }
+  {
+    const r = makeSyntheticHygieneRepo('hygiene-dup-basename');
+    fs.mkdirSync(path.join(r, 'game/content/baked/v1'), { recursive: true });
+    fs.mkdirSync(path.join(r, 'game/content/baked/v2'), { recursive: true });
+    fs.writeFileSync(path.join(r, 'game/content/baked/v1/atlas.png'), makeTestPngWithTextChunk('k', 'v1'));
+    fs.writeFileSync(path.join(r, 'game/content/baked/v2/atlas.png'), makeTestPngWithTextChunk('k', 'v2'));
+    fs.writeFileSync(path.join(r, 'game/content/ASSETS.md'), '# Asset Ledger\n- `v1/atlas.png` — logged\n');
+    expectFail(
+      'duplicate-basename unlogged asset under game/content/baked/v2/atlas.png',
+      'node',
+      [hygieneScript, r],
+      /Unlogged baked asset 'game\/content\/baked\/v2\/atlas\.png'/,
+    );
+  }
+  {
+    const r = makeSyntheticHygieneRepo('hygiene-app-assets');
+    fs.mkdirSync(path.join(r, 'game/apps/demo/assets'), { recursive: true });
+    fs.writeFileSync(path.join(r, 'game/apps/demo/assets/ui_sheet.png'), makeTestPngWithTextChunk('k', 'v'));
+    expectFail(
+      'unlogged app asset injected under game/apps/*/assets/',
+      'node',
+      [hygieneScript, r],
+      /Unlogged app asset 'game\/apps\/demo\/assets\/ui_sheet\.png'/,
+    );
+  }
+  {
+    const r = makeSyntheticHygieneRepo('hygiene-pipe-dot-boundaries');
+    fs.writeFileSync(path.join(r, 'game/content/baked/pipe_sprite.png'), makeTestPngWithTextChunk('k', 'v1'));
+    fs.writeFileSync(path.join(r, 'game/content/baked/dot_sprite.png'), makeTestPngWithTextChunk('k', 'v2'));
+    fs.writeFileSync(
+      path.join(r, 'game/content/ASSETS.md'),
+      '# Asset Ledger\n|pipe_sprite.png|OK|\nAlso logged dot_sprite.png.\n',
+    );
+    expectPass(
+      'check-layer-hygiene.mjs accepts bare pipe cells and trailing periods in ASSETS.md',
+      'node',
+      [hygieneScript, r],
+      /\[hygiene\] PASS/,
+    );
+  }
 
   // =========================================================================
   // 2. stage-blind.py (opaque staging, label stripping, PNG metadata stripping)
@@ -307,6 +347,12 @@ if [ "\${1:-}" = "pr" ] && [ "\${2:-}" = "list" ]; then
 elif [ "\${1:-}" = "pr" ] && [ "\${2:-}" = "create" ]; then
   echo "https://fake.local/pr/1"
   exit 0
+elif [ "\${1:-}" = "pr" ] && [ "\${2:-}" = "ready" ]; then
+  exit 0
+elif [ "\${1:-}" = "pr" ] && [ "\${2:-}" = "view" ]; then
+  HEAD_SHA="$(git rev-parse HEAD)"
+  echo "{\\"mergeable\\":\\"MERGEABLE\\",\\"headRefOid\\":\\"\${HEAD_SHA}\\"}"
+  exit 0
 elif [ "\${1:-}" = "pr" ] && [ "\${2:-}" = "merge" ]; then
   HEAD_SHA=""
   while [ "$#" -gt 0 ]; do
@@ -351,8 +397,15 @@ exit 1
     fs.copyFileSync(checkScript, path.join(localRepo, 'studio-os/scripts/check.sh'));
     fs.chmodSync(path.join(localRepo, 'studio-os/scripts/check.sh'), 0o755);
     fs.copyFileSync(hygieneScript, path.join(localRepo, 'studio-os/harness/check-layer-hygiene.mjs'));
+    // Stub self-test-os.mjs inside fixture repo to avoid recursive self-invocation during protected-branch ALLOW tests
+    fs.writeFileSync(
+      path.join(localRepo, 'studio-os/harness/self-test-os.mjs'),
+      'console.log("[fixture-self-test-os] PASS");\n',
+    );
 
+    fs.writeFileSync(path.join(localRepo, '.gitignore'), 'node_modules/\n');
     fs.writeFileSync(path.join(localRepo, 'studio-os/PLATFORM.md'), '# Platform Realities\n');
+    fs.writeFileSync(path.join(localRepo, 'studio-os/VERSION'), '3.0.0\n');
     fs.writeFileSync(path.join(localRepo, 'project/ROOT_ASK.md'), 'Founder Ask v1\n');
     fs.writeFileSync(
       path.join(localRepo, 'project/project.json'),
@@ -488,6 +541,53 @@ exit 1
       'bash',
       ['studio-os/scripts/land.sh'],
       /\[land\] Landed round\/test-allow-lock cleanly onto main/,
+      { cwd: localRepo, env: gitEnv },
+    );
+
+    // (h) ALLOWS .gitignore + studio-os/ (Standalone Studio Retro)
+    execFileSync('git', ['checkout', '-b', 'round/test-allow-gitignore-os', 'main'], { cwd: localRepo, stdio: 'pipe' });
+    fs.appendFileSync(path.join(localRepo, '.gitignore'), '*.tmp\n');
+    fs.writeFileSync(path.join(localRepo, 'studio-os/VERSION'), '3.0.1\n');
+    execFileSync('git', ['add', '.gitignore', 'studio-os/VERSION'], {
+      cwd: localRepo,
+      env: gitEnv,
+      stdio: 'pipe',
+    });
+    execFileSync('git', ['commit', '-m', 'standalone retro updates .gitignore and studio-os'], {
+      cwd: localRepo,
+      env: gitEnv,
+      stdio: 'pipe',
+    });
+    expectPass(
+      'land.sh ALLOWS .gitignore + studio-os/ standalone retro branch',
+      'bash',
+      ['studio-os/scripts/land.sh'],
+      /\[land\] Landed round\/test-allow-gitignore-os cleanly onto main/,
+      { cwd: localRepo, env: gitEnv },
+    );
+
+    // (i) Refuses write-firewall violation: .gitignore + game code
+    execFileSync('git', ['checkout', '-b', 'round/test-firewall-gitignore-game', 'main'], {
+      cwd: localRepo,
+      stdio: 'pipe',
+    });
+    fs.appendFileSync(path.join(localRepo, '.gitignore'), '*.log\n');
+    fs.appendFileSync(path.join(localRepo, 'game/scripts/main.mjs'), '\nexport const v6 = 6;\n');
+    execFileSync('git', ['add', '.gitignore', 'game/scripts/main.mjs'], {
+      cwd: localRepo,
+      env: gitEnv,
+      stdio: 'pipe',
+    });
+    execFileSync('git', ['commit', '-m', 'mix .gitignore and game code'], {
+      cwd: localRepo,
+      env: gitEnv,
+      stdio: 'pipe',
+    });
+    expectFail(
+      'land.sh refuses write-firewall violation (.gitignore + game code)',
+      'bash',
+      ['studio-os/scripts/land.sh'],
+      /write firewall violation/,
       { cwd: localRepo, env: gitEnv },
     );
   }

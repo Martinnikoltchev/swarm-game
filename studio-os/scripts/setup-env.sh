@@ -6,14 +6,24 @@ echo "[setup-env] Bootstrapping Autonomous Studio VM environment..."
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$REPO_ROOT"
 
-# 1. Verify core toolchain
-for cmd in git node pnpm python3 jq; do
+# 1. Verify core Layer 1 toolchain (stack-agnostic; log optional runtime tools if present)
+for cmd in git jq; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "[setup-env] ERROR: Missing required tool '$cmd'" >&2
     exit 1
   fi
 done
-echo "[setup-env] Toolchain OK: node $(node -v), pnpm $(pnpm -v), git $(git --version | awk '{print $3}')"
+TOOLCHAIN="git $(git --version | awk '{print $3}'), jq $(jq --version)"
+if command -v node >/dev/null 2>&1; then
+  TOOLCHAIN="$TOOLCHAIN, node $(node -v)"
+fi
+if command -v pnpm >/dev/null 2>&1; then
+  TOOLCHAIN="$TOOLCHAIN, pnpm $(pnpm -v)"
+fi
+if command -v python3 >/dev/null 2>&1; then
+  TOOLCHAIN="$TOOLCHAIN, python3 $(python3 --version | awk '{print $2}')"
+fi
+echo "[setup-env] Toolchain OK: $TOOLCHAIN"
 
 # 2. Configure repo-local git identity if unset
 if [ -z "$(git config user.name || true)" ]; then
@@ -42,24 +52,30 @@ if ! git config --local --get-all remote.origin.fetch 2>/dev/null | grep -Fqx '+
   echo "[setup-env] Added origin fetch refspec for round/* branches."
 fi
 
-# 4. Install Layer 3 game workspace JS/TS dependencies when game/package.json exists
-if [ -f "game/package.json" ]; then
-  if [ -f "game/pnpm-lock.yaml" ]; then
-    pnpm --dir game install --frozen-lockfile
+# 4. Bootstrap Layer 3 game workspace cleanly without stack lock-in
+if [ -f "game/scripts/setup-game.sh" ]; then
+  echo "[setup-env] Running Layer 3 game bootstrap (game/scripts/setup-game.sh)..."
+  bash game/scripts/setup-game.sh
+elif [ -f "game/package.json" ]; then
+  HAS_DEPS="$(jq -r '((.dependencies // {}) | length) + ((.devDependencies // {}) | length)' game/package.json 2>/dev/null || echo 0)"
+  if [ "$HAS_DEPS" -gt 0 ]; then
+    if ! command -v pnpm >/dev/null 2>&1; then
+      echo "[setup-env] ERROR: game/package.json declares dependencies, but 'pnpm' is not installed." >&2
+      exit 1
+    fi
+    if [ -f "game/pnpm-lock.yaml" ]; then
+      pnpm --dir game install --frozen-lockfile
+    else
+      pnpm --dir game install
+    fi
   else
-    pnpm --dir game install
-  fi
-
-  # 5. Ensure Playwright Chromium is installed when playwright is present in game/
-  if pnpm --dir game exec playwright --version >/dev/null 2>&1; then
-    echo "[setup-env] Ensuring Playwright Chromium browser binary is installed..."
-    pnpm --dir game exec playwright install chromium --with-deps >/dev/null 2>&1 || pnpm --dir game exec playwright install chromium
+    echo "[setup-env] game/package.json has zero dependencies/devDependencies — skipping pnpm install."
   fi
 else
-  echo "[setup-env] No game/package.json yet (pre-scaffold stage) — skipping pnpm install."
+  echo "[setup-env] No game/scripts/setup-game.sh or game/package.json yet (pre-scaffold stage) — skipping Layer 3 install."
 fi
 
-# 6. Prepare clean outside-repo directory for blind Player-Only evaluations
-mkdir -p /tmp/studio-blind-eval
+# 5. Prepare clean outside-repo directories for blind evaluations and raw captures
+mkdir -p /tmp/studio-blind-eval /tmp/studio-raw-captures
 
 echo "[setup-env] Bootstrap complete."

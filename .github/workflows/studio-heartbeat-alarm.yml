@@ -51,19 +51,35 @@ jobs:
           LATEST_EPOCH=0
           LATEST_INFO=""
           for REF in $REFS; do
-            while IFS='|' read -r SHA EPOCH AUTHOR SUBJECT; do
+            if [ "$REF" = "refs/remotes/origin/main" ]; then
+              LOG_ARGS=(--first-parent -n 20)
+            else
+              TIP_BODY="$(git log -1 --format='%B' "$REF")"
+              if printf '%s\n' "$TIP_BODY" | grep -qi '\[skip-heartbeat\]'; then
+                continue
+              fi
+              LOG_ARGS=(-n 20)
+            fi
+
+            while IFS='|' read -r SHA EPOCH AUTHOR; do
               [ -z "$SHA" ] && continue
               if echo "$AUTHOR" | grep -qi 'github-actions\[bot\]'; then continue; fi
-              if echo "$SUBJECT" | grep -qi '\[skip-heartbeat\]'; then continue; fi
+              FULL_MSG="$(git log -1 --format='%B' "$SHA")"
+              if printf '%s\n' "$FULL_MSG" | grep -qi '\[skip-heartbeat\]'; then continue; fi
+              if git rev-parse --verify -q "${SHA}^2" >/dev/null 2>&1; then
+                SECOND_PARENT_MSG="$(git log -1 --format='%B' "${SHA}^2")"
+                if printf '%s\n' "$SECOND_PARENT_MSG" | grep -qi '\[skip-heartbeat\]'; then continue; fi
+              fi
               CHANGED_FILES=$(git diff-tree -m --first-parent --no-commit-id --name-only -r --root "$SHA" | wc -l | tr -d ' ')
               if [ "$CHANGED_FILES" -eq 0 ]; then continue; fi
 
+              SUBJECT="$(git log -1 --format='%s' "$SHA")"
               if [ "$EPOCH" -gt "$LATEST_EPOCH" ]; then
                 LATEST_EPOCH="$EPOCH"
                 LATEST_INFO="$REF @ $SHA ($AUTHOR): $SUBJECT"
               fi
               break
-            done < <(git log -n 20 --format='%H|%ct|%an|%s' "$REF")
+            done < <(git log "${LOG_ARGS[@]}" --format='%H|%ct|%an' "$REF")
           done
 
           if [ "$LATEST_EPOCH" -eq 0 ]; then

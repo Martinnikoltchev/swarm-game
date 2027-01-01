@@ -65,7 +65,7 @@
       "status": "blocking",
       "human_confirmation": "not confirmed by people",
       "why_it_exists": "Catches broken keyboard/mouse/gamepad navigation in overlays, accidental run-wipe keys, overlapping or clipped controls across 1280x800 and 1920x1080 viewports, and frame-pacing stalls.",
-      "enforced_by": "studio-os/scripts/check.sh (game/checks/verify-browser.py real-input E2E, layout overlap/clipping, and rAF p95/p99 checks)",
+      "enforced_by": "studio-os/scripts/check.sh (game/checks/verify-browser.py real-input E2E, layout overlap/clipping, and rAF p95 < 50ms check)",
       "what_makes_it_obsolete": "Never obsolete; expand as new screens and input modes ship."
     },
     {
@@ -75,6 +75,22 @@
       "why_it_exists": "Prevents NaN/silent audio renders, uncontrolled clipping, and severe voice-cap starvation over the live mixer while subjective audio craft remains unjudged until genuinely heard.",
       "enforced_by": "studio-os/scripts/check.sh (game/checks/verify-audio.mjs acoustic DSP telemetry check)",
       "what_makes_it_obsolete": "Complement (do not delete) once real multimodal audio perception or human listening confirms mix craft."
+    },
+    {
+      "id": "studio.layer_hygiene_and_asset_provenance",
+      "status": "blocking",
+      "human_confirmation": "not confirmed by people",
+      "why_it_exists": "Keeps Layer 1 Studio OS and root adapters 100% game- and engine-agnostic (preventing blind-judge leakage), bans nested AGENTS.md/GEMINI.md inside project/ or game/, and requires every tracked baked/app asset and benchmark reference to be logged for license/AI-disclosure provenance.",
+      "enforced_by": "studio-os/scripts/check.sh (studio-os/harness/check-layer-hygiene.mjs) + .github/workflows/ci-online.yml",
+      "what_makes_it_obsolete": "Never obsolete while the 3-layer architecture and asset-provenance ledger are in use."
+    },
+    {
+      "id": "assets.baked_size_bloat_guard",
+      "status": "blocking",
+      "human_confirmation": "not confirmed by people",
+      "why_it_exists": "Prevents runaway binary bloat and symlink smuggling under game/content/baked/ and game/apps/web/assets/ across 100+ autonomous rounds by capping tracked assets at 2 MiB per file unless explicitly allowlisted.",
+      "enforced_by": "studio-os/scripts/check.sh -> game/checks/check-game.sh (Gate #8, game/checks/baked-size-allowlist.txt) + game/checks/ci-online.sh",
+      "what_makes_it_obsolete": "Revise cap or migrate to external artifact storage only if an approved asset pipeline requires larger binaries."
     }
   ],
   "notes": "No invented pre-play numeric bands. Every blocking gate in studio-os/scripts/check.sh, game/checks/check-game.sh, and game/checks/ci-online.sh is registered transparently here. How checks earn blocking status and get ruled blindly lives in studio-os/skills/studio-judging/SKILL.md."

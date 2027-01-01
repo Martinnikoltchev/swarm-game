@@ -81,13 +81,27 @@ function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function isMentioned(ledgerText, relFromRepo, relFromDir, baseName) {
+function hasBoundedToken(text, token) {
+  const re = new RegExp(`(?:^|[\\s\`'"(/\\\\\\[|])${escapeRegex(token)}(?:$|[\\s\`'"\\)\\],;:|.])`);
+  return re.test(text);
+}
+
+function isMentioned(ledgerText, relFromRepo, relFromDir, baseName, opts = {}) {
   if (!ledgerText) return false;
-  if (ledgerText.includes(relFromRepo) || ledgerText.includes(relFromDir)) {
+  const { requireRelativePath = false, requireRepoPath = false } = opts;
+  if (ledgerText.includes(relFromRepo)) {
     return true;
   }
-  const re = new RegExp(`(?:^|[\\s\`'"(/\\\\\\[])${escapeRegex(baseName)}(?:$|[\\s\`'"\\)\\],;:])`);
-  return re.test(ledgerText);
+  if (requireRepoPath) {
+    return false;
+  }
+  if (relFromDir !== baseName && hasBoundedToken(ledgerText, relFromDir)) {
+    return true;
+  }
+  if (requireRelativePath) {
+    return false;
+  }
+  return hasBoundedToken(ledgerText, baseName);
 }
 
 // 1. Read project/project.json for forbid_in_os terms (if present)
@@ -161,43 +175,93 @@ for (const scopedDir of ['project', 'game']) {
   }
 }
 
-// 4. Verify provenance for game/content/baked/** and project/benchmarks/references/**
+// 4. Verify provenance for game/content/baked/**, game/apps/*/assets/**, and project/benchmarks/references/**
 const assetsMdPath = path.join(candidateDir, 'game', 'content', 'ASSETS.md');
 const assetsMdText = fs.existsSync(assetsMdPath) ? fs.readFileSync(assetsMdPath, 'utf8') : '';
 
+const assetIgnored = new Set(['.gitkeep', 'README.md', 'ASSETS.md']);
+const trackedAssets = [];
+
 const bakedDir = path.join(candidateDir, 'game', 'content', 'baked');
-if (fs.existsSync(bakedDir)) {
-  const bakedIgnored = new Set(['.gitkeep', 'README.md', 'ASSETS.md']);
+if (fs.existsSync(bakedDir) && fs.statSync(bakedDir).isDirectory()) {
   for (const filePath of walkFiles(bakedDir)) {
     const baseName = path.basename(filePath);
-    if (bakedIgnored.has(baseName)) continue;
-    const relFromRepo = toPosix(path.relative(candidateDir, filePath));
-    const relFromBaked = toPosix(path.relative(bakedDir, filePath));
-    if (!isMentioned(assetsMdText, relFromRepo, relFromBaked, baseName)) {
-      errors.push(
-        `[hygiene] Unlogged baked asset '${relFromRepo}' must be documented in game/content/ASSETS.md`,
-      );
+    if (assetIgnored.has(baseName)) continue;
+    trackedAssets.push({
+      baseName,
+      relFromRepo: toPosix(path.relative(candidateDir, filePath)),
+      relFromDir: toPosix(path.relative(bakedDir, filePath)),
+      kind: 'baked asset',
+    });
+  }
+}
+
+const appsDir = path.join(candidateDir, 'game', 'apps');
+if (fs.existsSync(appsDir) && fs.statSync(appsDir).isDirectory()) {
+  const appEntries = fs.readdirSync(appsDir, { withFileTypes: true });
+  appEntries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  for (const entry of appEntries) {
+    if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
+    const appAssetsDir = path.join(appsDir, entry.name, 'assets');
+    if (!fs.existsSync(appAssetsDir) || !fs.statSync(appAssetsDir).isDirectory()) continue;
+    for (const filePath of walkFiles(appAssetsDir)) {
+      const baseName = path.basename(filePath);
+      if (assetIgnored.has(baseName)) continue;
+      trackedAssets.push({
+        baseName,
+        relFromRepo: toPosix(path.relative(candidateDir, filePath)),
+        relFromDir: toPosix(path.relative(appAssetsDir, filePath)),
+        kind: 'app asset',
+      });
     }
   }
 }
 
+const assetBaseCounts = new Map();
+const assetRelDirCounts = new Map();
+for (const item of trackedAssets) {
+  assetBaseCounts.set(item.baseName, (assetBaseCounts.get(item.baseName) || 0) + 1);
+  assetRelDirCounts.set(item.relFromDir, (assetRelDirCounts.get(item.relFromDir) || 0) + 1);
+}
+
+for (const item of trackedAssets) {
+  const requireRelativePath = (assetBaseCounts.get(item.baseName) || 0) > 1;
+  const requireRepoPath = (assetRelDirCounts.get(item.relFromDir) || 0) > 1;
+  if (!isMentioned(assetsMdText, item.relFromRepo, item.relFromDir, item.baseName, { requireRelativePath, requireRepoPath })) {
+    errors.push(
+      `[hygiene] Unlogged ${item.kind} '${item.relFromRepo}' must be documented in game/content/ASSETS.md`,
+    );
+  }
+}
+
 const refsDir = path.join(candidateDir, 'project', 'benchmarks', 'references');
-if (fs.existsSync(refsDir)) {
+if (fs.existsSync(refsDir) && fs.statSync(refsDir).isDirectory()) {
   const refsReadmePath = path.join(refsDir, 'README.md');
   const refsReadmeText = fs.existsSync(refsReadmePath)
     ? fs.readFileSync(refsReadmePath, 'utf8')
     : '';
   const refsIgnored = new Set(['.gitkeep', 'README.md']);
+  const refEntries = [];
   for (const filePath of walkFiles(refsDir)) {
     const baseName = path.basename(filePath);
     if (refsIgnored.has(baseName)) continue;
-    const relFromRepo = toPosix(path.relative(candidateDir, filePath));
-    const relFromRefs = toPosix(path.relative(refsDir, filePath));
-    const loggedInRefs = isMentioned(refsReadmeText, relFromRepo, relFromRefs, baseName);
-    const loggedInAssets = isMentioned(assetsMdText, relFromRepo, relFromRefs, baseName);
+    refEntries.push({
+      baseName,
+      relFromRepo: toPosix(path.relative(candidateDir, filePath)),
+      relFromDir: toPosix(path.relative(refsDir, filePath)),
+    });
+  }
+  const refBaseCounts = new Map();
+  for (const item of refEntries) {
+    refBaseCounts.set(item.baseName, (refBaseCounts.get(item.baseName) || 0) + 1);
+  }
+  for (const item of refEntries) {
+    const requireRelativePath = (refBaseCounts.get(item.baseName) || 0) > 1;
+    const loggedInRefs = isMentioned(refsReadmeText, item.relFromRepo, item.relFromDir, item.baseName, { requireRelativePath });
+    const loggedInAssets = isMentioned(assetsMdText, item.relFromRepo, item.relFromDir, item.baseName, { requireRelativePath });
     if (!loggedInRefs && !loggedInAssets) {
       errors.push(
-        `[hygiene] Unlogged benchmark reference '${relFromRepo}' must be documented in project/benchmarks/references/README.md (or game/content/ASSETS.md)`,
+        `[hygiene] Unlogged benchmark reference '${item.relFromRepo}' must be documented in project/benchmarks/references/README.md (or game/content/ASSETS.md)`,
       );
     }
   }

@@ -77,13 +77,24 @@ DRIVE_SCENARIO_JS = """
     let interact = false;
 
     if (extra.seekKiln && s.economy && s.economy.kilnHot && s.kilns && s.kilns.length > 0) {
-      const k = s.kilns[0];
-      const dx = k.x - hero.x;
-      const dy = k.y - hero.y;
+      let nearestK = s.kilns[0];
+      let nearestD = Infinity;
+      for (const cand of s.kilns) {
+        const cd = Math.hypot(cand.x - hero.x, cand.y - hero.y);
+        if (cd < nearestD) { nearestD = cd; nearestK = cand; }
+      }
+      const dx = nearestK.x - hero.x;
+      const dy = nearestK.y - hero.y;
       const d = Math.hypot(dx, dy) || 1;
       mx = dx / d;
       my = dy / d;
       if (d <= 62) interact = true;
+    } else if (extra.seekTarget) {
+      const dx = extra.seekTarget.x - hero.x;
+      const dy = extra.seekTarget.y - hero.y;
+      const d = Math.hypot(dx, dy) || 1;
+      mx = dx / d;
+      my = dy / d;
     } else if (extra.seekDrops && s.drops && s.drops.length > 0) {
       let best = s.drops[0];
       let bestD = Infinity;
@@ -96,6 +107,31 @@ DRIVE_SCENARIO_JS = """
       const d = Math.hypot(dx, dy) || 1;
       mx = dx / d;
       my = dy / d;
+    }
+
+    // Simple radial + tangential pillar deflection so Hero never stalls behind a pillar
+    if (s.pillars && s.pillars.length > 0) {
+      const heroR = hero.radius || 18;
+      for (const pil of s.pillars) {
+        const px = hero.x - pil.x;
+        const py = hero.y - pil.y;
+        const pd = Math.hypot(px, py) || 1;
+        const clearR = (pil.radius || 26) + heroR + 28;
+        if (pd < clearR) {
+          const dotHeading = mx * (-px / pd) + my * (-py / pd);
+          if (dotHeading > -0.2) {
+            const push = (clearR - pd) / clearR;
+            const tangX = -py / pd;
+            const tangY = px / pd;
+            const side = (mx * tangX + my * tangY) >= 0 ? 1 : -1;
+            mx += (px / pd) * (0.8 + push * 1.6) + tangX * side * 1.5;
+            my += (py / pd) * (0.8 + push * 1.6) + tangY * side * 1.5;
+            const nLen = Math.hypot(mx, my) || 1;
+            mx /= nLen;
+            my /= nLen;
+          }
+        }
+      }
     }
 
     if (s.hazards) {
@@ -114,7 +150,8 @@ DRIVE_SCENARIO_JS = """
         const dx = hero.x - e.x;
         const dy = hero.y - e.y;
         const d = Math.hypot(dx, dy) || 1;
-        if (d < 85) {
+        const repelR = e.role === 'boss' ? 120 : 85;
+        if (d < repelR) {
           mx = dx / d;
           my = dy / d;
           break;
@@ -204,7 +241,7 @@ DRIVE_SCENARIO_JS = """
 
   if (scenario === 'hot_kiln') {
     a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2, bossArrivalSec: 25, startAtTitle: false });
-    for (let i = 0; i < 1600; i += 1) {
+    for (let i = 0; i < 2600; i += 1) {
       const s = a.getSnapshot();
       if (s.phase === 'kiln') {
         renderNow();
@@ -224,7 +261,7 @@ DRIVE_SCENARIO_JS = """
   if (scenario === 'boss_fight') {
     a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2, bossArrivalSec: 20, startAtTitle: false });
     let ticksAfterBoss = 0;
-    for (let i = 0; i < 2000; i += 1) {
+    for (let i = 0; i < 3600; i += 1) {
       const s = a.getSnapshot();
       if (s.phase === 'level_up') {
         stepOne({ draftCmd: { type: 'level_pick', cardIndex: 0, target: { kind: 'guardian', slotIndex: 0 } } });
@@ -238,14 +275,27 @@ DRIVE_SCENARIO_JS = """
         continue;
       }
       if (s.phase === 'lost') return { ok: false, reason: 'lost_before_boss' };
+      const bossEntity = s.boss && s.boss.spawned && s.enemies
+        ? s.enemies.find((e) => e.role === 'boss')
+        : null;
       if (s.boss && s.boss.spawned) {
         ticksAfterBoss += 1;
-        if (ticksAfterBoss >= 90) {
+        const bossInView = bossEntity
+          ? (Math.abs(bossEntity.x - s.hero.x) <= 440 && Math.abs(bossEntity.y - s.hero.y) <= 250)
+          : false;
+        if (ticksAfterBoss >= 90 && bossInView) {
           renderNow();
           return meta();
         }
       }
-      const st = steerCombat(i, s, { seekKiln: s.hero.crackCount >= 2, seekDrops: true });
+      const seekBoss = bossEntity && !(Math.abs(bossEntity.x - s.hero.x) <= 320 && Math.abs(bossEntity.y - s.hero.y) <= 180)
+        ? { x: bossEntity.x, y: bossEntity.y }
+        : null;
+      const st = steerCombat(i, s, {
+        seekKiln: s.hero.crackCount >= 2 && !seekBoss,
+        seekTarget: seekBoss,
+        seekDrops: !seekBoss,
+      });
       stepOne({ ...st, strike: s.chorus && s.chorus.readyFull && i % 26 === 0 });
     }
     return { ok: false, reason: 'boss_timeout' };
@@ -358,13 +408,29 @@ def capture_uniform_motion_strip(page: Any, out_dir: Path) -> dict[str, Any]:
         tmp_dir.rmdir()
 
 
+def attach_capture_error_listeners(page: Any, errors: list[str], tag: str) -> None:
+    page.on(
+        "console",
+        lambda msg: errors.append(f"[{tag}] console.error: {msg.text}")
+        if msg.type == "error"
+        else None,
+    )
+    page.on("pageerror", lambda err: errors.append(f"[{tag}] pageerror: {err}"))
+    page.on(
+        "response",
+        lambda res: errors.append(f"[{tag}] http_{res.status}: {res.url}")
+        if res.status >= 400
+        else None,
+    )
+
+
 def main() -> int:
     if len(sys.argv) > 3 or any(arg in ("-h", "--help") for arg in sys.argv[1:]):
         print("Usage: capture-reel.py [web_dist_dir] [out_dir]", file=sys.stderr)
         return 2 if len(sys.argv) > 3 else 0
 
     dist_dir = Path(sys.argv[1] if len(sys.argv) >= 2 else "game/apps/web/dist").resolve()
-    out_dir = Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/studio-blind-eval/reel").resolve()
+    out_dir = Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/studio-raw-captures/reel").resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
     scenarios_1280 = [
@@ -377,6 +443,7 @@ def main() -> int:
     ]
 
     manifest_entries: list[dict[str, Any]] = []
+    errors: list[str] = []
     protocol_hash = None
 
     try:
@@ -386,8 +453,10 @@ def main() -> int:
                 try:
                     # 1280x800 captures + uniform motion strip
                     page = browser.new_page(viewport={"width": 1280, "height": 800})
+                    attach_capture_error_listeners(page, errors, "1280x800")
                     page.goto(f"{srv.origin}/", wait_until="networkidle")
                     page.wait_for_function("() => Boolean(window.__SUNGLAZE_RUNNER__)")
+                    page.evaluate("async () => { await window.__SUNGLAZE_RUNNER__?.whenReady?.(); }")
                     protocol_hash = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getProtocolHash()")
 
                     for filename, scenario in scenarios_1280:
@@ -404,8 +473,10 @@ def main() -> int:
 
                     # 1920x1080 widescreen capture
                     wide_page = browser.new_page(viewport={"width": 1920, "height": 1080})
+                    attach_capture_error_listeners(wide_page, errors, "1920x1080")
                     wide_page.goto(f"{srv.origin}/", wait_until="networkidle")
                     wide_page.wait_for_function("() => Boolean(window.__SUNGLAZE_RUNNER__)")
+                    wide_page.evaluate("async () => { await window.__SUNGLAZE_RUNNER__?.whenReady?.(); }")
                     wide_info = wide_page.evaluate(DRIVE_SCENARIO_JS, {"scenario": "widescreen_combat"})
                     if not wide_info.get("ok"):
                         raise RuntimeError(f"Required scenario 'widescreen_combat' failed: {wide_info}")
@@ -417,6 +488,12 @@ def main() -> int:
                     browser.close()
     except Exception as exc:
         print(f"[capture] FAIL: {exc}", file=sys.stderr)
+        return 1
+
+    if errors:
+        print("[capture] FAIL runtime/network errors detected during capture:", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
         return 1
 
     manifest = {

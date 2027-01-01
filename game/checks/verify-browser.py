@@ -22,9 +22,11 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
+from PIL import Image, ImageStat
 from playwright.sync_api import sync_playwright
 
 VERIFY_DIR = Path(__file__).resolve().parent
@@ -96,9 +98,14 @@ DRIVE_TO_PHASE_JS = """
     let strike = false;
 
     if (targetPhase === 'kiln' && s.economy && s.economy.kilnHot && s.kilns && s.kilns.length > 0) {
-      const k = s.kilns[0];
-      const dx = k.x - hero.x;
-      const dy = k.y - hero.y;
+      let nearestK = s.kilns[0];
+      let nearestD = Infinity;
+      for (const cand of s.kilns) {
+        const cd = Math.hypot(cand.x - hero.x, cand.y - hero.y);
+        if (cd < nearestD) { nearestD = cd; nearestK = cand; }
+      }
+      const dx = nearestK.x - hero.x;
+      const dy = nearestK.y - hero.y;
       const d = Math.hypot(dx, dy) || 1;
       mx = dx / d;
       my = dy / d;
@@ -115,6 +122,31 @@ DRIVE_TO_PHASE_JS = """
       const d = Math.hypot(dx, dy) || 1;
       mx = dx / d;
       my = dy / d;
+    }
+
+    // Simple radial + tangential pillar deflection so Hero never stalls behind a pillar
+    if (s.pillars && s.pillars.length > 0) {
+      const heroR = hero.radius || 18;
+      for (const pil of s.pillars) {
+        const px = hero.x - pil.x;
+        const py = hero.y - pil.y;
+        const pd = Math.hypot(px, py) || 1;
+        const clearR = (pil.radius || 26) + heroR + 28;
+        if (pd < clearR) {
+          const dotHeading = mx * (-px / pd) + my * (-py / pd);
+          if (dotHeading > -0.2) {
+            const push = (clearR - pd) / clearR;
+            const tangX = -py / pd;
+            const tangY = px / pd;
+            const side = (mx * tangX + my * tangY) >= 0 ? 1 : -1;
+            mx += (px / pd) * (0.8 + push * 1.6) + tangX * side * 1.5;
+            my += (py / pd) * (0.8 + push * 1.6) + tangY * side * 1.5;
+            const nLen = Math.hypot(mx, my) || 1;
+            mx /= nLen;
+            my /= nLen;
+          }
+        }
+      }
     }
 
     // Light hazard dodge
@@ -178,6 +210,19 @@ def attach_error_listeners(page: Any, origin: str, errors: list[str], tag: str) 
     )
 
 
+def capture_canvas_frame(page: Any, label: str) -> str:
+    """Captures composited #game-canvas PNG (WebGL2 & Canvas2D safe) and rejects blank/solid frames."""
+    png_bytes = page.locator("#game-canvas").screenshot()
+    with Image.open(BytesIO(png_bytes)) as im:
+        stddev = ImageStat.Stat(im.convert("RGB")).stddev
+    if max(stddev) <= 1.0:
+        raise AssertionError(
+            f"[verify:browser] Blank/solid canvas captured on '{label}' "
+            f"(RGB stddev={[round(s, 3) for s in stddev]} <= 1.0)"
+        )
+    return hashlib.sha256(png_bytes).hexdigest()
+
+
 def verify_primary_viewport(browser: Any, origin: str, lock: dict[str, Any], errors: list[str]) -> str:
     context = browser.new_context(viewport={"width": 1280, "height": 800})
     install_mock_gamepad(context)
@@ -188,6 +233,7 @@ def verify_primary_viewport(browser: Any, origin: str, lock: dict[str, Any], err
         # 1. Cold load '/': Title Screen + Zero Frame-0 AFK Death
         page.goto(f"{origin}/", wait_until="networkidle")
         page.wait_for_function("() => Boolean(window.__SUNGLAZE_RUNNER__)")
+        page.evaluate("async () => { await window.__SUNGLAZE_RUNNER__?.whenReady?.(); }")
 
         phase0 = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getPhase()")
         if phase0 != "title":
@@ -208,9 +254,7 @@ def verify_primary_viewport(browser: Any, origin: str, lock: dict[str, Any], err
         page.wait_for_function("() => window.__SUNGLAZE_RUNNER__.getPhase() === 'playing'", timeout=3000)
 
         # 3. Live combat: canvas liveness, rAF pacing, and modal-gated destructive hotkey safety
-        png_before = hashlib.sha256(
-            page.evaluate("() => document.getElementById('game-canvas').toDataURL('image/png')").encode("ascii")
-        ).hexdigest()
+        png_before = capture_canvas_frame(page, "combat_before@1280x800")
 
         page.keyboard.down("KeyD")
         page.wait_for_timeout(180)
@@ -242,9 +286,7 @@ def verify_primary_viewport(browser: Any, origin: str, lock: dict[str, Any], err
                 f"tick {tick_before_keys} -> {tick_after_keys}"
             )
 
-        png_after = hashlib.sha256(
-            page.evaluate("() => document.getElementById('game-canvas').toDataURL('image/png')").encode("ascii")
-        ).hexdigest()
+        png_after = capture_canvas_frame(page, "combat_after@1280x800")
         if png_before == png_after:
             raise AssertionError("[verify:browser] FAIL: canvas frame unchanged after live move + strike!")
         print(
@@ -330,7 +372,7 @@ def verify_primary_viewport(browser: Any, origin: str, lock: dict[str, Any], err
             DRIVE_TO_PHASE_JS,
             {
                 "targetPhase": "kiln",
-                "maxTicks": 1500,
+                "maxTicks": 2600,
                 "opts": {
                     "bandId": "vanguard",
                     "chorusMode": "chorus",
@@ -348,7 +390,7 @@ def verify_primary_viewport(browser: Any, origin: str, lock: dict[str, Any], err
         page.wait_for_timeout(120)
         assert_clean_layout(page, "kiln@1280x800", min_controls=5)
 
-        # Lock via keyboard 'KeyL' -> verify locked === true, then unlock via Gamepad Y (button 3) or 'KeyL'
+        # Lock via keyboard 'KeyL' -> verify locked === True, then unlock via Gamepad Y (button 3) and assert locked === False
         page.keyboard.press("KeyL")
         page.wait_for_timeout(100)
         k_snap_locked = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getSnapshot()")
@@ -357,9 +399,10 @@ def verify_primary_viewport(browser: Any, origin: str, lock: dict[str, Any], err
 
         press_gamepad_button(page, 3)  # Gamepad Y toggles lock
         k_snap_unlocked = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getSnapshot()")
-        if k_snap_unlocked["pendingKiln"]["locked"]:
-            page.keyboard.press("KeyL")
-            page.wait_for_timeout(80)
+        if k_snap_unlocked["pendingKiln"]["locked"] is not False:
+            raise AssertionError(
+                f"[verify:browser] Hot Kiln Unlock (Gamepad Y) did not unlock shop: locked={k_snap_unlocked['pendingKiln']['locked']}"
+            )
 
         # Roll via mocked Gamepad X (button 2)
         gold_before_roll = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getSnapshot().economy.gold")
@@ -372,35 +415,54 @@ def verify_primary_viewport(browser: Any, origin: str, lock: dict[str, Any], err
                     f"[verify:browser] Hot Kiln Gamepad X Roll failed: gold {gold_before_roll} -> {gold_after_roll} (rollCost={roll_cost})"
                 )
 
-        # Buy via keyboard/gamepad (focus first shop card and confirm)
+        # Buy via gamepad/real click (dynamic min card cost; must mutate sold or decrease gold)
         snap_pre_buy = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getSnapshot()")
-        if snap_pre_buy["economy"]["gold"] >= 6:
-            # Ensure a shop offer card is focused, or press Digit1 / Enter
+        unsold_cards = [c for c in snap_pre_buy["pendingKiln"]["cards"] if not c.get("sold")]
+        min_card_cost = min((c["cost"] for c in unsold_cards), default=None)
+        if min_card_cost is not None and snap_pre_buy["economy"]["gold"] >= min_card_cost:
+            sold_before = sum(1 for c in snap_pre_buy["pendingKiln"]["cards"] if c.get("sold"))
+            gold_before_buy = snap_pre_buy["economy"]["gold"]
             press_gamepad_button(page, 0)
             snap_post_buy = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getSnapshot()")
-            sold_count = sum(1 for c in snap_post_buy["pendingKiln"]["cards"] if c.get("sold"))
-            if sold_count == 0 and snap_post_buy["economy"]["gold"] == snap_pre_buy["economy"]["gold"]:
-                # Fallback: activate the first visible unsold shop card directly via real click
-                card_btn = page.locator("#kiln-overlay [data-focus-zone='cards'] [data-focus-item]:not([disabled])").first
-                if card_btn.count() > 0:
-                    card_btn.click()
-                    page.wait_for_timeout(100)
+            sold_after = sum(1 for c in snap_post_buy["pendingKiln"]["cards"] if c.get("sold"))
+            if sold_after <= sold_before and snap_post_buy["economy"]["gold"] >= gold_before_buy:
+                card_btn = page.locator(
+                    "#kiln-overlay [data-focus-item^='kiln-buy-']:not([disabled]), "
+                    "#kiln-overlay [data-focus-zone='cards'] [data-focus-item]:not([disabled])"
+                ).first
+                if card_btn.count() == 0 or not card_btn.is_visible():
+                    raise AssertionError(
+                        f"[verify:browser] Hot Kiln Buy failed: gold={gold_before_buy} >= min_cost={min_card_cost} "
+                        "but no visible enabled buy control exists"
+                    )
+                card_btn.click()
+                page.wait_for_timeout(100)
+                snap_post_buy = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getSnapshot()")
+                sold_after = sum(1 for c in snap_post_buy["pendingKiln"]["cards"] if c.get("sold"))
+            if sold_after <= sold_before and snap_post_buy["economy"]["gold"] >= gold_before_buy:
+                raise AssertionError(
+                    f"[verify:browser] Hot Kiln Buy did not mutate sold or decrease gold "
+                    f"(sold {sold_before}->{sold_after}, gold {gold_before_buy}->{snap_post_buy['economy']['gold']}, min_cost={min_card_cost})"
+                )
 
-        # Test Sell (verify active sell button actually removes guardian AND refunds investedGold)
+        # Test Sell (fail closed when len(guardians) >= 2 yet no visible Sell control exists)
         snap_pre_sell = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getSnapshot()")
         if len(snap_pre_sell["guardians"]) >= 2:
             sell_btn = page.locator("#kiln-overlay [data-focus-item^='line-sell-'], #kiln-overlay button:has-text('Sell')").first
-            if sell_btn.count() > 0 and sell_btn.is_visible() and sell_btn.is_enabled():
-                g_count_before = len(snap_pre_sell["guardians"])
-                gold_before_sell = snap_pre_sell["economy"]["gold"]
-                sell_btn.click()
-                page.wait_for_timeout(100)
-                snap_post_sell = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getSnapshot()")
-                g_count_after = len(snap_post_sell["guardians"])
-                if g_count_after >= g_count_before or snap_post_sell["economy"]["gold"] <= gold_before_sell:
-                    raise AssertionError(
-                        f"[verify:browser] Hot Kiln Sell button click failed (guardians {g_count_before}->{g_count_after}, gold {gold_before_sell}->{snap_post_sell['economy']['gold']})"
-                    )
+            if sell_btn.count() == 0 or not sell_btn.is_visible() or not sell_btn.is_enabled():
+                raise AssertionError(
+                    f"[verify:browser] Hot Kiln Sell control missing/hidden/disabled despite {len(snap_pre_sell['guardians'])} active guardians"
+                )
+            g_count_before = len(snap_pre_sell["guardians"])
+            gold_before_sell = snap_pre_sell["economy"]["gold"]
+            sell_btn.click()
+            page.wait_for_timeout(100)
+            snap_post_sell = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getSnapshot()")
+            g_count_after = len(snap_post_sell["guardians"])
+            if g_count_after >= g_count_before or snap_post_sell["economy"]["gold"] <= gold_before_sell:
+                raise AssertionError(
+                    f"[verify:browser] Hot Kiln Sell button click failed (guardians {g_count_before}->{g_count_after}, gold {gold_before_sell}->{snap_post_sell['economy']['gold']})"
+                )
 
         # Leave Hot Kiln via mocked Gamepad B (button 1)
         press_gamepad_button(page, 1)
@@ -465,6 +527,7 @@ def verify_widescreen_viewport(browser: Any, origin: str, errors: list[str]) -> 
     try:
         page.goto(f"{origin}/", wait_until="networkidle")
         page.wait_for_function("() => Boolean(window.__SUNGLAZE_RUNNER__)")
+        page.evaluate("async () => { await window.__SUNGLAZE_RUNNER__?.whenReady?.(); }")
 
         assert_clean_layout(page, "title@1920x1080", min_controls=1)
 
@@ -511,7 +574,7 @@ def verify_widescreen_viewport(browser: Any, origin: str, errors: list[str]) -> 
             DRIVE_TO_PHASE_JS,
             {
                 "targetPhase": "kiln",
-                "maxTicks": 1500,
+                "maxTicks": 2600,
                 "opts": {"bandId": "vanguard", "bossArrivalSec": 25, "startAtTitle": False},
             },
         )
