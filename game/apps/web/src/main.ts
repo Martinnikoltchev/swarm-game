@@ -797,8 +797,8 @@ function rebuildKilnDom(rs: RenderState): void {
         : '10g Bundles';
   elKilnTierCue.textContent =
     tray.tier < 4
-      ? `Next T${nextTier}: +${nextBase}g stipend · ${tierPerk} · Boss ${rs.boss.spawned ? 'NOW' : formatTime(remBoss)}`
-      : `${tierPerk} · Boss ${rs.boss.spawned ? 'NOW' : formatTime(remBoss)}`;
+      ? `Next T${nextTier}: +${nextBase}g stipend · ${tierPerk} · ${rs.boss.spawned ? 'Warden NOW' : `Warden in ${formatTime(remBoss)}`}`
+      : `${tierPerk} · ${rs.boss.spawned ? 'Warden NOW' : `Warden in ${formatTime(remBoss)}`}`;
 
   elKilnGold.textContent = String(rs.economy.gold);
   elKilnInterestWrap.hidden = !isSurgeInterest;
@@ -811,7 +811,7 @@ function rebuildKilnDom(rs: RenderState): void {
   elKilnInterestPips.forEach((pip, i) => {
     pip.classList.toggle('lit', isSurgeInterest && i < nextInterest);
   });
-  elKilnNextInterest.textContent = `Next +${nextInterest}g`;
+  elKilnNextInterest.textContent = `Interest +${nextInterest}g`;
 
   elKilnShards.textContent = String(rs.economy.shards);
   btnKilnLock.textContent = tray.locked ? 'Locked Next (L)' : 'Lock (L)';
@@ -858,7 +858,7 @@ function rebuildKilnDom(rs: RenderState): void {
     const payloadLine = document.createElement('span');
     payloadLine.className = 'line-pips';
     payloadLine.textContent =
-      g.payloads.map((p) => PAYLOAD_CATALOG[p].label).join(' · ') || 'Empty slot';
+      g.payloads.map((p) => PAYLOAD_CATALOG[p].label).join(' · ') || 'No Upgrade';
     info.appendChild(nameRow);
     info.appendChild(payloadLine);
     top.appendChild(info);

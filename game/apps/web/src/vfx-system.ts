@@ -104,7 +104,7 @@ export function createBurstsFromSimEvent(
         ev.y,
         ev.radius,
         ev.isFull ? 16 : 12,
-        ev.isFull ? '#fff8d4' : '#f2e8d2',
+        ev.isFull ? '#eef6ff' : '#c4e2ff',
         { angle: ev.angle, isAuto: ev.isEcho, gilded: false },
       );
       break;

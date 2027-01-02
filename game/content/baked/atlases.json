@@ -241,9 +241,9 @@
       ],
       "anchorX": 0.5,
       "anchorY": 0.8938,
-      "contentW": 0.7266,
+      "contentW": 0.6289,
       "contentH": 0.9375,
-      "aspect": 0.775
+      "aspect": 0.6708
     },
     "swarmer": {
       "atlas": "assets/atlas_actors.webp",
@@ -258,10 +258,10 @@
         256
       ],
       "anchorX": 0.5,
-      "anchorY": 0.9059,
+      "anchorY": 0.9084,
       "contentW": 0.9375,
-      "contentH": 0.7852,
-      "aspect": 1.194
+      "contentH": 0.7539,
+      "aspect": 1.2435
     },
     "thrower": {
       "atlas": "assets/atlas_actors.webp",
@@ -277,9 +277,9 @@
       ],
       "anchorX": 0.5,
       "anchorY": 0.8938,
-      "contentW": 0.9219,
+      "contentW": 0.582,
       "contentH": 0.9375,
-      "aspect": 0.9833
+      "aspect": 0.6208
     },
     "heavy": {
       "atlas": "assets/atlas_actors.webp",
@@ -294,10 +294,10 @@
         256
       ],
       "anchorX": 0.5,
-      "anchorY": 0.9103,
-      "contentW": 0.9375,
-      "contentH": 0.7305,
-      "aspect": 1.2834
+      "anchorY": 0.8938,
+      "contentW": 0.8555,
+      "contentH": 0.9375,
+      "aspect": 0.9125
     },
     "kiln_cold": {
       "atlas": "assets/atlas_actors.webp",
@@ -456,10 +456,10 @@
         512
       ],
       "anchorX": 0.5,
-      "anchorY": 0.9041,
-      "contentW": 0.9531,
-      "contentH": 0.9062,
-      "aspect": 1.0517
+      "anchorY": 0.9003,
+      "contentW": 0.832,
+      "contentH": 0.9531,
+      "aspect": 0.873
     },
     "crescendo_echo": {
       "atlas": "assets/atlas_payloads.webp",
@@ -705,13 +705,13 @@
         0,
         0,
         1280,
-        566
+        560
       ],
       "anchorX": 0.5,
       "anchorY": 0.99,
       "contentW": 1.0,
       "contentH": 1.0,
-      "aspect": 2.2615
+      "aspect": 2.2857
     },
     "vfx_slash": {
       "atlas": "assets/atlas_courtyard.webp",
