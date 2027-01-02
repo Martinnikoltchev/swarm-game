@@ -55,6 +55,7 @@ export {
 export {
   ARENA_KILNS,
   ARENA_PILLARS,
+  ARENA_PROPS,
   BAND_STARTERS,
   COMBAT_CONSTANTS,
   ECONOMY_RULES,
@@ -68,6 +69,8 @@ export {
   getXpThresholdForLevel,
 } from './catalog.js';
 export type {
+  ArenaPropKind,
+  ArenaPropSpec,
   ElementalComboSpec,
   GuardianCatalogEntry,
   PayloadCatalogEntry,

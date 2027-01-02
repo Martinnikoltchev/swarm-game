@@ -1,6 +1,7 @@
 import {
   ARENA_KILNS,
   ARENA_PILLARS,
+  ARENA_PROPS,
   BAND_STARTERS,
   COMBAT_CONSTANTS,
   ECONOMY_RULES,
@@ -22,7 +23,7 @@ import {
   detRoundInt,
   pickNearestAlivePlayer,
   pushSimEvent,
-  separateFromPillars,
+  separateFromObstacles,
   spawnEnemy,
   spawnWaveEnemies,
   updateEnemies,
@@ -436,7 +437,8 @@ function createInitialStateInternal(seedInput: number, opts: NormalizedSimOption
     }),
   );
 
-  const bossPreHeatSec = detMax(10, opts.bossArrivalSec - 25);
+  const preHeatLead = opts.bossArrivalSec >= 120 ? 35 : 25;
+  const bossPreHeatSec = detMax(10, opts.bossArrivalSec - preHeatLead);
 
   return {
     protocolHash: SIM_PROTOCOL_HASH,
@@ -759,7 +761,9 @@ export function stepSim(state: SimState, rawInput: SimInputFrame): SimState {
     const maxY = SIM_ARENA_HALF_HEIGHT - hero.radius - 10;
     hero.x = detClamp(hero.x + hero.vx * SIM_FIXED_DT, -maxX, maxX);
     hero.y = detClamp(hero.y + hero.vy * SIM_FIXED_DT, -maxY, maxY);
-    separateFromPillars(hero, next.pillars);
+    separateFromObstacles(hero, next.pillars, next.kilns, ARENA_PROPS);
+    hero.x = detClamp(hero.x, -maxX, maxX);
+    hero.y = detClamp(hero.y, -maxY, maxY);
 
     if (hero.invulnTicks > 0) hero.invulnTicks -= 1;
     if (hero.strikeCooldownTicks > 0) hero.strikeCooldownTicks -= 1;

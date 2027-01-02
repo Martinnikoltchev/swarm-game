@@ -404,19 +404,19 @@ export const ECONOMY_RULES = {
   surgeInterestBaseStipend: [1, 2, 3, 4] as readonly number[],
   interestPerGold: 5,
   interestCap: 4,
-  kilnWarmSecByTier: [34, 58, 72, 82] as readonly number[],
+  kilnWarmSecByTier: [40, 68, 86, 102] as readonly number[],
   tier2BundleChance: 0.35,
   tier3BundleChance: 0.55,
-  crisisHeatGuardianShatter: 0.14,
-  crisisHeatHeroCrack: 0.18,
-  crisisHeatCapPerTier: 0.42,
-  defaultBossPreHeatSec: 275,
-  defaultBossArrivalSec: 300,
+  crisisHeatGuardianShatter: 0.16,
+  crisisHeatHeroCrack: 0.21,
+  crisisHeatCapPerTier: 0.48,
+  defaultBossPreHeatSec: 625,
+  defaultBossArrivalSec: 660,
   xpSwarmer: 1,
   xpThrower: 2,
   xpHeavy: 5,
   xpBossBreak: 8,
-  goldSwarmerChance: 0.24,
+  goldSwarmerChance: 0.1,
   goldSwarmer: 1,
   goldThrower: 1,
   goldHeavy: 3,
@@ -432,7 +432,7 @@ export const COMBAT_CONSTANTS = {
   heroStrikeRadius: 92,
   heroFullChorusRadiusMult: 1.24,
   heroMaxCracks: 4,
-  heroInvulnTicks: 52,
+  heroInvulnTicks: 72,
   heroPickupRadius: 56,
   heroCollectRadius: 24,
   guardianRadius: 16,
@@ -445,7 +445,9 @@ export const COMBAT_CONSTANTS = {
   guardianFlankerMaxRadius: 135,
   guardianSupportMinRadius: 85,
   guardianSupportMaxRadius: 122,
-  guardianMutualSepRadius: 54,
+  guardianMutualSepRadius: 72,
+  bossGuardianStandoff: 32,
+  heavyGuardianStandoff: 16,
   chorusChargeBasePerSec: 0.69,
   flatCooldownMaxTicks: 117,
   swarmerRadius: 12,
@@ -468,7 +470,7 @@ export const COMBAT_CONSTANTS = {
   bossSlamHalfArc: 0.85,
   bossMaxHp: 580,
   kilnDwellTicks: 27,
-  kilnInteractRadius: 64,
+  kilnInteractRadius: 86,
   pillarTriggerRange: 140,
   pillarEchoRadius: 155,
   pillarCooldownTicks: 150,
@@ -476,12 +478,25 @@ export const COMBAT_CONSTANTS = {
   spatialGridCellSize: 64,
 } as const;
 
+const XP_THRESHOLDS: readonly number[] = [
+  22,
+  42,
+  72,
+  112,
+  165,
+  230,
+  310,
+  405,
+  515,
+  640,
+  780,
+  940,
+];
+
 export function getXpThresholdForLevel(level: number): number {
-  if (level <= 1) return 22;
-  if (level === 2) return 28;
-  if (level === 3) return 36;
-  if (level === 4) return 46;
-  return 56 + (level - 5) * 14;
+  if (level <= 1) return XP_THRESHOLDS[0]!;
+  if (level <= XP_THRESHOLDS.length) return XP_THRESHOLDS[level - 1]!;
+  return 940 + (level - XP_THRESHOLDS.length) * 190;
 }
 
 export function getKilnRollCost(kilnTier: number): number {
@@ -512,10 +527,10 @@ export const ARENA_KILNS: ReadonlyArray<{
   readonly y: number;
   readonly radius: number;
 }> = [
-  { id: 1, x: -520, y: -310, radius: 34 },
-  { id: 2, x: 520, y: -310, radius: 34 },
-  { id: 3, x: -520, y: 310, radius: 34 },
-  { id: 4, x: 520, y: 310, radius: 34 },
+  { id: 1, x: -520, y: -310, radius: 42 },
+  { id: 2, x: 520, y: -310, radius: 42 },
+  { id: 3, x: -520, y: 310, radius: 42 },
+  { id: 4, x: 520, y: 310, radius: 42 },
 ];
 
 export const ARENA_PILLARS: ReadonlyArray<{
@@ -524,8 +539,42 @@ export const ARENA_PILLARS: ReadonlyArray<{
   readonly y: number;
   readonly radius: number;
 }> = [
-  { id: 1, x: -240, y: -150, radius: 26 },
-  { id: 2, x: 240, y: -150, radius: 26 },
-  { id: 3, x: -240, y: 150, radius: 26 },
-  { id: 4, x: 240, y: 150, radius: 26 },
+  { id: 1, x: -240, y: -150, radius: 32 },
+  { id: 2, x: 240, y: -150, radius: 32 },
+  { id: 3, x: -240, y: 150, radius: 32 },
+  { id: 4, x: 240, y: 150, radius: 32 },
+];
+
+export type ArenaPropKind = 'amphora_planter' | 'brazier_urn' | 'planter_trough';
+
+export interface ArenaPropSpec {
+  readonly id: number;
+  readonly kind: ArenaPropKind;
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+}
+
+/**
+ * Single-source-of-truth solid courtyard obstacles (shared by sim-core collision
+ * and renderer prop placement; kept cleanly clear of every Kiln's interact ring).
+ */
+export const ARENA_PROPS: readonly ArenaPropSpec[] = [
+  // Northern Boss Court ceremonial framing (flanking basalt seal without obstructing Boss arrival)
+  { id: 1, kind: 'brazier_urn', x: -268, y: -504, radius: 24 },
+  { id: 2, kind: 'brazier_urn', x: 264, y: -492, radius: 23 },
+  { id: 3, kind: 'amphora_planter', x: -378, y: -614, radius: 28 },
+  { id: 4, kind: 'planter_trough', x: 364, y: -618, radius: 30 },
+  { id: 5, kind: 'planter_trough', x: -206, y: -622, radius: 26 },
+  { id: 6, kind: 'amphora_planter', x: 218, y: -620, radius: 25 },
+  // Outer kiln-courtyard framing (pushed >=155px from kiln centers so interact rings stay wide open)
+  { id: 7, kind: 'amphora_planter', x: -668, y: -248, radius: 23 },
+  { id: 8, kind: 'planter_trough', x: 672, y: -246, radius: 25 },
+  { id: 9, kind: 'brazier_urn', x: -666, y: 362, radius: 22 },
+  { id: 10, kind: 'amphora_planter', x: 670, y: 364, radius: 24 },
+  // Outer east/west flanking garden troughs (rich 16:9 widescreen framing)
+  { id: 11, kind: 'planter_trough', x: -910, y: -420, radius: 29 },
+  { id: 12, kind: 'amphora_planter', x: -920, y: 420, radius: 28 },
+  { id: 13, kind: 'planter_trough', x: 910, y: -420, radius: 29 },
+  { id: 14, kind: 'amphora_planter', x: 920, y: 420, radius: 28 },
 ];

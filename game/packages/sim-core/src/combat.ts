@@ -1,4 +1,4 @@
-import { COMBAT_CONSTANTS, GUARDIAN_CATALOG } from './catalog.js';
+import { ARENA_PROPS, COMBAT_CONSTANTS, GUARDIAN_CATALOG } from './catalog.js';
 import {
   cleanZero,
   detRoundInt,
@@ -6,7 +6,7 @@ import {
   pickNearestEnemy,
   pruneDefeatedEnemies,
   pushSimEvent,
-  separateFromPillars,
+  separateFromObstacles,
   spawnDrop,
 } from './enemies.js';
 import {
@@ -830,41 +830,73 @@ export function updatePlayerBandAndAutos(
     }
   }
 
-  // Mutual guardian separation so teammates never knot into a pileup
-  const sepMin = COMBAT_CONSTANTS.guardianMutualSepRadius;
+  // Advance toward desired positions first, then enforce true post-lerp separation, Boss/Heavy standoff, and solid obstacles.
+  const minBoundX = -SIM_ARENA_HALF_WIDTH + COMBAT_CONSTANTS.guardianRadius + 10;
+  const maxBoundX = SIM_ARENA_HALF_WIDTH - COMBAT_CONSTANTS.guardianRadius - 10;
+  const minBoundY = -SIM_ARENA_HALF_HEIGHT + COMBAT_CONSTANTS.guardianRadius + 10;
+  const maxBoundY = SIM_ARENA_HALF_HEIGHT - COMBAT_CONSTANTS.guardianRadius - 10;
   for (let i = 0; i < player.guardians.length; i += 1) {
-    for (let j = i + 1; j < player.guardians.length; j += 1) {
-      const dx = desiredX[i]! - desiredX[j]!;
-      const dy = desiredY[i]! - desiredY[j]!;
-      const d = detHypot(dx, dy);
-      if (d < sepMin) {
-        const nx = d > 1e-4 ? dx / d : player.guardians[i]!.id < player.guardians[j]!.id ? -1 : 1;
-        const ny = d > 1e-4 ? dy / d : 0;
-        const halfPush = (sepMin - d) * 0.5;
-        desiredX[i] = desiredX[i]! + nx * halfPush;
-        desiredY[i] = desiredY[i]! + ny * halfPush;
-        desiredX[j] = desiredX[j]! - nx * halfPush;
-        desiredY[j] = desiredY[j]! - ny * halfPush;
+    const g = player.guardians[i]!;
+    const tx = detClamp(desiredX[i]!, minBoundX, maxBoundX);
+    const ty = detClamp(desiredY[i]!, minBoundY, maxBoundY);
+    g.x = cleanZero(detLerp(g.x, tx, 0.14));
+    g.y = cleanZero(detLerp(g.y, ty, 0.14));
+  }
+
+  // Post-lerp relaxation: proud 72px mutual spacing + one-way Boss/Heavy standoff + solid obstacle clearance
+  const sepMin = COMBAT_CONSTANTS.guardianMutualSepRadius;
+  for (let pass = 0; pass < 2; pass += 1) {
+    for (let i = 0; i < player.guardians.length; i += 1) {
+      const a = player.guardians[i]!;
+      for (let j = i + 1; j < player.guardians.length; j += 1) {
+        const b = player.guardians[j]!;
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const d = detHypot(dx, dy);
+        if (d < sepMin) {
+          const nx = d > 1e-4 ? dx / d : a.id < b.id ? -1 : 1;
+          const ny = d > 1e-4 ? dy / d : 0;
+          const halfPush = (sepMin - d) * 0.5;
+          a.x = cleanZero(a.x + nx * halfPush);
+          a.y = cleanZero(a.y + ny * halfPush);
+          b.x = cleanZero(b.x - nx * halfPush);
+          b.y = cleanZero(b.y - ny * halfPush);
+        }
       }
+    }
+
+    // One-way Boss / Heavy pushout: guardians yield clear standoff (never vice versa, zero hip clipping)
+    for (let i = 0; i < player.guardians.length; i += 1) {
+      const g = player.guardians[i]!;
+      if (!g.shattered) {
+        for (let ei = 0; ei < state.enemies.length; ei += 1) {
+          const e = state.enemies[ei]!;
+          if (e.hp <= 0 || (e.role !== 'boss' && e.role !== 'heavy')) continue;
+          const standoff =
+            e.role === 'boss'
+              ? COMBAT_CONSTANTS.bossGuardianStandoff
+              : COMBAT_CONSTANTS.heavyGuardianStandoff;
+          const minStandoff = e.radius + g.radius + standoff;
+          const dx = g.x - e.x;
+          const dy = g.y - e.y;
+          const d = detHypot(dx, dy);
+          if (d < minStandoff) {
+            const nx = d > 1e-4 ? dx / d : g.slotIndex % 2 === 0 ? -1 : 1;
+            const ny = d > 1e-4 ? dy / d : 0;
+            g.x = cleanZero(e.x + nx * minStandoff);
+            g.y = cleanZero(e.y + ny * minStandoff);
+          }
+        }
+      }
+      separateFromObstacles(g, state.pillars, state.kilns, ARENA_PROPS);
+      g.x = detClamp(g.x, minBoundX, maxBoundX);
+      g.y = detClamp(g.y, minBoundY, maxBoundY);
     }
   }
 
   let standingCursor = 0;
   for (let i = 0; i < player.guardians.length; i += 1) {
     const g = player.guardians[i]!;
-    const tx = detClamp(
-      desiredX[i]!,
-      -SIM_ARENA_HALF_WIDTH + g.radius + 10,
-      SIM_ARENA_HALF_WIDTH - g.radius - 10,
-    );
-    const ty = detClamp(
-      desiredY[i]!,
-      -SIM_ARENA_HALF_HEIGHT + g.radius + 10,
-      SIM_ARENA_HALF_HEIGHT - g.radius - 10,
-    );
-    g.x = cleanZero(detLerp(g.x, tx, 0.14));
-    g.y = cleanZero(detLerp(g.y, ty, 0.14));
-    separateFromPillars(g, state.pillars);
     g.orbitRadius = cleanZero(detHypot(g.x - hero.x, g.y - hero.y));
 
     if (g.shattered) {

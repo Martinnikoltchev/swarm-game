@@ -1,4 +1,4 @@
-import { GUARDIAN_CATALOG } from '@game/sim-core';
+import { ARENA_PROPS, COMBAT_CONSTANTS, GUARDIAN_CATALOG } from '@game/sim-core';
 import type {
   ChorusPreviewState,
   GuardianKind,
@@ -472,34 +472,26 @@ const PERIMETER_FOLIAGE: ReadonlyArray<{ readonly x: number; readonly y: number;
   { x: 1148, y: 210, s: 0.94, flip: false },
 ];
 
-// Decorative Mediterranean kiln-craft props flanking northern Boss Court, Kiln bastions, and perimeter walls (outside gameplay collision radii!)
-const COURTYARD_PROPS: ReadonlyArray<{
-  readonly frame: 'amphora_planter' | 'brazier_urn' | 'planter_trough';
-  readonly x: number;
-  readonly y: number;
-  readonly sz: number;
-  readonly flip?: boolean;
-}> = [
-  // Northern Boss Court ceremonial framing (asymmetric props framing Kiln-Warden's basalt seal!)
-  { frame: 'brazier_urn', x: -258, y: -504, sz: 72 },
-  { frame: 'brazier_urn', x: 254, y: -492, sz: 68, flip: true },
-  { frame: 'amphora_planter', x: -358, y: -620, sz: 84 },
-  { frame: 'planter_trough', x: 344, y: -626, sz: 86, flip: true },
-  { frame: 'planter_trough', x: -190, y: -656, sz: 76 },
-  { frame: 'amphora_planter', x: 206, y: -644, sz: 72, flip: true },
-  // De-duplicated companion props framing each of the 4 Kiln stone bastions
-  { frame: 'amphora_planter', x: -608, y: -274, sz: 64 },
-  { frame: 'planter_trough', x: 616, y: -270, sz: 66, flip: true },
-  { frame: 'brazier_urn', x: -606, y: 346, sz: 58 },
-  { frame: 'amphora_planter', x: 610, y: 348, sz: 66, flip: true },
-  { frame: 'brazier_urn', x: -426, y: -336, sz: 54 },
-  { frame: 'planter_trough', x: 422, y: 356, sz: 64 },
-  // Outer east/west flanking garden troughs (adds richness on 16:9 widescreen)
-  { frame: 'planter_trough', x: -910, y: -420, sz: 80 },
-  { frame: 'amphora_planter', x: -920, y: 420, sz: 84, flip: true },
-  { frame: 'planter_trough', x: 910, y: -420, sz: 80, flip: true },
-  { frame: 'amphora_planter', x: 920, y: 420, sz: 84 },
-];
+// Visual-only size & flip styling for single-source-of-truth sim-core `ARENA_PROPS`.
+function getArenaPropVisual(prop: (typeof ARENA_PROPS)[number]): { readonly sz: number; readonly flip: boolean } {
+  switch (prop.id) {
+    case 1: return { sz: 72, flip: false };
+    case 2: return { sz: 68, flip: true };
+    case 3: return { sz: 84, flip: false };
+    case 4: return { sz: 86, flip: true };
+    case 5: return { sz: 76, flip: false };
+    case 6: return { sz: 72, flip: true };
+    case 7: return { sz: 64, flip: false };
+    case 8: return { sz: 66, flip: true };
+    case 9: return { sz: 58, flip: false };
+    case 10: return { sz: 66, flip: true };
+    case 11: return { sz: 80, flip: false };
+    case 12: return { sz: 84, flip: true };
+    case 13: return { sz: 80, flip: true };
+    case 14: return { sz: 84, flip: false };
+    default: return { sz: Math.round(prop.radius * 2.8), flip: prop.id % 2 === 0 };
+  }
+}
 
 function sdRoundBoxJs(px: number, py: number, bx: number, by: number, r: number): number {
   const qx = Math.abs(px) - bx + r;
@@ -939,7 +931,7 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
           break;
         case 'pillar_pulse':
           this.pillarPulseUntil.set(ev.pillarId, tick + 18);
-          this.pushCallout(ev.x, ev.y, 'ECHO!', '#90f5e6', tick, 1.1);
+          this.pushCallout(ev.x, ev.y - 68, 'ECHO!', '#90f5e6', tick, 1.1);
           break;
         case 'kiln_ring':
           this.addShake(tick, 6.5, 14);
@@ -1228,10 +1220,19 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
           offCtx.drawImage(wallImg, wsx, wsy, baySw, wsh, -bayDrawW * 0.5, -wallH, bayDrawW, wallH);
           offCtx.restore();
         }
+        // Grounded soft ambient occlusion & subtle diagonal sunlit wall shadow onto terracotta flags
+        const aoH = Math.round(52 * (fboH / (this.bakeHalfH * 2)));
+        const aoGrad = offCtx.createLinearGradient(0, pyBase - 4, 0, pyBase + aoH);
+        aoGrad.addColorStop(0, 'rgba(34, 21, 14, 0.42)');
+        aoGrad.addColorStop(0.35, 'rgba(42, 26, 17, 0.19)');
+        aoGrad.addColorStop(1, 'rgba(42, 26, 17, 0)');
+        offCtx.fillStyle = aoGrad;
+        offCtx.fillRect(0, pyBase - 4, fboW, aoH + 4);
       }
       if (loaded.images.atlas_decor) {
-        for (const prop of COURTYARD_PROPS) {
-          if (prop.frame === 'brazier_urn') {
+        // Keep warm brazier firelight pools baked onto the floor while ARENA_PROPS sprites Y-sort live with actors!
+        for (const prop of ARENA_PROPS) {
+          if (prop.kind === 'brazier_urn') {
             const px = ((prop.x / this.bakeHalfW) * 0.5 + 0.5) * fboW;
             const py = ((prop.y / this.bakeHalfH) * 0.5 + 0.5) * fboH;
             const rGlow = 56 * (fboW / (this.bakeHalfW * 2));
@@ -1244,7 +1245,6 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
             offCtx.arc(px, py, rGlow, 0, Math.PI * 2);
             offCtx.fill();
           }
-          stampStatic(prop.frame, prop.x, prop.y, prop.sz, prop.flip ?? false);
         }
       }
     }
@@ -1287,8 +1287,8 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
         sctx.fillStyle = '#ffd242';
         sctx.fillRect(0, 0, sw, sh);
         const dirs = [
-          [3, 0], [-3, 0], [0, 3], [0, -3],
-          [2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2],
+          [2.0, 0], [-2.0, 0], [0, 2.0], [0, -2.0],
+          [1.45, 1.45], [-1.45, 1.45], [1.45, -1.45], [-1.45, -1.45],
         ];
         for (const d of dirs) octx.drawImage(sil, d[0]!, d[1]!);
       }
@@ -1728,17 +1728,19 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       }
     }
 
-    // Kiln hot ring / warm aura ONLY when Hot or nearly heated (zero pale halo under cold kilns!)
+    // Kiln hot ring / warm aura ONLY when Hot or nearly heated (matches sim-core kilnInteractRadius!)
+    const kilnRingRx = COMBAT_CONSTANTS.kilnInteractRadius * 0.94;
+    const kilnRingRy = COMBAT_CONSTANTS.kilnInteractRadius * 0.72;
     for (const k of state.kilns) {
       if (state.economy.kilnHot) {
-        const pulse = 1 + Math.sin(state.tick * 0.14 + k.id) * 0.06;
-        this.drawSoftGlow(ctx, k.x, k.y + 8, 80, 60, '255, 132, 30', 0.30);
+        const pulse = 1 + Math.sin(state.tick * 0.14 + k.id) * 0.05;
+        this.drawSoftGlow(ctx, k.x, k.y + 8, kilnRingRx * 1.15, kilnRingRy * 1.15, '255, 132, 30', 0.28);
         ctx.save();
         ctx.strokeStyle = 'rgba(255, 178, 56, 0.76)';
         ctx.lineWidth = 4.2;
         ctx.setLineDash([12, 8]);
         ctx.beginPath();
-        ctx.ellipse(k.x, k.y + 8, 66 * pulse, 50 * pulse, 0, 0, Math.PI * 2);
+        ctx.ellipse(k.x, k.y + 8, kilnRingRx * pulse, kilnRingRy * pulse, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       } else if (state.economy.kilnHeat01 >= 0.78) {
@@ -1748,7 +1750,7 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
         ctx.lineWidth = 3.0;
         ctx.setLineDash([10, 9]);
         ctx.beginPath();
-        ctx.ellipse(k.x, k.y + 8, 56, 44, 0, 0, Math.PI * 2);
+        ctx.ellipse(k.x, k.y + 8, kilnRingRx * 0.88, kilnRingRy * 0.88, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
@@ -2026,7 +2028,7 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
           squashX: pulse,
           squashY: hot ? 1 / pulse : 1,
           shadowAlpha: 0.38,
-          sortY: k.y + 12,
+          sortY: k.y + 18,
           mode: 4,
         });
       }
@@ -2040,6 +2042,18 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
           flash01: pp * 0.48,
           shadowAlpha: 0.38,
           sortY: p.y + 14,
+          mode: 4,
+        });
+      }
+
+      // Solid Courtyard Props (Y-sorted live from single-source ARENA_PROPS so units never draw across brazier bowls or flowers!)
+      for (const prop of ARENA_PROPS) {
+        const vis = getArenaPropVisual(prop);
+        const atlasKey: AtlasTextureKey = prop.kind === 'brazier_urn' ? 'atlas_courtyard' : 'atlas_decor';
+        pushActor(prop.kind, atlasKey, prop.x, prop.y + 8, vis.sz, {
+          flipX: vis.flip,
+          shadowAlpha: 0.34,
+          sortY: prop.y + 8,
           mode: 4,
         });
       }
@@ -2504,18 +2518,19 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       if (el && !el.root.hidden) el.root.hidden = true;
     }
 
-    // 2. Hot Kiln crisp prompt badge when Hot & on-screen (centered & clamped cleanly inside viewport)
+    // 2. Hot Kiln crisp prompt badge ABOVE the kiln dome (never covering reforming guardian medallions!)
     let kilnUsed = 0;
     if (state.economy.kilnHot && state.phase === 'playing') {
       for (const k of state.kilns) {
         const sx = toScreenX(k.x);
-        const sy = toScreenY(k.y + 34);
-        if (sx < 12 || sx > w - 12 || sy < 52 || sy > h - 24) continue;
+        const sy = toScreenY(k.y - 106);
+        if (sx < 12 || sx > w - 12 || sy < 30 || sy > h - 24) continue;
         const clampedSx = Math.max(78, Math.min(w - 78, sx));
+        const clampedSy = Math.max(74, Math.min(h - 28, sy));
         const kb = this.dKilnBadges[kilnUsed++];
         if (!kb) continue;
         kb.root.hidden = false;
-        kb.root.style.transform = `translate3d(${clampedSx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        kb.root.style.transform = `translate3d(${clampedSx.toFixed(1)}px, ${clampedSy.toFixed(1)}px, 0) translate(-50%, -50%)`;
         kb.dotRepair.hidden = !state.economy.needsRepair;
         kb.dotAfford.hidden = !state.economy.canAffordPiece;
       }
@@ -2525,15 +2540,21 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       if (el && !el.root.hidden) el.root.hidden = true;
     }
 
-    // 3. Floating combat callouts
+    // 3. Floating combat callouts (staggered clear of guardian silhouettes & medallions)
     let calloutUsed = 0;
     for (const c of this.callouts) {
       const el = this.dCallouts[calloutUsed++];
       if (!el) break;
       const age = state.tick - c.bornTick;
       const t = Math.max(0, Math.min(1, age / Math.max(1, c.lifeTicks)));
+      let cy = c.y - 26 - t * 28;
+      for (const g of state.guardians) {
+        if (Math.abs(g.x - c.x) < 42 && Math.abs(g.y + 8 - cy) < 28) {
+          cy = Math.min(cy, g.y - 34);
+        }
+      }
       const sx = toScreenX(c.x);
-      const sy = toScreenY(c.y - 26 - t * 28);
+      const sy = toScreenY(cy);
       const alpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
       el.hidden = false;
       if (el.textContent !== c.text) el.textContent = c.text;
