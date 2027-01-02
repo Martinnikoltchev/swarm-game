@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""Independent real-input browser E2E, layout, rAF & parity verifier (protected path).
+"""Independent real-input browser E2E, layout, HUD, audio, rAF & parity verifier (protected path).
 
 Serves trusted-transpiled `web/dist` via `_harness.ConfinedStaticServer` (never runs
 candidate server scripts) and verifies across BOTH 1280x800 and 1920x1080 viewports:
   1. Zero console.error, zero pageerror, zero HTTP >= 400, zero external requests
-  2. Cold-load Title Screen (`phase === 'title'`) + 1.5s idle Zero Frame-0 AFK Death guard
-  3. Real Start Run via keyboard (`Enter`) and mouse click
-  4. Active combat modal-hotkey safety (`Enter`, `r`, `b`, `1`, `2` MUST NOT reset/wipe run)
-  5. Live canvas framebuffer liveness + real rAF p95 frame time (< 50ms in headless SwiftShader)
-  6. Pause Menu (`Escape`) layout audit, SaveEnvelope check, and resume
-  7. Level-Up overlay layout audit + mocked `navigator.getGamepads()` D-pad & A confirmation
-  8. Hot Kiln overlay layout audit + keyboard/gamepad Lock, Roll, Buy, Sell & Leave
-  9. Zero overlapping interactive bounding rects and zero off-viewport clipping at both viewports
- 10. Bit-exact Node V8 <-> Chrome V8 `sim-core` replay parity against `protocol-lock.json`
+  2. GameContract API check (`getGameContract()`)
+  3. Cold-load Title Screen (`phase === 'title'`) + 1.5s idle Zero Frame-0 AFK Death guard
+  4. Real Start Run via keyboard (`Enter`) and mouse click
+  5. Active combat HUD plaque audit (`[data-hud-box]`, >= 3 boxes, 0 clipped, 0 overlaps) at 1280x800 & 1920x1080
+  6. Active combat modal-hotkey safety (`Enter`, `r`, `b`, `1`, `2` MUST NOT reset/wipe run)
+  7. Live dense-combat canvas liveness, real rAF p95 (< 80ms software SwiftShader guard) + separate sim-core tick progression
+  8. Live Chrome `OfflineAudioContext` DSP check (`renderOfflineAudioMix()`)
+  9. Pause Menu (`Escape`) layout audit, SaveEnvelope check, and resume
+ 10. Level-Up overlay layout audit + mocked `navigator.getGamepads()` D-pad & A confirmation
+ 11. Hot Kiln overlay layout audit + strict fail-closed Gamepad Lock, Roll, D-pad/RB Buy (Gamepad A), Sell & Leave (Gamepad B)
+ 12. Bit-exact Node V8 <-> Chrome V8 `sim-core` replay parity against `protocol-lock.json`
 
 Usage:
   python3 game/checks/verify-browser.py [web_dist_dir] [protocol_lock_json]
@@ -21,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import sys
 from io import BytesIO
 from pathlib import Path
@@ -172,7 +175,7 @@ DRIVE_TO_PHASE_JS = """
 """
 
 
-def assert_clean_layout(page: Any, label: str, min_controls: int = 1) -> None:
+def assert_clean_layout(page: Any, label: str, min_controls: int = 1) -> dict[str, Any]:
     report = audit_visible_layout(page)
     if report["checkedCount"] < min_controls:
         raise AssertionError(
@@ -186,6 +189,156 @@ def assert_clean_layout(page: Any, label: str, min_controls: int = 1) -> None:
         raise AssertionError(
             f"[verify:browser] Layout OVERLAP detected on '{label}' at {report['viewport']}: {report['overlaps'][:4]}"
         )
+    return report
+
+
+def assert_clean_hud(page: Any, label: str, min_hud_boxes: int = 3) -> dict[str, Any]:
+    report = audit_visible_layout(page)
+    hud_count = int(report.get("hudBoxCount", 0))
+    if hud_count < min_hud_boxes:
+        raise AssertionError(
+            f"[verify:browser] HUD plaque check '{label}' saw only {hud_count} visible [data-hud-box] elements (expected >= {min_hud_boxes})."
+        )
+    if report.get("hudClipped"):
+        raise AssertionError(
+            f"[verify:browser] HUD plaque CLIPPING detected on '{label}' at {report['viewport']}: {report['hudClipped'][:4]}"
+        )
+    if report.get("hudOverlaps"):
+        raise AssertionError(
+            f"[verify:browser] HUD plaque OVERLAP detected on '{label}' at {report['viewport']}: {report['hudOverlaps'][:4]}"
+        )
+    return report
+
+
+def assert_game_contract(page: Any) -> dict[str, Any]:
+    contract = page.evaluate(
+        "() => typeof window.__SUNGLAZE_RUNNER__?.getGameContract === 'function' "
+        "? window.__SUNGLAZE_RUNNER__.getGameContract() : null"
+    )
+    if not isinstance(contract, dict):
+        raise AssertionError("[verify:browser] Missing or non-object window.__SUNGLAZE_RUNNER__.getGameContract()")
+    version = contract.get("contractVersion")
+    guardians = contract.get("guardianOrder")
+    payloads = contract.get("payloadOrder")
+    combos = contract.get("elementalCombos")
+    half_w = contract.get("arenaHalfWidth")
+    half_h = contract.get("arenaHalfHeight")
+    if not isinstance(version, (int, float)) or version < 1:
+        raise AssertionError(f"[verify:browser] Invalid GameContract contractVersion: {version!r}")
+    if not isinstance(guardians, list) or len(guardians) < 12:
+        raise AssertionError(
+            f"[verify:browser] GameContract guardianOrder too short: {len(guardians) if isinstance(guardians, list) else guardians!r}"
+        )
+    if not isinstance(payloads, list) or len(payloads) < 8:
+        raise AssertionError(
+            f"[verify:browser] GameContract payloadOrder too short: {len(payloads) if isinstance(payloads, list) else payloads!r}"
+        )
+    if not isinstance(combos, list) or len(combos) < 3:
+        raise AssertionError(
+            f"[verify:browser] GameContract elementalCombos too short: {len(combos) if isinstance(combos, list) else combos!r}"
+        )
+    if not isinstance(half_w, (int, float)) or not math.isfinite(half_w) or half_w <= 0:
+        raise AssertionError(f"[verify:browser] Invalid GameContract arenaHalfWidth: {half_w!r}")
+    if not isinstance(half_h, (int, float)) or not math.isfinite(half_h) or half_h <= 0:
+        raise AssertionError(f"[verify:browser] Invalid GameContract arenaHalfHeight: {half_h!r}")
+    return contract
+
+
+def assert_offline_audio_mix(page: Any) -> dict[str, Any]:
+    mix = page.evaluate(
+        "async () => { "
+        "if (typeof window.__SUNGLAZE_RUNNER__?.renderOfflineAudioMix !== 'function') return null; "
+        "return await window.__SUNGLAZE_RUNNER__.renderOfflineAudioMix(); "
+        "}"
+    )
+    if not isinstance(mix, dict):
+        raise AssertionError("[verify:browser] Missing window.__SUNGLAZE_RUNNER__.renderOfflineAudioMix()")
+    if mix.get("usedCompressor") is not True:
+        raise AssertionError(f"[verify:browser] OfflineAudioContext usedCompressor expected True, got {mix.get('usedCompressor')!r}")
+    if mix.get("nonFiniteCount") != 0:
+        raise AssertionError(f"[verify:browser] OfflineAudioContext produced non-finite samples: {mix}")
+    if int(mix.get("renderedEvents", 0)) < 3:
+        raise AssertionError(f"[verify:browser] OfflineAudioContext rendered too few events (<3): {mix}")
+    if int(mix.get("droppedHighPriority", -1)) != 0:
+        raise AssertionError(f"[verify:browser] OfflineAudioContext dropped Tier-3 critical audio cue: {mix}")
+    peak_abs = float(mix.get("peakAbs", 0.0))
+    if not (math.isfinite(peak_abs) and 0.01 < peak_abs <= 1.0):
+        raise AssertionError(f"[verify:browser] OfflineAudioContext peakAbs out of (0.01, 1.0]: {mix}")
+    clip_ratio = float(mix.get("clippingRatio", 1.0))
+    if not (math.isfinite(clip_ratio) and clip_ratio < 0.01):
+        raise AssertionError(f"[verify:browser] OfflineAudioContext clippingRatio >= 0.01: {mix}")
+    rms_db = float(mix.get("rmsDb", -120.0))
+    if not (math.isfinite(rms_db) and -45.0 <= rms_db <= -3.0):
+        raise AssertionError(f"[verify:browser] OfflineAudioContext rmsDb out of [-45, -3]: {mix}")
+    return mix
+
+
+def steer_gamepad_to_affordable_kiln_buy(page: Any, affordable_indices: set[int]) -> dict[str, Any]:
+    """Steers Hot Kiln focus strictly via mocked Gamepad LB/RB + D-pad until an enabled affordable kiln-buy-* is focused."""
+    def focused_buy_valid(fs: dict[str, Any]) -> bool:
+        key = fs.get("focusedItemKey") or ""
+        if not key.startswith("kiln-buy-"):
+            return False
+        try:
+            idx = int(key.split("-")[-1])
+        except ValueError:
+            return False
+        if idx not in affordable_indices:
+            return False
+        return bool(
+            page.evaluate(
+                "(k) => { const el = document.querySelector('#kiln-overlay [data-focus-item=\"' + k + '\"]'); "
+                "return Boolean(el && !el.disabled && !el.hidden); }",
+                key,
+            )
+        )
+
+    fs = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getFocusState()")
+    if not isinstance(fs, dict) or not fs.get("itemCount"):
+        raise AssertionError(f"[verify:browser] Hot Kiln FocusNav has no focusable items: {fs}")
+    if focused_buy_valid(fs):
+        return fs
+
+    # 1. Cycle zones via mocked Gamepad RB (button 5) / LB (button 4) until in 'cards' zone
+    zones = fs.get("zones") or []
+    if "cards" not in zones:
+        raise AssertionError(
+            f"[verify:browser] Hot Kiln FocusNav missing 'cards' zone despite affordable cards {sorted(affordable_indices)}: {fs}"
+        )
+    if fs.get("activeZone") != "cards":
+        for _ in range(len(zones) + 2):
+            press_gamepad_button(page, 5)  # RB -> next_zone
+            fs = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getFocusState()")
+            if fs.get("activeZone") == "cards":
+                break
+    if fs.get("activeZone") != "cards":
+        for _ in range(len(zones) + 2):
+            press_gamepad_button(page, 4)  # LB -> prev_zone
+            fs = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getFocusState()")
+            if fs.get("activeZone") == "cards":
+                break
+    if fs.get("activeZone") != "cards":
+        raise AssertionError(f"[verify:browser] Mocked Gamepad RB/LB could not reach 'cards' zone: {fs}")
+    if focused_buy_valid(fs):
+        return fs
+
+    # 2. Step across 'cards' zone via mocked Gamepad D-pad Right (button 15) / Left (button 14)
+    max_steps = max(12, int(fs.get("itemCount", 8)) + 2)
+    for _ in range(max_steps):
+        press_gamepad_button(page, 15)  # D-pad Right
+        fs = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getFocusState()")
+        if focused_buy_valid(fs):
+            return fs
+    for _ in range(max_steps):
+        press_gamepad_button(page, 14)  # D-pad Left
+        fs = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getFocusState()")
+        if focused_buy_valid(fs):
+            return fs
+
+    raise AssertionError(
+        f"[verify:browser] Mocked Gamepad navigation failed to land on an affordable kiln-buy-* "
+        f"(affordable={sorted(affordable_indices)}, finalFocus={fs})"
+    )
 
 
 def attach_error_listeners(page: Any, origin: str, errors: list[str], tag: str) -> None:
@@ -230,10 +383,17 @@ def verify_primary_viewport(browser: Any, origin: str, lock: dict[str, Any], err
     attach_error_listeners(page, origin, errors, "1280x800")
 
     try:
-        # 1. Cold load '/': Title Screen + Zero Frame-0 AFK Death
+        # 1. Cold load '/': GameContract + Title Screen + Zero Frame-0 AFK Death
         page.goto(f"{origin}/", wait_until="networkidle")
         page.wait_for_function("() => Boolean(window.__SUNGLAZE_RUNNER__)")
         page.evaluate("async () => { await window.__SUNGLAZE_RUNNER__?.whenReady?.(); }")
+
+        contract = assert_game_contract(page)
+        print(
+            f"[verify:browser] GameContract OK (v{contract['contractVersion']}, "
+            f"guardians={len(contract['guardianOrder'])}, payloads={len(contract['payloadOrder'])}, "
+            f"combos={len(contract['elementalCombos'])}, arena={contract['arenaHalfWidth']}x{contract['arenaHalfHeight']})."
+        )
 
         phase0 = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getPhase()")
         if phase0 != "title":
@@ -253,20 +413,52 @@ def verify_primary_viewport(browser: Any, origin: str, lock: dict[str, Any], err
         page.keyboard.press("Enter")
         page.wait_for_function("() => window.__SUNGLAZE_RUNNER__.getPhase() === 'playing'", timeout=3000)
 
-        # 3. Live combat: canvas liveness, rAF pacing, and modal-gated destructive hotkey safety
+        # 3. Live dense-combat: HUD plaque audit, canvas liveness, rAF pacing (<80ms SwiftShader guard),
+        #    sim-core tick progression, modal-hotkey safety, and OfflineAudioContext DSP check
+        hud_1280 = assert_clean_hud(page, "playing@1280x800", min_hud_boxes=3)
         png_before = capture_canvas_frame(page, "combat_before@1280x800")
 
+        # Drive live combat briefly until enemies are on the field and audio events accumulate
+        for move_key in ("KeyD", "KeyW", "KeyA"):
+            page.keyboard.down(move_key)
+            page.wait_for_timeout(220)
+            page.keyboard.press("Space")
+            page.wait_for_timeout(140)
+            page.keyboard.up(move_key)
+            combat_ready = page.evaluate(
+                "() => { const s = window.__SUNGLAZE_RUNNER__.getSnapshot(); "
+                "const evs = window.__SUNGLAZE_RUNNER__.getAudioTimeline(); "
+                "return s.phase === 'playing' && (s.enemies || []).length >= 2 && evs.length >= 3; }"
+            )
+            if combat_ready:
+                break
+
+        # Ensure enemies are present during live combat rAF sampling
+        page.wait_for_function(
+            "() => (window.__SUNGLAZE_RUNNER__.getSnapshot().enemies || []).length >= 1",
+            timeout=3000,
+        )
+        enemies_before_raf = page.evaluate("() => (window.__SUNGLAZE_RUNNER__.getSnapshot().enemies || []).length")
+        sim_tick_before_raf = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getTick()")
+
         page.keyboard.down("KeyD")
-        page.wait_for_timeout(180)
-        page.keyboard.press("Space")
-        page.wait_for_timeout(120)
+        raf = measure_raf_frame_times(page, sample_count=30)
         page.keyboard.up("KeyD")
 
-        raf = measure_raf_frame_times(page, sample_count=30)
+        sim_tick_after_raf = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getTick()")
+        enemies_after_raf = page.evaluate("() => (window.__SUNGLAZE_RUNNER__.getSnapshot().enemies || []).length")
+        sim_tick_delta = sim_tick_after_raf - sim_tick_before_raf
+
         if raf["count"] < 15:
             raise AssertionError(f"[verify:browser] Too few rAF samples collected: {raf}")
-        if raf["p95Ms"] >= 50.0:
-            raise AssertionError(f"[verify:browser] rAF p95 frame time too high ({raf['p95Ms']}ms >= 50ms): {raf}")
+        if raf["p95Ms"] >= 80.0:
+            raise AssertionError(
+                f"[verify:browser] Headless SwiftShader rAF p95 stall guard tripped ({raf['p95Ms']}ms >= 80.0ms): {raf}"
+            )
+        if sim_tick_delta <= 0:
+            raise AssertionError(
+                f"[verify:browser] sim-core tick failed to progress during live rAF window ({sim_tick_before_raf} -> {sim_tick_after_raf})"
+            )
 
         tick_before_keys = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getTick()")
         if tick_before_keys < 4:
@@ -290,8 +482,25 @@ def verify_primary_viewport(browser: Any, origin: str, lock: dict[str, Any], err
         if png_before == png_after:
             raise AssertionError("[verify:browser] FAIL: canvas frame unchanged after live move + strike!")
         print(
-            f"[verify:browser] Live combat OK (rAF med={raf['medianMs']}ms p95={raf['p95Ms']}ms, "
+            f"[verify:browser] Live combat OK (HUD={hud_1280['hudBoxCount']} plaques clean, "
+            f"rAF med={raf['medianMs']}ms p95={raf['p95Ms']}ms <80ms, "
+            f"sim-core +{sim_tick_delta} ticks w/ {enemies_before_raf}->{enemies_after_raf} enemies, "
             f"combat hotkeys safe, canvas {png_before[:8]}->{png_after[:8]})."
+        )
+
+        # Ensure live combat accumulated >= 3 audio events, then verify OfflineAudioContext DSP in Chrome
+        if page.evaluate("() => window.__SUNGLAZE_RUNNER__.getAudioTimeline().length") < 3:
+            page.keyboard.press("Space")
+            page.wait_for_function(
+                "() => window.__SUNGLAZE_RUNNER__.getAudioTimeline().length >= 3",
+                timeout=3000,
+            )
+        audio_mix = assert_offline_audio_mix(page)
+        print(
+            f"[verify:browser] Live Chrome OfflineAudioContext OK "
+            f"(events={audio_mix['renderedEvents']}, compressor={audio_mix['usedCompressor']}, "
+            f"peak={audio_mix['peakAbs']:.3f}, clip={audio_mix['clippingRatio'] * 100:.3f}%, "
+            f"rms={audio_mix['rmsDb']:.1f} dB, droppedT3={audio_mix['droppedHighPriority']})."
         )
 
         # 4. Pause Menu E2E (Escape -> layout + SaveEnvelope -> Escape resume)
@@ -367,7 +576,7 @@ def verify_primary_viewport(browser: Any, origin: str, lock: dict[str, Any], err
             f"[verify:browser] Level-Up Gamepad E2E OK (focus moved {focus_before.get('focusedItemKey')}->{focus_after_dpad.get('focusedItemKey')}, payloads={total_mounted})."
         )
 
-        # 6. Hot Kiln Overlay E2E: layout + Lock + Roll + Buy + Sell/Leave via keyboard & mocked Gamepad
+        # 6. Hot Kiln Overlay E2E: layout + Lock + Roll + strict Gamepad Buy + Sell + strict Gamepad B Leave
         kiln_res = page.evaluate(
             DRIVE_TO_PHASE_JS,
             {
@@ -415,35 +624,37 @@ def verify_primary_viewport(browser: Any, origin: str, lock: dict[str, Any], err
                     f"[verify:browser] Hot Kiln Gamepad X Roll failed: gold {gold_before_roll} -> {gold_after_roll} (rollCost={roll_cost})"
                 )
 
-        # Buy via gamepad/real click (dynamic min card cost; must mutate sold or decrease gold)
+        # Strict Fail-Closed Gamepad Buy: steer via mocked Gamepad LB/RB + D-pad to an enabled affordable kiln-buy-*
+        # BEFORE pressing Gamepad A (button 0) — ZERO silent .click() fallback!
         snap_pre_buy = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getSnapshot()")
-        unsold_cards = [c for c in snap_pre_buy["pendingKiln"]["cards"] if not c.get("sold")]
-        min_card_cost = min((c["cost"] for c in unsold_cards), default=None)
-        if min_card_cost is not None and snap_pre_buy["economy"]["gold"] >= min_card_cost:
-            sold_before = sum(1 for c in snap_pre_buy["pendingKiln"]["cards"] if c.get("sold"))
-            gold_before_buy = snap_pre_buy["economy"]["gold"]
-            press_gamepad_button(page, 0)
-            snap_post_buy = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getSnapshot()")
-            sold_after = sum(1 for c in snap_post_buy["pendingKiln"]["cards"] if c.get("sold"))
-            if sold_after <= sold_before and snap_post_buy["economy"]["gold"] >= gold_before_buy:
-                card_btn = page.locator(
-                    "#kiln-overlay [data-focus-item^='kiln-buy-']:not([disabled]), "
-                    "#kiln-overlay [data-focus-zone='cards'] [data-focus-item]:not([disabled])"
-                ).first
-                if card_btn.count() == 0 or not card_btn.is_visible():
-                    raise AssertionError(
-                        f"[verify:browser] Hot Kiln Buy failed: gold={gold_before_buy} >= min_cost={min_card_cost} "
-                        "but no visible enabled buy control exists"
-                    )
-                card_btn.click()
-                page.wait_for_timeout(100)
-                snap_post_buy = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getSnapshot()")
-                sold_after = sum(1 for c in snap_post_buy["pendingKiln"]["cards"] if c.get("sold"))
-            if sold_after <= sold_before and snap_post_buy["economy"]["gold"] >= gold_before_buy:
-                raise AssertionError(
-                    f"[verify:browser] Hot Kiln Buy did not mutate sold or decrease gold "
-                    f"(sold {sold_before}->{sold_after}, gold {gold_before_buy}->{snap_post_buy['economy']['gold']}, min_cost={min_card_cost})"
-                )
+        owned_pieces: dict[str, int] = {g["kind"]: int(g.get("pieces", 1)) for g in snap_pre_buy.get("guardians", [])}
+        for sb in snap_pre_buy.get("sideboard", []):
+            if sb.get("kind") == "guardian" and sb.get("guardian"):
+                gk = sb["guardian"]["kind"]
+                owned_pieces[gk] = max(owned_pieces.get(gk, 0), int(sb["guardian"].get("pieces", 1)))
+        gold_before_buy = snap_pre_buy["economy"]["gold"]
+        affordable_indices = {
+            idx
+            for idx, c in enumerate(snap_pre_buy["pendingKiln"]["cards"])
+            if not c.get("sold") and gold_before_buy >= c["cost"] and owned_pieces.get(c["kind"], 0) < 3
+        }
+        if not affordable_indices:
+            raise AssertionError(
+                f"[verify:browser] Hot Kiln has no affordable buyable card to verify Gamepad A Buy "
+                f"(gold={gold_before_buy}, cards={snap_pre_buy['pendingKiln']['cards']})"
+            )
+
+        sold_before = sum(1 for c in snap_pre_buy["pendingKiln"]["cards"] if c.get("sold"))
+        buy_focus = steer_gamepad_to_affordable_kiln_buy(page, affordable_indices)
+        press_gamepad_button(page, 0, hold_ms=100, settle_ms=110)
+        snap_post_buy = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getSnapshot()")
+        sold_after = sum(1 for c in snap_post_buy["pendingKiln"]["cards"] if c.get("sold"))
+        if sold_after <= sold_before and snap_post_buy["economy"]["gold"] >= gold_before_buy:
+            raise AssertionError(
+                f"[verify:browser] Strict Gamepad A Buy failed (NO .click() fallback): "
+                f"focused={buy_focus.get('focusedItemKey')}, sold {sold_before}->{sold_after}, "
+                f"gold {gold_before_buy}->{snap_post_buy['economy']['gold']}"
+            )
 
         # Test Sell (fail closed when len(guardians) >= 2 yet no visible Sell control exists)
         snap_pre_sell = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getSnapshot()")
@@ -464,14 +675,19 @@ def verify_primary_viewport(browser: Any, origin: str, lock: dict[str, Any], err
                     f"[verify:browser] Hot Kiln Sell button click failed (guardians {g_count_before}->{g_count_after}, gold {gold_before_sell}->{snap_post_sell['economy']['gold']})"
                 )
 
-        # Leave Hot Kiln via mocked Gamepad B (button 1)
-        press_gamepad_button(page, 1)
-        if page.evaluate("() => window.__SUNGLAZE_RUNNER__.getPhase()") != "playing":
-            page.keyboard.press("Escape")
-            page.wait_for_timeout(100)
-        if page.evaluate("() => window.__SUNGLAZE_RUNNER__.getPhase()") != "playing":
-            raise AssertionError("[verify:browser] Failed to leave Hot Kiln via Gamepad B / Escape")
-        print("[verify:browser] Hot Kiln E2E OK (layout, Lock, Roll, Buy, Sell, Gamepad B Leave).")
+        # Strict Fail-Closed Leave Hot Kiln purely via mocked Gamepad B (button 1) — ZERO Escape fallback!
+        press_gamepad_button(page, 1, hold_ms=100, settle_ms=110)
+        try:
+            page.wait_for_function("() => window.__SUNGLAZE_RUNNER__.getPhase() === 'playing'", timeout=1200)
+        except Exception:
+            cur_phase = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getPhase()")
+            raise AssertionError(
+                f"[verify:browser] Strict Gamepad B Leave failed (NO Escape fallback): phase remained '{cur_phase}'"
+            )
+        print(
+            f"[verify:browser] Hot Kiln E2E OK (layout, Lock/Unlock, Roll, strict Gamepad A Buy on {buy_focus.get('focusedItemKey')}, "
+            "Sell, strict Gamepad B Leave)."
+        )
 
         # 7. Node <-> Chrome Bit-Exact sim-core Replay Parity against protocol-lock.json
         page.evaluate("() => window.__SUNGLAZE_RUNNER__.freezeLoop(true)")
@@ -548,6 +764,9 @@ def verify_widescreen_viewport(browser: Any, origin: str, errors: list[str]) -> 
                 f"[verify:browser] 1920x1080 canvas did not fill widescreen viewport cleanly: {canvas_box}"
             )
 
+        # Active combat HUD plaque audit at 1920x1080
+        hud_1080 = assert_clean_hud(page, "playing@1920x1080", min_hud_boxes=3)
+
         # Pause layout at 1920x1080
         page.keyboard.press("Escape")
         page.wait_for_function("() => window.__SUNGLAZE_RUNNER__.getPhase() === 'paused'", timeout=3000)
@@ -583,7 +802,10 @@ def verify_widescreen_viewport(browser: Any, origin: str, errors: list[str]) -> 
         page.wait_for_timeout(60)
         assert_clean_layout(page, "kiln@1920x1080", min_controls=5)
 
-        print(f"[verify:browser] 1920x1080 Widescreen OK (canvas={canvas_box['w']}x{canvas_box['h']}, all overlay layouts clean).")
+        print(
+            f"[verify:browser] 1920x1080 Widescreen OK (canvas={canvas_box['w']}x{canvas_box['h']}, "
+            f"HUD={hud_1080['hudBoxCount']} plaques clean, all overlay layouts clean)."
+        )
     finally:
         context.close()
 

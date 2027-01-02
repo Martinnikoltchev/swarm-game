@@ -2,7 +2,7 @@
 # Protected Layer 3 game verification gate invoked by studio-os/scripts/check.sh:
 #   bash "$base_dir/game/checks/check-game.sh" "$candidate_dir" "$base_dir"
 #
-# Runs all 8 game-specific trusted gates strictly from "$base_dir/game/checks"
+# Runs all 9 game-specific trusted gates strictly from "$base_dir/game/checks"
 # inside an isolated /tmp build directory while validating the candidate's
 # game/packages/sim-core/protocol-lock.json. Never executes candidate build/serve
 # scripts or package.json hooks.
@@ -58,4 +58,7 @@ python3 "$CHECKS_DIR/verify-browser.py" "$TMP_OUT/web/dist" "$LOCK_PATH"
 # 8. 100-round asset bloat guard: fail if any binary under game/content/baked/ or game/apps/web/assets/ exceeds 2 MiB (unless allowlisted)
 node "$CHECKS_DIR/check-asset-bloat.mjs" "$CANDIDATE_DIR" "$BASE_DIR"
 
-echo "[check:game] ALL 8 TRUSTED GAME GATES PASSED."
+# 9. Mechanical HF4a asset cohort completeness & uniform format parity gate
+node "$CHECKS_DIR/check-asset-cohorts.mjs" "$CANDIDATE_DIR" "$TMP_OUT/sim-core/dist"
+
+echo "[check:game] ALL 9 TRUSTED GAME GATES PASSED."
