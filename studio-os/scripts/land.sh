@@ -139,6 +139,23 @@ if ! command -v gh >/dev/null 2>&1; then
   exit 1
 fi
 
+# Fail-soft visibility check: warn loudly if latest completed online CI on main is red (never blocks fix PRs)
+CI_MAIN_JSON="$(gh run list --branch main --workflow ci-online.yml --status completed --limit 1 --json databaseId,conclusion,url,headSha 2>/dev/null || true)"
+if [ -n "$CI_MAIN_JSON" ]; then
+  CI_MAIN_CONCLUSION="$(jq -r '.[0].conclusion // ""' <<< "$CI_MAIN_JSON" 2>/dev/null || true)"
+  case "$CI_MAIN_CONCLUSION" in
+    failure|timed_out|startup_failure)
+      CI_MAIN_ID="$(jq -r '.[0].databaseId // ""' <<< "$CI_MAIN_JSON" 2>/dev/null || true)"
+      CI_MAIN_URL="$(jq -r '.[0].url // ""' <<< "$CI_MAIN_JSON" 2>/dev/null || true)"
+      CI_MAIN_SHA="$(jq -r '(.[0].headSha // "")[0:7]' <<< "$CI_MAIN_JSON" 2>/dev/null || true)"
+      echo "[land] WARNING: latest completed online CI on main ended '${CI_MAIN_CONCLUSION}' (run ${CI_MAIN_ID:-?}, commit ${CI_MAIN_SHA:-?}: ${CI_MAIN_URL:-no-url})." >&2
+      if [ -n "$CI_MAIN_ID" ]; then
+        echo "[land]          Inspect annotations offline via: gh run view ${CI_MAIN_ID} --json jobs --jq '.jobs[] | select(.conclusion==\"failure\" or .conclusion==\"timed_out\" or .conclusion==\"startup_failure\") | .databaseId' | while IFS= read -r jid || [ -n \"\$jid\" ]; do [ -n \"\$jid\" ] && gh api \"repos/:owner/:repo/check-runs/\$jid/annotations\"; done" >&2
+      fi
+      ;;
+  esac
+fi
+
 git push -u -q origin "$CURRENT_BRANCH" || {
   echo "[land] Refused: failed to push branch '$CURRENT_BRANCH' to origin." >&2
   exit 1

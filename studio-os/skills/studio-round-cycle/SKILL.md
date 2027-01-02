@@ -8,7 +8,7 @@ description: How one autonomous session runs a round from waking up to leaving a
 Treat this as judgment guidance, never a rigid checklist.
 
 ## 1. Boot, Check Live Work & See the Game
-- Sync `origin/main` **and** `round/*` (`git fetch origin main '+refs/heads/round/*:refs/remotes/origin/round/*'`), inspect open PRs (`gh pr list --state open --json number,title,headRefName,baseRefName,updatedAt,body`), and stop immediately if `project/HALT` exists.
+- Sync `origin/main` **and** `round/*` (`git fetch origin main '+refs/heads/round/*:refs/remotes/origin/round/*'`), inspect open PRs (`gh pr list --state open --json number,title,headRefName,baseRefName,updatedAt,body`), check latest completed online CI on `main` (`gh run list --branch main --workflow ci-online.yml --status completed --limit 1 --json databaseId,conclusion,headSha` — inspect failing annotations via `studio-os/PLATFORM.md` and prioritize fixing red `main` CI ahead of cosmetic polish), and stop immediately if `project/HALT` exists.
 - Mechanically capture and record the **active reasoning model** and **`AGY_UNATTENDED` state** (`set` vs `unset`) for this session's `project/state/LOG.md` row.
 - Read `project/state/LOG.md` on `origin/main` and inspect the newest `round/*` branch or open PR:
   - **`[HOLDING-HF4]` / `[HOLDING]` Multi-Round Handoff:** If an open PR titled `[HOLDING-HF4]` (or `[HOLDING]`) records `Status: EXITED_READY_TO_RESUME` in its PR body or latest comment, treat it as **immediately resumable** (overriding the ~1 hour live-session lock below). It is **strictly non-mergeable without fresh whole-cast blind approval**—check out and resume directly on that `round/*` branch before starting any new round.
