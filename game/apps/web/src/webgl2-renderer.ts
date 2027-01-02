@@ -68,7 +68,7 @@ vec3 sampleLitStone(sampler2D tex, vec2 uv, vec3 sunDir, float bumpStr) {
   float ly = dot(texture(tex, uv + vec2(0.0, e)).rgb, vec3(0.299, 0.587, 0.114));
   vec3 n = normalize(vec3((l0 - lx) * bumpStr, (l0 - ly) * bumpStr, 1.0));
   float ndl = max(dot(n, sunDir), 0.0);
-  return col * mix(vec3(0.74, 0.76, 0.88), vec3(1.15, 1.04, 0.89), ndl);
+  return col * mix(vec3(0.75, 0.77, 0.88), vec3(1.14, 1.04, 0.90), ndl);
 }
 
 float sdRoundBox(vec2 p, vec2 b, float r) {
@@ -76,115 +76,143 @@ float sdRoundBox(vec2 p, vec2 b, float r) {
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
+float sdOctagon(vec2 p, float r) {
+  vec2 k = vec2(-0.9238795325, 0.3826834324);
+  p = abs(p);
+  p -= 2.0 * min(dot(vec2(k.x, k.y), p), 0.0) * vec2(k.x, k.y);
+  p -= 2.0 * min(dot(vec2(-k.x, k.y), p), 0.0) * vec2(-k.x, k.y);
+  p -= vec2(clamp(p.x, -0.41421356 * r, 0.41421356 * r), r);
+  return length(p) * sign(p.y);
+}
+
 void main() {
-  vec2 world = vec2((v_uv.x - 0.5) * u_bakeHalf.x * 2.0, (0.5 - v_uv.y) * u_bakeHalf.y * 2.0);
-  vec3 sunDir = normalize(vec3(-0.62, -0.56, 0.55));
+  vec2 world = (v_uv - 0.5) * u_bakeHalf * 2.0;
+  vec3 sunDir = normalize(vec3(-0.62, -0.54, 0.56));
   vec2 ax = abs(world);
   float dArena = sdRoundBox(world, u_halfArena, 18.0);
-  float dParapetOuter = sdRoundBox(world, u_halfArena + vec2(74.0, 74.0), 26.0);
+  float dParapetOuter = sdRoundBox(world, u_halfArena + vec2(82.0, 82.0), 26.0);
   float waterOut = 0.0;
   vec3 color;
 
-  // Multi-octave non-repeating spatial variation to eliminate visible tile grids
-  float macroA = noise2(world * 0.0021 + vec2(3.1, 7.4));
-  float macroB = noise2(world * 0.0053 + vec2(-5.2, 2.8));
-  float macroC = noise2(world * 0.0135 + vec2(11.3, -4.1));
-  float macroD = noise2(world * 0.0011 + vec2(-8.4, 5.9));
-  vec2 altUv = vec2(world.x * 0.80 - world.y * 0.60, world.x * 0.60 + world.y * 0.80) / 470.0;
-  vec2 largeUv = vec2(world.x * 0.94 + world.y * 0.34, -world.x * 0.34 + world.y * 0.94) / 760.0;
+  // Multi-octave domain-warped variation so repeated brick silhouettes never show
+  float macroA = noise2(world * 0.0022 + vec2(3.1, 7.4));
+  float macroB = noise2(world * 0.0058 + vec2(-5.2, 2.8));
+  float macroC = noise2(world * 0.0145 + vec2(11.3, -4.1));
+  float macroD = noise2(world * 0.0290 + vec2(-8.7, 13.4));
+  vec2 warp = vec2(macroB - 0.5, macroA - 0.5) * 44.0;
+  vec2 altUv = vec2((world.x + warp.x) * 0.80 - (world.y + warp.y) * 0.60, (world.x + warp.x) * 0.60 + (world.y + warp.y) * 0.80) / 510.0;
+  vec2 rot3Uv = vec2((world.x - warp.y) * 0.52 + (world.y + warp.x) * 0.85, -(world.x - warp.y) * 0.85 + (world.y + warp.x) * 0.52) / 390.0;
 
   if (dArena > 2.0) {
-    vec3 limeCol = sampleLitStone(u_lime, world / 380.0, sunDir, 6.0);
-    vec3 limeAlt = sampleLitStone(u_lime, altUv, sunDir, 5.0);
-    color = mix(limeCol, limeAlt, macroA * 0.55) * vec3(1.06 + macroB * 0.08, 1.00 + macroB * 0.05, 0.93);
-    float dOuterShad = sdRoundBox(world - vec2(44.0, 36.0), u_halfArena + vec2(74.0, 74.0), 26.0);
-    float outerCast = smoothstep(32.0, -10.0, dOuterShad) * step(0.0, dParapetOuter);
-    color *= mix(vec3(1.0), vec3(0.54, 0.55, 0.72), outerCast * 0.56);
+    vec3 limeCol = sampleLitStone(u_lime, world / 380.0, sunDir, 6.2);
+    vec3 limeAlt = sampleLitStone(u_lime, altUv, sunDir, 5.2);
+    color = mix(limeCol, limeAlt, macroA * 0.54) * vec3(1.06 + macroB * 0.08, 1.00 + macroB * 0.06, 0.92);
+    float dOuterShad = sdRoundBox(world - vec2(48.0, 38.0), u_halfArena + vec2(82.0, 82.0), 26.0);
+    float outerCast = smoothstep(30.0, -8.0, dOuterShad) * step(0.0, dParapetOuter);
+    color *= mix(vec3(1.0), vec3(0.54, 0.55, 0.72), outerCast * 0.54);
 
     if (dParapetOuter < 3.0) {
       float pMask = smoothstep(-2.0, 2.5, dArena) * smoothstep(3.0, -2.0, dParapetOuter);
-      float wallT = clamp(dArena / 74.0, 0.0, 1.0);
+      float wallT = clamp(dArena / 82.0, 0.0, 1.0);
       vec3 parapetTop = limeCol * vec3(1.16, 1.08, 0.94);
       float ribAxis = (abs(world.x) > u_halfArena.x + 12.0 && abs(world.y) < u_halfArena.y + 12.0) ? world.y : world.x;
       float roofRib = sin(ribAxis * 0.24) * 0.5 + 0.5;
-      vec3 roofTile = mix(vec3(0.58, 0.24, 0.13), vec3(0.84, 0.39, 0.22), roofRib * 0.72 + 0.18);
-      float southFace = smoothstep(u_halfArena.y, u_halfArena.y + 24.0, world.y);
-      float eastFace = smoothstep(u_halfArena.x, u_halfArena.x + 24.0, world.x);
+      vec3 roofTile = mix(vec3(0.60, 0.24, 0.13), vec3(0.84, 0.38, 0.22), roofRib * 0.72 + 0.18);
+      float southFace = smoothstep(u_halfArena.y, u_halfArena.y + 26.0, world.y);
+      float eastFace = smoothstep(u_halfArena.x, u_halfArena.x + 26.0, world.x);
       vec3 wallCol = mix(parapetTop, roofTile, smoothstep(0.46, 0.58, wallT));
-      wallCol *= mix(vec3(1.08, 1.02, 0.92), vec3(0.62, 0.57, 0.70), max(southFace, eastFace) * 0.65);
-      float innerTrim = smoothstep(0.0, 0.08, wallT) * (1.0 - smoothstep(0.08, 0.16, wallT));
-      wallCol += vec3(0.13, 0.10, 0.06) * innerTrim;
+      // Turquoise kiln-craft glazed ceramic frieze band along inner parapet lip
+      float friezeBand = smoothstep(0.14, 0.18, wallT) * (1.0 - smoothstep(0.28, 0.32, wallT));
+      float friezeMotif = step(0.22, abs(fract(ribAxis / 36.0) - 0.5));
+      wallCol = mix(wallCol, mix(vec3(0.14, 0.44, 0.48), vec3(0.20, 0.60, 0.62), friezeMotif), friezeBand * 0.85);
+      // Rhythmic projecting stone buttress piers & recessed dark archways along N/S/E/W walls
+      float archPeriod = mod(ribAxis + 110.0, 220.0) - 110.0;
+      float inButtress = smoothstep(26.0, 20.0, abs(archPeriod)) * smoothstep(0.02, 0.10, wallT) * (1.0 - smoothstep(0.48, 0.56, wallT));
+      wallCol = mix(wallCol, parapetTop * vec3(1.10, 1.04, 0.94), inButtress * 0.82);
+      wallCol *= mix(vec3(1.08, 1.02, 0.93), vec3(0.62, 0.56, 0.68), max(southFace, eastFace) * 0.65);
+      float innerTrim = smoothstep(0.0, 0.08, wallT) * (1.0 - smoothstep(0.08, 0.15, wallT));
+      wallCol += vec3(0.12, 0.09, 0.05) * innerTrim;
       float edgeInk = smoothstep(0.90, 0.99, wallT) + (1.0 - smoothstep(0.0, 0.05, wallT));
-      wallCol *= mix(1.0, 0.42, clamp(edgeInk, 0.0, 1.0));
+      wallCol *= mix(1.0, 0.40, clamp(edgeInk, 0.0, 1.0));
+      // Deep arched recesses flanking north Boss Gate (x = 0, +-220, +-440)
+      if (world.y < -u_halfArena.y + 4.0) {
+        if (abs(world.x) < 126.0) {
+          float archGlow = smoothstep(126.0, 86.0, abs(world.x));
+          wallCol = mix(wallCol, vec3(0.11, 0.06, 0.06), archGlow * 0.94);
+        } else if (abs(abs(world.x) - 260.0) < 56.0 || abs(abs(world.x) - 520.0) < 52.0) {
+          float alcX = min(abs(abs(world.x) - 260.0), abs(abs(world.x) - 520.0));
+          float alcove = smoothstep(50.0, 32.0, alcX) * smoothstep(0.06, 0.18, wallT) * (1.0 - smoothstep(0.46, 0.52, wallT));
+          wallCol = mix(wallCol, vec3(0.20, 0.13, 0.12), alcove * 0.78);
+        }
+      }
       color = mix(color, wallCol, pMask);
     }
   } else {
-    // 1. Triple-scale weathered terracotta base (zero visible brick repetition)
-    vec3 terraA = sampleLitStone(u_terra, world / 305.0, sunDir, 7.6);
-    vec3 terraB = sampleLitStone(u_terra, altUv * 1.18 + vec2(0.37, 0.61), sunDir, 5.2);
-    vec3 terraL = sampleLitStone(u_terra, largeUv + vec2(-0.21, 0.44), sunDir, 4.0);
-    vec3 terraCol = mix(terraA, terraB, smoothstep(0.26, 0.74, macroA) * 0.58);
-    terraCol = mix(terraCol, terraL, smoothstep(0.35, 0.78, macroD) * 0.42);
-    vec3 limeBlock = sampleLitStone(u_lime, world / 245.0, sunDir, 6.8);
-    vec3 limeMacro = sampleLitStone(u_lime, altUv * 0.88, sunDir, 4.6);
+    // 1. 3-scale domain-warped terracotta masonry (breaks visible brick repetition completely!)
+    vec3 terraA = sampleLitStone(u_terra, world / 320.0, sunDir, 7.8);
+    vec3 terraB = sampleLitStone(u_terra, altUv * 1.18 + vec2(0.37, 0.61), sunDir, 5.6);
+    vec3 terraC = sampleLitStone(u_terra, rot3Uv * 1.45 + vec2(-0.22, 0.48), sunDir, 4.4);
+    vec3 terraCol = mix(terraA, terraB, smoothstep(0.28, 0.74, macroA) * 0.60);
+    terraCol = mix(terraCol, terraC, smoothstep(0.40, 0.78, macroB) * 0.36);
+
+    vec3 limeBlock = sampleLitStone(u_lime, world / 250.0, sunDir, 6.8);
+    vec3 limeMacro = sampleLitStone(u_lime, altUv * 0.88, sunDir, 4.8);
     vec3 warmStone = mix(limeBlock, limeMacro, macroB * 0.52) * vec3(1.01, 0.93, 0.81);
+    vec3 darkBasalt = mix(limeBlock, limeMacro, macroA * 0.5) * vec3(0.46, 0.42, 0.40);
 
-    // Rich kiln-baked patina, warm dust drifts, and subtle cool weathered stone blotches
-    terraCol *= mix(vec3(0.86, 0.78, 0.74), vec3(1.16, 1.02, 0.88), macroA * 0.55 + macroB * 0.45);
-    float dustDrift = smoothstep(0.58, 0.86, macroC) * 0.16;
-    terraCol = mix(terraCol, vec3(0.75, 0.63, 0.49), dustDrift);
-    float patina = smoothstep(0.66, 0.88, noise2(world * 0.0085 + vec2(-2.7, 9.1))) * 0.14;
-    terraCol = mix(terraCol, vec3(0.42, 0.34, 0.31), patina);
+    // Rich sunlit variation, terracotta kiln-dust drifts & subtle dark mortar patches
+    terraCol *= mix(vec3(0.86, 0.76, 0.70), vec3(1.16, 1.00, 0.85), macroA * 0.62 + macroB * 0.38);
+    float dust = smoothstep(0.58, 0.86, macroC) * 0.16;
+    terraCol = mix(terraCol, vec3(0.75, 0.60, 0.46), dust);
+    float patina = smoothstep(0.68, 0.90, macroD * macroA) * 0.14;
+    terraCol = mix(terraCol, vec3(0.42, 0.25, 0.19), patina);
 
-    // 2. Architectural stone causeways, outer weathered limestone terrace, and Boss Sanctuary apron
-    float outerTerrace = smoothstep(690.0, 760.0, max(ax.x, ax.y * 1.50));
+    // 2. Courtyard walkways, central plaza apron & outer terrace band
+    float outerTerrace = smoothstep(565.0, 645.0, max(ax.x, ax.y * 1.48));
     float stoneRunner = smoothstep(118.0, 96.0, ax.x) * (1.0 - smoothstep(690.0, 700.0, ax.y));
-    float ewRunner = smoothstep(82.0, 64.0, ax.y) * smoothstep(710.0, 670.0, ax.x);
-    float plazaRing = smoothstep(238.0, 196.0, length(world));
-    float bossCourt = smoothstep(255.0, 210.0, length(world - vec2(0.0, -525.0)));
+    float ewRunner = smoothstep(90.0, 72.0, ax.y) * smoothstep(610.0, 560.0, ax.x);
+    float plazaRing = smoothstep(232.0, 192.0, length(world));
+    float walkwayMask = clamp(max(max(stoneRunner, ewRunner * 0.86), max(plazaRing * 0.84, outerTerrace * 0.66)), 0.0, 1.0);
+    float groove = smoothstep(0.44, 0.52, walkwayMask) * (1.0 - smoothstep(0.52, 0.62, walkwayMask));
+    terraCol = mix(terraCol, warmStone, walkwayMask * 0.62);
+    terraCol *= (1.0 - groove * 0.20);
+    // Turquoise ceramic inlaid border stripes running down the N-S ceremonial runner edges
+    float runnerTileX = smoothstep(8.0, 2.0, abs(ax.x - 86.0)) * smoothstep(160.0, 200.0, ax.y) * (1.0 - smoothstep(670.0, 690.0, ax.y));
+    float runnerDiamond = smoothstep(0.28, 0.48, abs(fract(world.y / 38.0) - 0.5));
+    terraCol = mix(terraCol, mix(vec3(0.14, 0.42, 0.46), vec3(0.22, 0.58, 0.60), runnerDiamond), runnerTileX * 0.72);
 
-    // Crisp stone-curbed diagonal walkways connecting sanctuary to the 4 corner kilns (±520, ±310)
-    vec2 kNorm = normalize(vec2(520.0, 310.0));
-    float diagProj = dot(ax, kNorm);
-    float diagPerp = abs(dot(ax, vec2(-kNorm.y, kNorm.x)));
-    float diagInSpan = smoothstep(190.0, 220.0, diagProj) * smoothstep(600.0, 565.0, diagProj);
-    float diagWalk = smoothstep(32.0, 27.0, diagPerp) * diagInSpan;
-    float diagCurb = smoothstep(39.0, 35.0, diagPerp) * smoothstep(29.0, 33.0, diagPerp) * diagInSpan;
-    float diagJoint = smoothstep(0.08, 0.0, abs(fract(diagProj / 48.0) - 0.5)) * diagWalk;
-
-    float walkwayMask = clamp(max(max(stoneRunner, ewRunner * 0.85), max(max(plazaRing * 0.84, bossCourt * 0.88), outerTerrace * 0.72)), 0.0, 1.0);
-    float groove = smoothstep(0.45, 0.52, walkwayMask) * (1.0 - smoothstep(0.52, 0.62, walkwayMask));
-    terraCol = mix(terraCol, warmStone, walkwayMask * 0.68);
-    terraCol *= (1.0 - groove * 0.24);
-    if (diagWalk > 0.01) {
-      vec3 flagCol = warmStone * mix(vec3(0.92, 0.86, 0.79), vec3(1.06, 0.99, 0.90), noise2(vec2(diagProj * 0.04, diagPerp * 0.04)));
-      terraCol = mix(terraCol, flagCol, diagWalk * 0.92);
-      terraCol *= (1.0 - diagJoint * 0.24);
+    // 3. Monumental Northern Boss Furnace Court (y < -275 — rich framing behind Kiln-Warden!)
+    vec2 bossCenter = vec2(0.0, -490.0);
+    vec2 bp = world - bossCenter;
+    float bossR = length(bp * vec2(0.76, 1.06));
+    float bossCourt = smoothstep(295.0, 260.0, bossR) * smoothstep(-265.0, -295.0, world.y);
+    if (bossCourt > 0.001) {
+      vec3 courtStone = mix(warmStone * vec3(0.92, 0.84, 0.76), darkBasalt * 1.12, smoothstep(245.0, 225.0, bossR) * 0.55);
+      // Radiating hammered-bronze & terracotta sun-ray mosaic spokes
+      float bang = atan(bp.y, bp.x);
+      float spoke = smoothstep(0.84, 0.96, cos(bang * 12.0));
+      float spokeBand = smoothstep(125.0, 148.0, length(bp)) * (1.0 - smoothstep(225.0, 245.0, length(bp)));
+      courtStone = mix(courtStone, vec3(0.62, 0.36, 0.22), spoke * spokeBand * 0.52);
+      // Outer crisp dark-basalt + turquoise ceramic frame ring
+      float outerRing = smoothstep(256.0, 248.0, bossR) * (1.0 - smoothstep(240.0, 232.0, bossR));
+      float turqRing = smoothstep(242.0, 238.0, bossR) * (1.0 - smoothstep(230.0, 226.0, bossR));
+      courtStone = mix(courtStone, darkBasalt * 0.78, outerRing * 0.88);
+      courtStone = mix(courtStone, vec3(0.14, 0.46, 0.48), turqRing * 0.76);
+      terraCol = mix(terraCol, courtStone, bossCourt * 0.94);
     }
-    if (diagCurb > 0.01) {
-      terraCol = mix(terraCol, warmStone * 0.70, diagCurb * 0.86);
+    // Painted circular Boss Sun-Forge basalt & bronze seal mosaic directly in Boss arena center
+    float dSeal = length(bp);
+    if (dSeal < 164.0) {
+      vec4 seal = texture(u_bossSeal, (bp / 308.0) + 0.5);
+      float sealFade = smoothstep(162.0, 144.0, dSeal);
+      float sealBevel = smoothstep(154.0, 158.0, dSeal) * (1.0 - smoothstep(158.0, 163.0, dSeal));
+      vec3 litSeal = seal.rgb * mix(vec3(0.88, 0.80, 0.74), vec3(1.06, 0.98, 0.88), macroB);
+      terraCol = mix(terraCol, litSeal, seal.a * 0.94 * sealFade);
+      terraCol *= (1.0 - sealBevel * 0.28);
     }
-
-    // Subtle stone inset bands framing northern boss courtyard flanks (breaks barren brick expanse!)
-    float northCourtBox = abs(sdRoundBox(world - vec2(0.0, -545.0), vec2(370.0, 128.0), 18.0));
-    float northBand = smoothstep(10.0, 6.0, northCourtBox) * step(-690.0, world.y) * step(world.y, -415.0);
-    float northInnerBand = smoothstep(4.5, 2.0, abs(northCourtBox - 18.0)) * step(-690.0, world.y) * step(world.y, -415.0);
-    terraCol = mix(terraCol, warmStone * vec3(0.86, 0.82, 0.76), northBand * 0.62);
-    terraCol = mix(terraCol, vec3(0.20, 0.44, 0.48), northInnerBand * 0.42);
-
-    // 3. Flush inlaid turquoise-and-bronze glazed mosaic inner border frame
-    float inTileDist = abs(sdRoundBox(world, vec2(315.0, 198.0), 28.0));
-    float inGapNS = smoothstep(76.0, 62.0, ax.x) * step(150.0, ax.y);
-    float inGapEW = smoothstep(54.0, 42.0, ax.y) * step(260.0, ax.x);
-    float inTileMask = smoothstep(11.0, 8.0, inTileDist) * (1.0 - clamp(max(inGapNS, inGapEW), 0.0, 1.0));
-    if (inTileMask > 0.01) {
-      float tCheck = sin(world.x * 0.34) * sin(world.y * 0.34);
-      vec3 tileEdge = warmStone * 0.80;
-      vec3 glazeCol = mix(vec3(0.14, 0.46, 0.50), vec3(0.22, 0.56, 0.56), smoothstep(-0.2, 0.2, tCheck));
-      vec3 runnerCol = inTileDist < 5.5 ? glazeCol : tileEdge;
-      terraCol = mix(terraCol, runnerCol, inTileMask * 0.82);
-      terraCol *= (1.0 - smoothstep(10.5, 9.0, inTileDist) * (1.0 - smoothstep(8.0, 6.5, inTileDist)) * 0.26);
-    }
+    // Twin horizontal bronze-trimmed runner bands flanking northern wall court
+    float northWingFloor = smoothstep(-575.0, -610.0, world.y) * smoothstep(250.0, 290.0, ax.x) * (1.0 - smoothstep(920.0, 960.0, ax.x));
+    terraCol = mix(terraCol, darkBasalt * 1.15, northWingFloor * 0.45);
 
     // 4. Central rosette mosaic inlaid into sunlit sanctuary apron
     float rCenter = length(world);
@@ -193,104 +221,120 @@ void main() {
       float edgeFade = smoothstep(138.0, 120.0, rCenter);
       float ringTrim = smoothstep(126.0, 130.0, rCenter) * (1.0 - smoothstep(132.0, 136.0, rCenter));
       vec3 blendedMos = mos.rgb * mix(vec3(0.86, 0.79, 0.72), vec3(1.06, 0.99, 0.89), macroA);
-      terraCol = mix(terraCol, blendedMos, mos.a * 0.90 * edgeFade);
-      terraCol = mix(terraCol, warmStone * 0.70, ringTrim * 0.78);
+      terraCol = mix(terraCol, blendedMos, mos.a * 0.92 * edgeFade);
+      terraCol = mix(terraCol, warmStone * 0.68, ringTrim * 0.82);
     }
 
-    // 5. Grounded Kiln circular dark-ash/soot & weathered stone pads (ZERO pale/yellow glow when COLD!)
+    // 5. Recessed shallow mosaic-lined aqueduct rills (pulled STRICTLY clear of kilns at (±520, ±310)!)
+    float innerX = 408.0;
+    float innerY = 236.0;
+    float canalHalfW = 17.5;
+    float dLoopBox = abs(sdRoundBox(world, vec2(innerX, innerY), 56.0));
+    float onSideCanal = max(ax.y, -(ax.x - innerX));
+    float rawCanalDist = max(min(dLoopBox, onSideCanal), dArena + 28.0);
+
+    // Carve explicit dry octagonal stone bastion terraces under all 4 kilns!
+    float minKilnDist = 9999.0;
     for (int i = 0; i < 4; i++) {
-      vec2 kp = u_kilns[i].xy;
-      float kd = length(world - kp);
-      if (kd < 94.0) {
-        float soot = smoothstep(94.0, 50.0, kd);
-        float padRing = smoothstep(64.0, 56.0, kd) * (1.0 - smoothstep(46.0, 38.0, kd));
-        float padCore = smoothstep(56.0, 44.0, kd);
-        terraCol = mix(terraCol, terraCol * vec3(0.72, 0.65, 0.60), soot * 0.44);
-        terraCol = mix(terraCol, vec3(0.34, 0.29, 0.27), padCore * 0.34);
-        terraCol = mix(terraCol, warmStone * 0.72, padRing * 0.52);
-      }
+      minKilnDist = min(minKilnDist, length(world - u_kilns[i].xy));
     }
+    float canalDist = max(rawCanalDist, 108.0 - minKilnDist);
 
-    // 6. Flush Mediterranean inlaid turquoise-and-limestone glazed tile courtyard border (ZERO deep water inside playable floor!)
-    //    No enemy can ever appear to float/walk on deep water; broad stone thresholds frame N-S & E-W axes cleanly.
-    float outerX = 685.0;
-    float outerY = 445.0;
-    float bandHalfW = 20.0;
-    float dLoopBox = abs(sdRoundBox(world, vec2(outerX, outerY), 38.0));
-    float canalDist = max(dLoopBox, dArena + 24.0);
+    // Broad solid stone crossing bridges on N-S, E-W, and outer E-W axes
+    float bridgeNS = max(ax.x - 114.0, abs(world.y) > 330.0 ? 999.0 : abs(ax.y - innerY) - 42.0);
+    float bridgeEW = max(ax.y - 68.0, abs(ax.x - innerX) - 42.0);
+    float bridgeOuterEW = max(ax.y - 60.0, abs(ax.x - 770.0) - 42.0);
+    float dBridge = min(min(bridgeNS, bridgeEW), bridgeOuterEW);
 
-    float bridgeNS = max(ax.x - 210.0, abs(ax.y - outerY) - 44.0);
-    float bridgeEW = max(ax.y - 84.0, abs(ax.x - outerX) - 44.0);
-    float dBridge = min(bridgeNS, bridgeEW);
-
-    float copingMask = smoothstep(bandHalfW + 14.0, bandHalfW + 10.0, canalDist) * smoothstep(-3.0, 2.0, dBridge);
-    float inlayMask = smoothstep(bandHalfW + 1.0, bandHalfW - 1.5, canalDist) * smoothstep(-2.0, 2.5, dBridge);
+    float copingMask = smoothstep(canalHalfW + 12.0, canalHalfW + 9.0, canalDist) * smoothstep(-3.0, 2.0, dBridge);
+    float waterMask = smoothstep(canalHalfW + 1.0, canalHalfW - 2.0, canalDist) * smoothstep(-2.0, 2.5, dBridge);
 
     if (copingMask > 0.001) {
+      float blockBevel = smoothstep(canalHalfW + 12.0, canalHalfW + 7.5, canalDist) * smoothstep(canalHalfW + 1.0, canalHalfW + 4.5, canalDist);
       vec3 cope = warmStone * vec3(1.06, 0.99, 0.87);
-      float outerGroove = smoothstep(bandHalfW + 9.0, bandHalfW + 13.0, canalDist);
-      float innerGroove = smoothstep(bandHalfW + 4.0, bandHalfW - 0.5, canalDist);
-      cope *= mix(1.0, 0.62, max(outerGroove * 0.65, innerGroove * 0.75));
+      float innerDarkLip = smoothstep(canalHalfW + 3.5, canalHalfW - 0.5, canalDist);
+      float outerDarkLip = smoothstep(canalHalfW + 9.0, canalHalfW + 11.8, canalDist);
+      cope = mix(cope, cope * vec3(0.42, 0.44, 0.40), innerDarkLip * 0.88);
+      cope *= mix(1.0, 0.62, outerDarkLip * 0.72);
+      cope += vec3(0.06, 0.05, 0.03) * blockBevel;
       terraCol = mix(terraCol, cope, copingMask);
     }
 
-    if (inlayMask > 0.001) {
-      // Flush geometric glazed majolica tile runner (clearly walkable solid inlaid ceramic, crisp teal-vs-terracotta!)
-      float diamond = abs(fract((world.x + world.y) / 34.0) - 0.5) + abs(fract((world.x - world.y) / 34.0) - 0.5);
-      float motif = smoothstep(0.46, 0.54, diamond);
-      float mortar = smoothstep(0.08, 0.01, abs(diamond - 0.5));
-      float centerLine = smoothstep(5.5, 2.0, canalDist);
-      vec3 tealDark = vec3(0.12, 0.40, 0.45);
-      vec3 tealBright = vec3(0.20, 0.54, 0.57);
-      vec3 tileCol = mix(tealDark, tealBright, motif * 0.65 + centerLine * 0.35);
-      tileCol = mix(tileCol, vec3(0.76, 0.66, 0.50), mortar * 0.42);
-      // Warm subtle border grout framing the flush inlay
-      float edgeGrout = smoothstep(bandHalfW - 2.0, bandHalfW + 0.5, canalDist);
-      tileCol *= mix(1.0, 0.58, edgeGrout);
-      terraCol = mix(terraCol, tileCol, inlayMask);
+    if (waterMask > 0.001) {
+      // Shallow sunlit jade-turquoise glazed mosaic rill bed (units wade ankle-deep across!)
+      float depth = smoothstep(canalHalfW + 0.5, 3.0, canalDist);
+      float bedTile = step(0.10, fract(world.x / 22.0)) * step(0.10, fract(world.y / 22.0));
+      vec3 shallowCol = mix(vec3(0.13, 0.43, 0.46), vec3(0.19, 0.54, 0.56), bedTile);
+      vec3 deepCol = mix(vec3(0.07, 0.27, 0.34), vec3(0.10, 0.35, 0.41), bedTile);
+      vec3 waterCol = mix(shallowCol, deepCol, depth * 0.68 + 0.14);
+      // Recessed stone rim cast shadow
+      vec2 wShift = world - sunDir.xy * 11.0;
+      float sLoop = abs(sdRoundBox(wShift, vec2(innerX, innerY), 56.0));
+      float sSide = max(abs(wShift.y), -(abs(wShift.x) - innerX));
+      float inRecessShadow = smoothstep(canalHalfW - 2.0, canalHalfW + 5.0, max(min(sLoop, sSide), dArena + 28.0));
+      waterCol *= mix(1.0, 0.50, inRecessShadow * 0.85);
+      // Periodic bronze stepping grates every ~124px so rills read shallow & walkable
+      float grateAxis = abs(abs(world.x) - innerX) < 28.0 ? world.y : world.x;
+      float grateCell = abs(fract(grateAxis / 124.0) - 0.5) * 124.0;
+      float inGrate = smoothstep(14.0, 11.0, grateCell);
+      float grateBar = step(0.32, abs(fract(grateAxis / 7.5) - 0.5));
+      waterCol = mix(waterCol, mix(vec3(0.18, 0.15, 0.13), vec3(0.50, 0.37, 0.22), grateBar), inGrate * 0.72);
+      float foam = smoothstep(canalHalfW - 2.2, canalHalfW + 0.2, canalDist);
+      waterCol = mix(waterCol, vec3(0.68, 0.84, 0.82), foam * 0.28 * (1.0 - inRecessShadow * 0.5));
+      terraCol = mix(terraCol, waterCol, waterMask);
+      waterOut = waterMask * (1.0 - inGrate * 0.85) * (1.0 - inRecessShadow * 0.5);
     }
 
-    if (dBridge < 5.0 && canalDist < bandHalfW + 13.0) {
+    if (dBridge < 5.0 && rawCanalDist < canalHalfW + 12.0) {
       float bMask = smoothstep(3.0, -1.5, dBridge);
-      vec3 bStone = warmStone * vec3(1.10, 1.02, 0.90);
+      vec3 bStone = warmStone * vec3(1.09, 1.01, 0.89);
       float curb = smoothstep(-10.0, -4.0, dBridge) * (1.0 - smoothstep(-1.5, 1.5, dBridge));
       float curbEdge = smoothstep(-3.0, 0.0, dBridge);
-      bStone = mix(bStone, bStone * vec3(1.06, 1.02, 0.96) + vec3(0.06, 0.05, 0.03), curb * 0.80);
-      bStone *= mix(1.0, 0.58, curbEdge * 0.72);
+      bStone = mix(bStone, bStone * vec3(1.06, 1.02, 0.96) + vec3(0.06, 0.05, 0.03), curb * 0.85);
+      bStone *= mix(1.0, 0.48, curbEdge * 0.82);
       terraCol = mix(terraCol, bStone, bMask);
     }
 
-    // 7. Grand Northern Boss Sanctuary Octagonal Medallion inlaid cleanly ON TOP of the stone threshold apron
-    vec2 bp = world - vec2(0.0, -525.0);
-    float rBoss = length(bp);
-    if (rBoss < 164.0) {
-      vec4 seal = texture(u_bossSeal, (bp / 308.0) + 0.5);
-      float sFade = smoothstep(162.0, 142.0, rBoss);
-      float sTrim = smoothstep(150.0, 154.0, rBoss) * (1.0 - smoothstep(156.0, 161.0, rBoss));
-      vec3 mutedSeal = seal.rgb * vec3(0.84, 0.79, 0.75);
-      terraCol = mix(terraCol, mutedSeal, seal.a * 0.88 * sFade);
-      terraCol = mix(terraCol, vec3(0.32, 0.25, 0.22), sTrim * 0.55);
+    // 6. Hard-edged weathered warm ash-stone octagonal kiln plinths (snug to kiln base, ZERO glowing cream/yellow halo when COLD!)
+    for (int i = 0; i < 4; i++) {
+      vec2 kp = u_kilns[i].xy;
+      vec2 dp = world - kp - vec2(0.0, 2.0);
+      float dOct = sdOctagon(dp * vec2(0.96, 1.14), 56.0);
+      if (dOct < 12.0) {
+        float soot = smoothstep(12.0, -3.0, dOct);
+        float rim = smoothstep(1.5, -1.0, dOct) * (1.0 - smoothstep(-5.0, -7.5, dOct));
+        float pad = smoothstep(-0.5, -3.5, dOct);
+        vec3 ashPad = mix(darkBasalt * 1.18, warmStone * 0.78, 0.48);
+        float bevel = dot(normalize(dp + 1e-4), sunDir.xy) * 0.5 + 0.5;
+        terraCol *= (1.0 - soot * 0.18); // crisp subtle contact shadow, ZERO pale glow!
+        terraCol = mix(terraCol, ashPad, pad * 0.80);
+        terraCol = mix(terraCol, mix(vec3(0.30, 0.22, 0.18), vec3(0.68, 0.56, 0.45), bevel), rim * 0.78);
+      }
     }
 
-    // 8. Dramatic SUNGLAZE diagonal Mediterranean sunlight vs cool blue-violet architectural shadows!
+    // 7. Signature SUNGLAZE diagonal Mediterranean sunlight vs cool blue-violet architectural shadows
     float diagSun = dot(world, normalize(vec2(0.76, -0.65)));
-    float sunBandA = smoothstep(-210.0, 140.0, diagSun + macroA * 180.0);
-    float shadowBand = smoothstep(520.0, 860.0, length(world * vec2(0.74, 1.06)));
-    float slat = smoothstep(0.16, 0.84, sin((world.x + world.y * 1.15) * 0.016) * 0.5 + 0.5);
-    float nwCorner = smoothstep(140.0, -640.0, world.x + world.y * 1.2);
-    // Strong wall-to-floor contact ambient shadow grounding the northern facade seamlessly onto the terrace!
-    float northBaseAO = smoothstep(-u_halfArena.y + 52.0, -u_halfArena.y + 2.0, world.y) * 0.52;
-    float northArchCast = smoothstep(-u_halfArena.y + 150.0, -u_halfArena.y, world.y) * (0.28 + 0.22 * smoothstep(220.0, 90.0, abs(world.x)));
-    float eastWestShade = smoothstep(-u_halfArena.x + 115.0, -u_halfArena.x, world.x) * 0.34;
-    float coolShadow = clamp(max(max(shadowBand * 0.42 + nwCorner * slat * 0.22, northBaseAO), max(northArchCast, eastWestShade)), 0.0, 0.64);
-    float sunBeam = smoothstep(155.0, 45.0, abs(world.x - (world.y + 525.0) * 0.28)) * smoothstep(-690.0, -560.0, world.y) * smoothstep(-240.0, -480.0, world.y);
-    vec3 warmGrade = vec3(1.19, 1.06, 0.88);
-    vec3 coolGrade = vec3(0.62, 0.64, 0.82);
-    terraCol *= mix(vec3(1.02, 0.98, 0.93), warmGrade, clamp(sunBandA * 0.42 + sunBeam * 0.42, 0.0, 0.72));
-    terraCol *= mix(vec3(1.0), coolGrade, coolShadow * (1.0 - sunBeam * 0.48));
-    float plazaSun = smoothstep(360.0, 50.0, length(world - vec2(-35.0, -25.0)));
-    float bossSun = smoothstep(220.0, 40.0, length(world - vec2(15.0, -515.0)));
-    terraCol += vec3(0.08, 0.06, 0.025) * max(plazaSun, bossSun * 0.78);
+    float sunBandA = smoothstep(-190.0, 140.0, diagSun + macroA * 180.0);
+    float shadowBand = smoothstep(490.0, 820.0, length(world * vec2(0.76, 1.04)));
+    // Rhythmic arcade slat shadows along upper-left & northern wall buttresses
+    float slat = smoothstep(0.18, 0.84, sin((world.x + world.y * 1.15) * 0.017) * 0.5 + 0.5);
+    float nwCorner = smoothstep(140.0, -560.0, world.x + world.y * 1.25);
+    float nButtressShadow = smoothstep(-u_halfArena.y + 115.0, -u_halfArena.y, world.y) *
+      smoothstep(0.15, 0.72, sin((world.x + world.y * 0.65 + 40.0) * 0.0285) * 0.5 + 0.5) * 0.32;
+    float coolShadow = clamp(shadowBand * 0.38 + nwCorner * slat * 0.28 + nButtressShadow, 0.0, 0.56);
+    float innerWallShade = max(
+      smoothstep(-u_halfArena.y + 84.0, -u_halfArena.y, world.y) * 0.36,
+      smoothstep(-u_halfArena.x + 88.0, -u_halfArena.x, world.x) * 0.32
+    );
+    coolShadow = max(coolShadow, innerWallShade);
+    vec3 warmGrade = vec3(1.24, 1.08, 0.85);
+    vec3 coolGrade = vec3(0.61, 0.66, 0.88);
+    terraCol *= mix(vec3(1.01, 0.97, 0.91), warmGrade, sunBandA * 0.56);
+    terraCol *= mix(vec3(1.0), coolGrade, coolShadow);
+    // Warm sunlit bounce in central sanctuary plaza & boss seal center
+    float plazaSun = smoothstep(370.0, 60.0, length(world - vec2(-40.0, -25.0)));
+    float bossSun = smoothstep(260.0, 40.0, length(world - vec2(-20.0, -475.0)));
+    terraCol += vec3(0.075, 0.055, 0.02) * max(plazaSun, bossSun * 0.85) * (1.0 - waterOut);
     color = terraCol;
   }
 
@@ -298,349 +342,6 @@ void main() {
 }
 `;
 
-// Branchless vertex-interpolated quad sample from pre-baked courtyard FBO (4.9ms @ 1:1 NEAREST in SwiftShader)
-const COURTYARD_BLIT_VERT = `#version 300 es
-precision highp float;
-in vec2 a_pos;
-uniform vec2 u_uvScale;
-uniform vec2 u_uvOff;
-out vec2 v_uv;
-void main() {
-  v_uv = (a_pos * 0.5 + 0.5) * u_uvScale + u_uvOff;
-  gl_Position = vec4(a_pos, 0.0, 1.0);
-}
-`;
-
-const COURTYARD_BLIT_FRAG = `#version 300 es
-precision lowp float;
-in vec2 v_uv;
-uniform sampler2D u_baked;
-out vec4 fragColor;
-void main() {
-  fragColor = texture(u_baked, v_uv);
-}
-`;
-
-const SPRITE_VERT = `#version 300 es
-precision highp float;
-in vec2 a_pos;
-in vec2 a_uv;
-in vec4 a_tint;
-in vec4 a_fx;   // x=flash01, y=gilded01, z=crackFrac01, w=mode + texIdx*8.0
-uniform vec2 u_res;
-uniform vec2 u_cam;
-uniform float u_scale;
-out vec2 v_uv;
-out vec4 v_tint;
-out vec4 v_fx;
-void main() {
-  vec2 sp = (a_pos - u_cam) * u_scale + u_res * 0.5;
-  vec2 clip = vec2(sp.x / u_res.x * 2.0 - 1.0, 1.0 - sp.y / u_res.y * 2.0);
-  gl_Position = vec4(clip, 0.0, 1.0);
-  v_uv = a_uv;
-  v_tint = a_tint;
-  v_fx = a_fx;
-}
-`;
-
-const SPRITE_FRAG = `#version 300 es
-precision mediump float;
-in vec2 v_uv;
-in vec4 v_tint;
-in vec4 v_fx;
-uniform sampler2D u_tex0; // atlas_actors
-uniform sampler2D u_tex1; // atlas_guardians
-uniform sampler2D u_tex2; // atlas_courtyard
-uniform sampler2D u_tex3; // north_archway
-uniform sampler2D u_tex4; // sprite_boss
-uniform vec2 u_texSize;   // atlas_guardians size (sole gilded atlas)
-uniform float u_time;
-out vec4 fragColor;
-
-float hash21(vec2 p) {
-  p = fract(p * vec2(127.1, 311.7));
-  p += dot(p, p + 34.12);
-  return fract(p.x * p.y);
-}
-
-vec4 sampleAtlas(float idx, vec2 uv) {
-  if (idx < 0.5) return texture(u_tex0, uv);
-  if (idx < 1.5) return texture(u_tex1, uv);
-  if (idx < 2.5) return texture(u_tex2, uv);
-  if (idx < 3.5) return texture(u_tex3, uv);
-  return texture(u_tex4, uv);
-}
-
-void main() {
-  float texIdx = floor((v_fx.w + 0.25) * 0.125);
-  float mode = v_fx.w - texIdx * 8.0;
-  vec4 tex = sampleAtlas(texIdx, v_uv);
-
-  // Mode 1: Oblique Mediterranean sun-cast ground shadow silhouette
-  if (mode > 0.5 && mode < 1.5) {
-    if (tex.a < 0.12) discard;
-    fragColor = vec4(v_tint.rgb, tex.a * v_tint.a);
-    return;
-  }
-
-  float flash = v_fx.x;
-  float gilded = v_fx.y;
-  float crackFrac = v_fx.z;
-
-  // Strictly Gild-Fused 3-piece guardians receive a molten-gold outer contour outline!
-  if (gilded > 0.5 && tex.a < 0.45 && mode < 0.5) {
-    vec2 px = 1.0 / max(u_texSize, vec2(1.0));
-    float maxNb = 0.0;
-    float r = 2.6;
-    maxNb = max(maxNb, texture(u_tex1, v_uv + vec2(r * px.x, 0.0)).a);
-    maxNb = max(maxNb, texture(u_tex1, v_uv - vec2(r * px.x, 0.0)).a);
-    maxNb = max(maxNb, texture(u_tex1, v_uv + vec2(0.0, r * px.y)).a);
-    maxNb = max(maxNb, texture(u_tex1, v_uv - vec2(0.0, r * px.y)).a);
-    float d = 1.9;
-    maxNb = max(maxNb, texture(u_tex1, v_uv + vec2(d * px.x, d * px.y)).a);
-    maxNb = max(maxNb, texture(u_tex1, v_uv + vec2(-d * px.x, d * px.y)).a);
-    maxNb = max(maxNb, texture(u_tex1, v_uv + vec2(d * px.x, -d * px.y)).a);
-    maxNb = max(maxNb, texture(u_tex1, v_uv + vec2(-d * px.x, -d * px.y)).a);
-    if (maxNb > 0.45) {
-      float pulse = 0.85 + 0.15 * sin(u_time * 5.2 + v_uv.y * 8.0);
-      fragColor = vec4(vec3(1.0, 0.81, 0.22) * pulse, maxNb * 0.96 * v_tint.a);
-      return;
-    }
-  }
-
-  if (tex.a < 0.04) discard;
-
-  vec3 col = tex.rgb * v_tint.rgb;
-
-  // Mode 4: Static prop / wall / foliage fast path (skips gild & crack checks)
-  if (mode > 3.5) {
-    fragColor = vec4(col, tex.a * v_tint.a);
-    return;
-  }
-
-  // Mode 2: Shattered guardian ghost stone pedestal silhouette
-  if (mode > 1.5 && mode < 2.5) {
-    float luma = dot(col, vec3(0.299, 0.587, 0.114));
-    vec3 stone = mix(vec3(luma), vec3(0.45, 0.43, 0.40), 0.72);
-    fragColor = vec4(stone, tex.a * v_tint.a * 0.46);
-    return;
-  }
-
-  // Gild-Fused inner warm shimmer sheen (strictly Gild-Fused!)
-  if (gilded > 0.5) {
-    float band = smoothstep(0.32, 0.5, sin((v_uv.x + v_uv.y) * 9.0 - u_time * 3.4) * 0.5 + 0.5);
-    col = mix(col, vec3(1.0, 0.86, 0.36), 0.18 + band * 0.20);
-  }
-
-  // Visible procedural dark ceramic crack fissures when damaged (Hero or Guardians!)
-  if (crackFrac > 0.05) {
-    vec2 cell = v_uv * (18.0 + crackFrac * 8.0);
-    vec2 ci = floor(cell);
-    vec2 cf = fract(cell);
-    float d1 = abs(cf.x - 0.5 + (hash21(ci) - 0.5) * 0.5);
-    float d2 = abs(cf.y - 0.5 + (hash21(ci + 13.7) - 0.5) * 0.5);
-    float line = smoothstep(0.065, 0.015, min(d1, d2 * 1.15));
-    float mask = step(1.0 - crackFrac * 0.75, hash21(ci * 2.1));
-    col = mix(col, vec3(0.09, 0.05, 0.04), line * mask * 0.88);
-  }
-
-  // Hit flash (ivory for enemies/guardians, crimson alert for Hero cracks!)
-  if (mode > 2.5 && mode < 3.5) {
-    col = mix(col, vec3(1.0, 0.24, 0.32), flash * 0.78);
-  } else {
-    col = mix(col, vec3(1.0, 0.97, 0.88), flash * 0.80);
-  }
-
-  fragColor = vec4(clamp(col, 0.0, 1.0), tex.a * v_tint.a);
-}
-`;
-
-const SDF_VERT = `#version 300 es
-precision highp float;
-in vec2 a_pos;
-in vec2 a_local;
-in vec4 a_color;
-in vec4 a_params; // x=kind, y=p1, z=p2, w=p3
-uniform vec2 u_res;
-uniform vec2 u_cam;
-uniform float u_scale;
-uniform float u_screenSpace;
-out vec2 v_local;
-out vec4 v_color;
-out vec4 v_params;
-void main() {
-  vec2 sp = u_screenSpace > 0.5 ? a_pos : ((a_pos - u_cam) * u_scale + u_res * 0.5);
-  vec2 clip = vec2(sp.x / u_res.x * 2.0 - 1.0, 1.0 - sp.y / u_res.y * 2.0);
-  gl_Position = vec4(clip, 0.0, 1.0);
-  v_local = a_local;
-  v_color = a_color;
-  v_params = a_params;
-}
-`;
-
-const SDF_FRAG = `#version 300 es
-precision mediump float;
-in vec2 v_local;
-in vec4 v_color;
-in vec4 v_params;
-out vec4 fragColor;
-
-void main() {
-  float kind = v_params.x;
-  float p1 = v_params.y;
-  float p2 = v_params.z;
-  float p3 = v_params.w;
-  float r = length(v_local);
-
-  // 0: Soft radial glow / shadow disc / dust mote (fast polynomial falloff, zero pow()!)
-  if (kind < 0.5) {
-    if (r >= 0.992) discard;
-    float t = 1.0 - r;
-    float fall = p1 > 1.65 ? t * t : (p1 < 1.1 ? t : t * t * (1.2 - 0.2 * t));
-    if (fall < 0.008) discard;
-    fragColor = vec4(v_color.rgb, v_color.a * fall);
-    return;
-  }
-
-  // 1: Crisp ring / locator / dashed aura (p1=thickness, p2=dashCount)
-  if (kind < 1.5) {
-    float inner = 1.0 - max(0.03, p1);
-    if (r > 1.005 || r < inner - 0.065) discard;
-    float outer = 1.0;
-    float ring = smoothstep(outer, outer - 0.06, r) * smoothstep(inner - 0.06, inner, r);
-    if (p2 > 0.5) {
-      float ang = atan(v_local.y, v_local.x);
-      float dash = smoothstep(0.0, 0.14, sin(ang * p2) + 0.18);
-      ring *= dash;
-    }
-    if (ring < 0.01) discard;
-    fragColor = vec4(v_color.rgb, v_color.a * ring);
-    return;
-  }
-
-  // 2: High-contrast Crimson Thrower Danger Ring (p1=progress01, p2=isBoss)
-  if (kind < 2.5) {
-    if (r > 1.03) discard;
-    float prog = clamp(p1, 0.0, 1.0);
-    float baseFill = smoothstep(1.0, 0.96, r) * 0.17;
-    float innerFill = smoothstep(prog + 0.03, prog - 0.02, r) * (0.24 + prog * 0.34);
-    float rimWidth = p2 > 0.5 ? 0.075 : 0.065;
-    float outerRim = smoothstep(1.0, 0.96, r) * smoothstep(1.0 - rimWidth - 0.03, 1.0 - rimWidth, r);
-    float ang = atan(v_local.y, v_local.x); // -pi..pi, angle from +X
-    float sweep = mod(ang + 1.5707963, 6.2831853) / 6.2831853;
-    float sweptArc = outerRim * step(sweep, prog);
-    float innerEdge = smoothstep(prog + 0.03, prog + 0.005, r) * smoothstep(prog - 0.045, prog - 0.018, r);
-
-    vec3 col = vec3(0.95, 0.12, 0.25);
-    float alpha = baseFill + innerFill + outerRim * 0.42;
-    col = mix(col, vec3(1.0, 0.22, 0.36), clamp(sweptArc * 1.4, 0.0, 1.0));
-    alpha = max(alpha, sweptArc * 0.96);
-    col = mix(col, vec3(1.0, 0.92, 0.94), clamp(innerEdge * 0.9, 0.0, 1.0));
-    alpha = max(alpha, innerEdge * 0.92);
-    fragColor = vec4(col, clamp(alpha, 0.0, 0.98) * v_color.a);
-    return;
-  }
-
-  // 3: Heavy / Boss Slam Telegraph Cone (p1=halfArc, p2=progress01)
-  if (kind < 3.5) {
-    if (r > 1.02) discard;
-    float ang = abs(atan(v_local.y, v_local.x));
-    if (ang > p1 + 0.04) discard;
-    float edgeAng = smoothstep(p1 + 0.03, p1 - 0.025, ang);
-    float prog = clamp(p2, 0.0, 1.0);
-    float fill = smoothstep(1.0, 0.96, r) * 0.22 * edgeAng;
-    float pFill = smoothstep(prog + 0.02, prog - 0.02, r) * 0.36 * edgeAng;
-    float outerArc = smoothstep(1.0, 0.97, r) * smoothstep(0.91, 0.95, r) * edgeAng;
-    float sideEdge = smoothstep(p1 - 0.06, p1 - 0.01, ang) * smoothstep(p1 + 0.02, p1 - 0.01, ang) * smoothstep(1.0, 0.95, r);
-    float alpha = max(fill + pFill, max(outerArc, sideEdge) * 0.92);
-    vec3 col = mix(vec3(0.96, 0.14, 0.26), vec3(1.0, 0.88, 0.90), max(outerArc, sideEdge) * 0.35);
-    fragColor = vec4(col, clamp(alpha, 0.0, 0.96) * v_color.a);
-    return;
-  }
-
-  // 4: Razor-Sharp Inked Cel-Shaded Melee Crescent Slash (p1=halfArc, p2=thickness, p3=inkRimFlag)
-  if (kind < 4.5) {
-    if (r > 1.01 || r < 0.55) discard;
-    float ang = abs(atan(v_local.y, v_local.x));
-    if (ang > p1 + 0.03) discard;
-    float normA = ang / max(0.1, p1);
-    float tx = max(0.0, 1.0 - normA);
-    float taper = tx * (1.35 - 0.35 * tx);
-    float thick = p2 * (0.18 + 0.82 * taper);
-    float outer = 0.96;
-    float inner = outer - thick;
-    float body = smoothstep(outer + 0.012, outer - 0.01, r) * smoothstep(inner - 0.014, inner + 0.008, r);
-    // Crisp dark cel-ink outline framing the blade when p3 > 0.5
-    float edgeMask = smoothstep(outer + 0.022, outer + 0.004, r) * smoothstep(inner - 0.026, inner - 0.006, r) * step(normA, 0.99);
-    float bandT = clamp((r - inner) / max(0.02, thick), 0.0, 1.0);
-    // Stepped cel-shading: mid glaze body + crisp sunlit ivory cutting edge + motion streak cutout
-    float streak = smoothstep(0.32, 0.36, bandT) * (1.0 - smoothstep(0.39, 0.43, bandT)) * (1.0 - normA);
-    vec3 col = mix(v_color.rgb * 0.92, v_color.rgb * 1.18, step(0.45, bandT));
-    col = mix(col, vec3(1.0, 0.98, 0.92), step(0.76, bandT) * (1.0 - normA * 0.45));
-    col = mix(col, vec3(1.0, 0.99, 0.94), streak * 0.65);
-    if (p3 > 0.5) {
-      float inkOnly = clamp(edgeMask - body, 0.0, 1.0);
-      vec3 inkCol = vec3(0.12, 0.06, 0.04);
-      col = mix(col, inkCol, inkOnly);
-      float aOut = max(body, inkOnly * 0.88) * v_color.a * smoothstep(1.0, 0.86, normA);
-      if (aOut < 0.02) discard;
-      fragColor = vec4(col, clamp(aOut, 0.0, 1.0));
-      return;
-    }
-    float alpha = body * v_color.a * smoothstep(1.0, 0.84, normA);
-    if (alpha < 0.02) discard;
-    fragColor = vec4(col, clamp(alpha, 0.0, 1.0));
-    return;
-  }
-
-  // 5: Crisp Inked Piercing Lance / Beam Capsule (p1=coreFrac)
-  if (kind < 5.5) {
-    float dy = abs(v_local.y);
-    float dx = max(0.0, abs(v_local.x) - 0.84) / 0.16;
-    float d = length(vec2(dx, dy));
-    if (d > 1.0) discard;
-    float body = smoothstep(0.92, 0.72, d);
-    float core = smoothstep(max(0.24, p1), 0.14, dy) * smoothstep(0.98, 0.80, abs(v_local.x));
-    vec3 col = mix(v_color.rgb, vec3(1.0, 0.99, 0.95), step(0.45, core) * 0.92);
-    fragColor = vec4(col, clamp(body * 0.94 + core * 0.4, 0.0, 1.0) * v_color.a);
-    return;
-  }
-
-  // 6: Asymmetric Tapered Ceramic Shatter Shard (zero boxy square/diamond!)
-  if (kind < 6.5) {
-    float x = v_local.x;
-    float y = v_local.y;
-    // Skewed triangular-wedge shard contour
-    float topLine = (x + 0.95) * 0.52 - 0.08;
-    float botLine = -(x + 0.95) * 0.34 - 0.06;
-    float rightCut = (x - 0.88) + abs(y) * 0.55;
-    float inside = smoothstep(0.08, -0.04, y - topLine)
-      * smoothstep(0.08, -0.04, botLine - y)
-      * smoothstep(0.06, -0.04, rightCut)
-      * smoothstep(-0.98, -0.84, x);
-    if (inside < 0.05) discard;
-    float facet = y > -0.06 ? 1.18 : 0.70;
-    vec3 shardCol = clamp(v_color.rgb * facet, 0.0, 1.0);
-    fragColor = vec4(shardCol, v_color.a * inside);
-    return;
-  }
-
-  // 7: Soft Capsule Ribbon Segment (Chorus Charge Light)
-  if (kind < 7.5) {
-    float d = abs(v_local.y);
-    float glow = smoothstep(1.0, 0.0, d);
-    float core = smoothstep(max(0.18, p1), 0.04, d);
-    vec3 col = mix(v_color.rgb, vec3(1.0, 0.99, 0.94), core * 0.75);
-    fragColor = vec4(col, (glow * 0.48 + core * 0.76) * v_color.a);
-    return;
-  }
-
-  // 8: Critical Low-HP Screen-Edge Vignette
-  float vig = smoothstep(p1, 1.0, length(v_local * vec2(0.88, 1.0)));
-  if (vig < 0.01) discard;
-  fragColor = vec4(v_color.rgb, v_color.a * vig * vig);
-}
-`;
 
 // ---------------------------------------------------------------------------
 // Shader & Geometry Helpers
@@ -710,12 +411,6 @@ function createWhiteFallbackTexture(gl: WebGL2RenderingContext): WebGLTexture {
   return tex;
 }
 
-interface GpuTextureEntry {
-  readonly tex: WebGLTexture;
-  readonly width: number;
-  readonly height: number;
-}
-
 interface SpriteDrawCmd {
   readonly sortY: number;
   readonly atlasKey: AtlasTextureKey;
@@ -755,45 +450,86 @@ const PERIMETER_FOLIAGE: ReadonlyArray<{ readonly x: number; readonly y: number;
   { x: 1148, y: 210, s: 0.94, flip: false },
 ];
 
-// Grounded limestone courtyard braziers flanking Boss Sanctuary archway & causeway entries (strictly decorative)
-const COURTYARD_BRAZIERS: ReadonlyArray<{ readonly x: number; readonly y: number; readonly s: number }> = [
-  { x: -190, y: -632, s: 0.95 },
-  { x: 190, y: -632, s: 0.95 },
-  { x: -252, y: -492, s: 0.80 },
-  { x: 252, y: -492, s: 0.80 },
-  { x: -240, y: 396, s: 0.78 },
-  { x: 240, y: 396, s: 0.78 },
-  { x: -626, y: -102, s: 0.76 },
-  { x: 626, y: -102, s: 0.76 },
+// Decorative Mediterranean kiln-craft props flanking northern Boss Court, Kiln bastions, and perimeter walls (outside gameplay collision radii!)
+const COURTYARD_PROPS: ReadonlyArray<{
+  readonly frame: 'amphora_planter' | 'brazier_urn' | 'planter_trough';
+  readonly x: number;
+  readonly y: number;
+  readonly sz: number;
+  readonly flip?: boolean;
+}> = [
+  // Northern Boss Court ceremonial framing (flanking Kiln-Warden's basalt seal!)
+  { frame: 'brazier_urn', x: -252, y: -498, sz: 70 },
+  { frame: 'brazier_urn', x: 252, y: -498, sz: 70, flip: true },
+  { frame: 'amphora_planter', x: -348, y: -626, sz: 82 },
+  { frame: 'amphora_planter', x: 348, y: -626, sz: 82, flip: true },
+  { frame: 'planter_trough', x: -195, y: -654, sz: 86 },
+  { frame: 'planter_trough', x: 195, y: -654, sz: 86, flip: true },
+  // De-duplicated companion props framing each of the 4 Kiln stone bastions
+  { frame: 'amphora_planter', x: -608, y: -274, sz: 64 },
+  { frame: 'planter_trough', x: 616, y: -270, sz: 66, flip: true },
+  { frame: 'brazier_urn', x: -606, y: 346, sz: 58 },
+  { frame: 'amphora_planter', x: 610, y: 348, sz: 66, flip: true },
+  { frame: 'brazier_urn', x: -426, y: -336, sz: 54 },
+  { frame: 'planter_trough', x: 422, y: 356, sz: 64 },
+  // Outer east/west flanking garden troughs (adds richness on 16:9 widescreen)
+  { frame: 'planter_trough', x: -910, y: -420, sz: 80 },
+  { frame: 'amphora_planter', x: -920, y: 420, sz: 84, flip: true },
+  { frame: 'planter_trough', x: 910, y: -420, sz: 80, flip: true },
+  { frame: 'amphora_planter', x: 920, y: 420, sz: 84 },
 ];
 
-// Painted Mediterranean amphorae & glazed tile stacks tucked flush beside kilns & perimeter walls (zero freestanding mid-corridor stamps!)
-const COURTYARD_AMPHORAE: ReadonlyArray<{ readonly x: number; readonly y: number; readonly s: number; readonly flip: boolean }> = [
-  { x: -600, y: -314, s: 0.88, flip: false },
-  { x: 600, y: -312, s: 0.88, flip: true },
-  { x: -600, y: 316, s: 0.88, flip: true },
-  { x: 600, y: 314, s: 0.88, flip: false },
-  { x: -456, y: -692, s: 0.90, flip: false },
-  { x: 456, y: -692, s: 0.90, flip: true },
-  { x: -846, y: -692, s: 0.92, flip: true },
-  { x: 846, y: -692, s: 0.92, flip: false },
-  { x: -1052, y: -180, s: 0.88, flip: false },
-  { x: 1052, y: -180, s: 0.88, flip: true },
-  { x: -1052, y: 205, s: 0.88, flip: true },
-  { x: 1052, y: 205, s: 0.88, flip: false },
-];
+function sdRoundBoxJs(px: number, py: number, bx: number, by: number, r: number): number {
+  const qx = Math.abs(px) - bx + r;
+  const qy = Math.abs(py) - by + r;
+  const mx = Math.max(qx, 0);
+  const my = Math.max(qy, 0);
+  return Math.hypot(mx, my) + Math.min(Math.max(qx, qy), 0) - r;
+}
 
-// All playable courtyard tiles (including the flush turquoise inlaid border) are dry solid ceramic — zero actors wade on water.
-function isWorldWater(_x: number, _y: number, _halfW: number, _halfH: number): boolean {
-  return false;
+/** Matches COURTYARD_BAKE_FRAG shallow aqueduct rill water footprint (for honest wading ripples). */
+function isInsideAqueductRill(
+  wx: number,
+  wy: number,
+  kilns: ReadonlyArray<{ readonly x: number; readonly y: number }>,
+  halfW: number,
+  halfH: number,
+): boolean {
+  const ax = Math.abs(wx);
+  const ay = Math.abs(wy);
+  const dArena = sdRoundBoxJs(wx, wy, halfW, halfH, 18);
+  const innerX = 408;
+  const innerY = 236;
+  const dLoop = Math.abs(sdRoundBoxJs(wx, wy, innerX, innerY, 56));
+  const onSide = Math.max(ay, -(ax - innerX));
+  let dist = Math.max(Math.min(dLoop, onSide), dArena + 28);
+  for (let i = 0; i < kilns.length; i += 1) {
+    const k = kilns[i];
+    if (k) dist = Math.max(dist, 108 - Math.hypot(wx - k.x, wy - k.y));
+  }
+  const bridgeNS = Math.max(ax - 114, ay > 330 ? 999 : Math.abs(ay - innerY) - 42);
+  const bridgeEW = Math.max(ay - 68, Math.abs(ax - innerX) - 42);
+  const bridgeOuterEW = Math.max(ay - 60, Math.abs(ax - 770) - 42);
+  const dBridge = Math.min(bridgeNS, bridgeEW, bridgeOuterEW);
+  return dist < 16 && dBridge > 0;
 }
 
 // ---------------------------------------------------------------------------
-// Unified WebGL2 2.5D Renderer + Crisp Diegetic 2D Overlay
+
+
+// ---------------------------------------------------------------------------
+// Hybrid Sunlit Renderer:
+// - Offscreen WebGL2 GLSL ES 3.00 bakes the 2048x1440 Sobel normal-mapped
+//   courtyard, turquoise parapet frieze, Boss sun-forge seal & aqueduct rills.
+// - Live 60 FPS compositor renders cached painterly sprites (pre-baked
+//   sunlit rim, molten-gold Gild-Fuse contours & hit-flash masks), soft
+//   oblique shadows, inked cel-shaded VFX & top-priority crimson danger rings
+//   onto one opaque #game-canvas (eliminating SwiftShader dual-canvas & shader stalls).
 // ---------------------------------------------------------------------------
 
 export class SunlitWebGL2Renderer implements ArenaRenderer {
   private readonly canvas: HTMLCanvasElement;
+  private readonly ctx: CanvasRenderingContext2D;
   private readonly diegeticLayer: HTMLDivElement;
   private readonly dPips: HTMLDivElement[] = [];
   private readonly dReforms: Array<{ root: HTMLDivElement; arc: SVGCircleElement }> = [];
@@ -813,51 +549,16 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
     text: HTMLSpanElement;
     arrow: HTMLSpanElement;
   }> = [];
-  private readonly gl: WebGL2RenderingContext;
 
-  private readonly courtyardProg: WebGLProgram;
-  private readonly courtyardBakeProg: WebGLProgram;
-  private readonly courtyardVao: WebGLVertexArrayObject;
-  private readonly courtyardLocs: {
-    baked: WebGLUniformLocation | null;
-    uvScale: WebGLUniformLocation | null;
-    uvOff: WebGLUniformLocation | null;
-  };
-  private readonly bakedCourtyardTex: WebGLTexture;
-  private readonly bakedCourtyardFbo: WebGLFramebuffer;
+  private bakedBgCanvas: HTMLCanvasElement | null = null;
   private bakedCourtyardKey = '';
-  private bakedCourtyardNearest = false;
-  private readonly bakeHalfW = 1380;
-  private readonly bakeHalfH = 1020;
+  private readonly bakeHalfW = 1350;
+  private readonly bakeHalfH = 950;
+  private readonly bakedW = 2048;
+  private readonly bakedH = 1440;
 
-  private readonly spriteProg: WebGLProgram;
-  private readonly spriteVao: WebGLVertexArrayObject;
-  private readonly spriteVbo: WebGLBuffer;
-  private readonly spriteBuf = new Float32Array(26000);
-  private readonly spriteLocs: {
-    res: WebGLUniformLocation | null;
-    cam: WebGLUniformLocation | null;
-    scale: WebGLUniformLocation | null;
-    texSize: WebGLUniformLocation | null;
-    time: WebGLUniformLocation | null;
-  };
-
-  private readonly sdfProg: WebGLProgram;
-  private readonly sdfVao: WebGLVertexArrayObject;
-  private readonly sdfVbo: WebGLBuffer;
-  private readonly sdfBuf = new Float32Array(26000);
-  private readonly sdfLocs: {
-    res: WebGLUniformLocation | null;
-    cam: WebGLUniformLocation | null;
-    scale: WebGLUniformLocation | null;
-    screenSpace: WebGLUniformLocation | null;
-  };
-
-  private readonly fallbackTex: WebGLTexture;
-  private readonly mosaicTex: WebGLTexture;
-  private readonly bossSealTex: WebGLTexture;
   private assets: LoadedBakedAssets | null = null;
-  private textures: Partial<Record<AtlasTextureKey, GpuTextureEntry>> = {};
+  private readonly spriteCache = new Map<string, HTMLCanvasElement>();
   public readonly ready: Promise<void>;
 
   private cssWidth = 1280;
@@ -885,18 +586,14 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
 
   public constructor(canvas: HTMLCanvasElement, _overlayEl?: HTMLElement) {
     this.canvas = canvas;
-    const gl = canvas.getContext('webgl2', {
-      alpha: false,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      preserveDrawingBuffer: false,
-      premultipliedAlpha: false,
-    });
-    if (!gl) {
-      throw new Error('WebGL2 context is unavailable on #game-canvas.');
+    const staleBg = document.getElementById('courtyard-bg-canvas');
+    if (staleBg) staleBg.remove();
+
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) {
+      throw new Error('2D rendering context is unavailable on #game-canvas.');
     }
-    this.gl = gl;
+    this.ctx = ctx;
 
     const existingLayer = document.getElementById('hud-diegetic-layer') as HTMLDivElement | null;
     if (existingLayer) {
@@ -957,12 +654,12 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       const dotR = document.createElement('span');
       dotR.className = 'd-kiln-dot repair';
       dotR.textContent = '+';
-      dotR.title = 'Mends cracked Hero & shattered band';
+      dotR.title = 'Mends Cracks / Shattered';
       dotR.hidden = true;
       const dotA = document.createElement('span');
       dotA.className = 'd-kiln-dot afford';
       dotA.textContent = 'g';
-      dotA.title = 'Can afford a Guardian piece';
+      dotA.title = 'Can Afford Piece';
       dotA.hidden = true;
       kb.appendChild(dotR);
       kb.appendChild(dotA);
@@ -1026,232 +723,15 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       this.dChevrons.push({ root, text, arrow });
     }
 
-    // Compile programs
-    this.courtyardProg = createProgram(gl, COURTYARD_BLIT_VERT, COURTYARD_BLIT_FRAG);
-    this.courtyardBakeProg = createProgram(gl, COURTYARD_VERT, COURTYARD_BAKE_FRAG);
-    this.spriteProg = createProgram(gl, SPRITE_VERT, SPRITE_FRAG);
-    this.sdfProg = createProgram(gl, SDF_VERT, SDF_FRAG);
-
-    const bTex = gl.createTexture();
-    if (!bTex) throw new Error('WebGL2 baked courtyard texture init failed');
-    this.bakedCourtyardTex = bTex;
-    const bFbo = gl.createFramebuffer();
-    if (!bFbo) throw new Error('WebGL2 baked courtyard FBO init failed');
-    this.bakedCourtyardFbo = bFbo;
-    gl.bindTexture(gl.TEXTURE_2D, bTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([122, 74, 52, 0]));
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-
-    // Courtyard fullscreen quad VAO (used for one-time bake pass)
-    const cv = gl.createVertexArray();
-    const cb = gl.createBuffer();
-    if (!cv || !cb) throw new Error('WebGL2 VAO/VBO init failed');
-    this.courtyardVao = cv;
-    gl.bindVertexArray(cv);
-    gl.bindBuffer(gl.ARRAY_BUFFER, cb);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
-      gl.STATIC_DRAW,
-    );
-    const cPos = gl.getAttribLocation(this.courtyardBakeProg, 'a_pos');
-    gl.enableVertexAttribArray(cPos);
-    gl.vertexAttribPointer(cPos, 2, gl.FLOAT, false, 0, 0);
-
-    this.courtyardLocs = {
-      baked: gl.getUniformLocation(this.courtyardProg, 'u_baked'),
-      uvScale: gl.getUniformLocation(this.courtyardProg, 'u_uvScale'),
-      uvOff: gl.getUniformLocation(this.courtyardProg, 'u_uvOff'),
-    };
-    const cBlitPos = gl.getAttribLocation(this.courtyardProg, 'a_pos');
-    if (cBlitPos >= 0 && cBlitPos !== cPos) {
-      gl.enableVertexAttribArray(cBlitPos);
-      gl.vertexAttribPointer(cBlitPos, 2, gl.FLOAT, false, 0, 0);
-    }
-
-    // Sprite batch VAO (12 floats per vertex: pos2, uv2, tint4, fx4)
-    const sv = gl.createVertexArray();
-    const sb = gl.createBuffer();
-    if (!sv || !sb) throw new Error('WebGL2 sprite VAO init failed');
-    this.spriteVao = sv;
-    this.spriteVbo = sb;
-    gl.bindVertexArray(sv);
-    gl.bindBuffer(gl.ARRAY_BUFFER, sb);
-    gl.bufferData(gl.ARRAY_BUFFER, this.spriteBuf.byteLength, gl.DYNAMIC_DRAW);
-    const sStride = 12 * 4;
-    const sPos = gl.getAttribLocation(this.spriteProg, 'a_pos');
-    const sUv = gl.getAttribLocation(this.spriteProg, 'a_uv');
-    const sTint = gl.getAttribLocation(this.spriteProg, 'a_tint');
-    const sFx = gl.getAttribLocation(this.spriteProg, 'a_fx');
-    gl.enableVertexAttribArray(sPos);
-    gl.vertexAttribPointer(sPos, 2, gl.FLOAT, false, sStride, 0);
-    gl.enableVertexAttribArray(sUv);
-    gl.vertexAttribPointer(sUv, 2, gl.FLOAT, false, sStride, 8);
-    gl.enableVertexAttribArray(sTint);
-    gl.vertexAttribPointer(sTint, 4, gl.FLOAT, false, sStride, 16);
-    gl.enableVertexAttribArray(sFx);
-    gl.vertexAttribPointer(sFx, 4, gl.FLOAT, false, sStride, 32);
-
-    this.spriteLocs = {
-      res: gl.getUniformLocation(this.spriteProg, 'u_res'),
-      cam: gl.getUniformLocation(this.spriteProg, 'u_cam'),
-      scale: gl.getUniformLocation(this.spriteProg, 'u_scale'),
-      texSize: gl.getUniformLocation(this.spriteProg, 'u_texSize'),
-      time: gl.getUniformLocation(this.spriteProg, 'u_time'),
-    };
-    gl.useProgram(this.spriteProg);
-    for (let u = 0; u < 5; u += 1) {
-      gl.uniform1i(gl.getUniformLocation(this.spriteProg, `u_tex${u}`), u);
-    }
-
-    // SDF batch VAO (12 floats per vertex: pos2, local2, color4, params4)
-    const dv = gl.createVertexArray();
-    const db = gl.createBuffer();
-    if (!dv || !db) throw new Error('WebGL2 SDF VAO init failed');
-    this.sdfVao = dv;
-    this.sdfVbo = db;
-    gl.bindVertexArray(dv);
-    gl.bindBuffer(gl.ARRAY_BUFFER, db);
-    gl.bufferData(gl.ARRAY_BUFFER, this.sdfBuf.byteLength, gl.DYNAMIC_DRAW);
-    const dPos = gl.getAttribLocation(this.sdfProg, 'a_pos');
-    const dLoc = gl.getAttribLocation(this.sdfProg, 'a_local');
-    const dCol = gl.getAttribLocation(this.sdfProg, 'a_color');
-    const dPar = gl.getAttribLocation(this.sdfProg, 'a_params');
-    gl.enableVertexAttribArray(dPos);
-    gl.vertexAttribPointer(dPos, 2, gl.FLOAT, false, sStride, 0);
-    gl.enableVertexAttribArray(dLoc);
-    gl.vertexAttribPointer(dLoc, 2, gl.FLOAT, false, sStride, 8);
-    gl.enableVertexAttribArray(dCol);
-    gl.vertexAttribPointer(dCol, 4, gl.FLOAT, false, sStride, 16);
-    gl.enableVertexAttribArray(dPar);
-    gl.vertexAttribPointer(dPar, 4, gl.FLOAT, false, sStride, 32);
-
-    this.sdfLocs = {
-      res: gl.getUniformLocation(this.sdfProg, 'u_res'),
-      cam: gl.getUniformLocation(this.sdfProg, 'u_cam'),
-      scale: gl.getUniformLocation(this.sdfProg, 'u_scale'),
-      screenSpace: gl.getUniformLocation(this.sdfProg, 'u_screenSpace'),
-    };
-
-    gl.bindVertexArray(null);
-    gl.disable(gl.DEPTH_TEST);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-
-    this.fallbackTex = createWhiteFallbackTexture(gl);
-    const transparent = gl.createTexture();
-    if (!transparent) throw new Error('createTexture failed');
-    gl.bindTexture(gl.TEXTURE_2D, transparent);
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.RGBA,
-      1,
-      1,
-      0,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      new Uint8Array([0, 0, 0, 0]),
-    );
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    this.mosaicTex = transparent;
-
-    const transparentSeal = gl.createTexture();
-    if (!transparentSeal) throw new Error('createTexture failed');
-    gl.bindTexture(gl.TEXTURE_2D, transparentSeal);
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.RGBA,
-      1,
-      1,
-      0,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      new Uint8Array([0, 0, 0, 0]),
-    );
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    this.bossSealTex = transparentSeal;
-
     this.resize();
     this.ready = loadBakedAssets()
       .then((loaded) => {
         this.assets = loaded;
-        this.uploadTextures(loaded);
+        this.spriteCache.clear();
       })
       .catch((err) => {
         console.error('[SunlitWebGL2Renderer] Failed to load atlases:', err);
       });
-  }
-
-  private uploadTextures(loaded: LoadedBakedAssets): void {
-    const gl = this.gl;
-    const keys = Object.keys(loaded.images) as AtlasTextureKey[];
-    for (const key of keys) {
-      const img = loaded.images[key];
-      const tex = gl.createTexture();
-      if (!tex) continue;
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      const isTile = key === 'terracotta_floor' || key === 'limestone_apron';
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, isTile ? gl.REPEAT : gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, isTile ? gl.REPEAT : gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, isTile ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      if (isTile) gl.generateMipmap(gl.TEXTURE_2D);
-      this.textures[key] = { tex, width: img.naturalWidth || img.width, height: img.naturalHeight || img.height };
-    }
-
-    // Crop dedicated plaza_mosaic texture from atlas_actors for clean direct sampling in courtyard shader
-    const mosaicFrame = loaded.manifest.frames['plaza_mosaic'];
-    if (mosaicFrame) {
-      const [sx, sy, sw, sh] = mosaicFrame.px;
-      const off = document.createElement('canvas');
-      off.width = sw;
-      off.height = sh;
-      const octx = off.getContext('2d');
-      if (octx) {
-        octx.drawImage(loaded.images.atlas_actors, sx, sy, sw, sh, 0, 0, sw, sh);
-        gl.bindTexture(gl.TEXTURE_2D, this.mosaicTex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, off);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.generateMipmap(gl.TEXTURE_2D);
-      }
-    }
-
-    // Crop dedicated boss_sanctuary_seal from atlas_courtyard for the northern Boss arena medallion
-    const sealFrame = loaded.manifest.frames['boss_sanctuary_seal'];
-    if (sealFrame && loaded.images.atlas_courtyard) {
-      const [sx, sy, sw, sh] = sealFrame.px;
-      const off = document.createElement('canvas');
-      off.width = sw;
-      off.height = sh;
-      const octx = off.getContext('2d');
-      if (octx) {
-        octx.drawImage(loaded.images.atlas_courtyard, sx, sy, sw, sh, 0, 0, sw, sh);
-        gl.bindTexture(gl.TEXTURE_2D, this.bossSealTex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, off);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.generateMipmap(gl.TEXTURE_2D);
-      }
-    }
   }
 
   public resize(): void {
@@ -1263,11 +743,10 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
     this.cssHeight = height;
     this.canvas.width = Math.floor(width * dpr);
     this.canvas.height = Math.floor(height * dpr);
-    this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   public resetCosmetics(): void {
-    this.bursts = [];
     this.decals = [];
     this.callouts = [];
     this.enemyFlashUntil.clear();
@@ -1493,226 +972,525 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
     return { x: Math.cos(angle) * amp, y: Math.sin(angle * 1.31) * amp };
   }
 
-  // Push one SDF quad into sdfBuf (cursor returned)
-  private pushSdfQuad(
-    cursor: number,
-    cx: number,
-    cy: number,
+  private bakeCourtyardWebGL2(
     halfW: number,
     halfH: number,
-    angleRad: number,
-    r: number,
-    g: number,
-    b: number,
-    a: number,
-    kind: number,
-    p1 = 0,
-    p2 = 0,
-    p3 = 0,
-  ): number {
-    if (cursor + 72 > this.sdfBuf.length) return cursor;
-    const ca = Math.cos(angleRad);
-    const sa = Math.sin(angleRad);
-    const buf = this.sdfBuf;
+    kilns: ReadonlyArray<{ readonly x: number; readonly y: number }>,
+  ): HTMLCanvasElement | null {
+    const fboW = this.bakedW;
+    const fboH = this.bakedH;
+    const off = document.createElement('canvas');
+    off.width = fboW;
+    off.height = fboH;
+    const offCtx = off.getContext('2d', { alpha: false });
+    if (!offCtx) return null;
 
-    const write = (idx: number, lx: number, ly: number): void => {
-      const wx = cx + lx * halfW * ca - ly * halfH * sa;
-      const wy = cy + lx * halfW * sa + ly * halfH * ca;
-      buf[idx] = wx;
-      buf[idx + 1] = wy;
-      buf[idx + 2] = lx;
-      buf[idx + 3] = ly;
-      buf[idx + 4] = r;
-      buf[idx + 5] = g;
-      buf[idx + 6] = b;
-      buf[idx + 7] = a;
-      buf[idx + 8] = kind;
-      buf[idx + 9] = p1;
-      buf[idx + 10] = p2;
-      buf[idx + 11] = p3;
-    };
+    const loaded = this.assets;
+    let bakedPixels = false;
 
-    write(cursor, -1, -1);
-    write(cursor + 12, 1, -1);
-    write(cursor + 24, -1, 1);
-    write(cursor + 36, -1, 1);
-    write(cursor + 48, 1, -1);
-    write(cursor + 60, 1, 1);
-    return cursor + 72;
-  }
+    const glCanvas = document.createElement('canvas');
+    glCanvas.width = fboW;
+    glCanvas.height = fboH;
+    const gl = glCanvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      preserveDrawingBuffer: true,
+    });
+    if (gl) {
+      try {
+        const prog = createProgram(gl, COURTYARD_VERT, COURTYARD_BAKE_FRAG);
+        const vao = gl.createVertexArray();
+        const vbo = gl.createBuffer();
+        const fbo = gl.createFramebuffer();
+        const targetTex = gl.createTexture();
+        const fallback = createWhiteFallbackTexture(gl);
+        const createdTex: WebGLTexture[] = [fallback];
 
-  private pushRibbonSeg(
-    cursor: number,
-    x0: number,
-    y0: number,
-    x1: number,
-    y1: number,
-    halfWidth: number,
-    r: number,
-    g: number,
-    b: number,
-    a: number,
-    coreFrac: number,
-  ): number {
-    const dx = x1 - x0;
-    const dy = y1 - y0;
-    const len = Math.hypot(dx, dy);
-    if (len < 0.5) return cursor;
-    return this.pushSdfQuad(
-      cursor,
-      (x0 + x1) * 0.5,
-      (y0 + y1) * 0.5,
-      len * 0.5,
-      halfWidth,
-      Math.atan2(dy, dx),
-      r,
-      g,
-      b,
-      a,
-      7,
-      coreFrac,
-    );
-  }
-
-  private flushSdf(
-    cursor: number,
-    camX: number,
-    camY: number,
-    scale: number,
-    additive: boolean,
-    screenSpace = false,
-  ): void {
-    if (cursor <= 0) return;
-    const gl = this.gl;
-    gl.useProgram(this.sdfProg);
-    gl.bindVertexArray(this.sdfVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.sdfVbo);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.sdfBuf, 0, cursor);
-    gl.uniform2f(this.sdfLocs.res, this.cssWidth, this.cssHeight);
-    gl.uniform2f(this.sdfLocs.cam, camX, camY);
-    gl.uniform1f(this.sdfLocs.scale, scale);
-    gl.uniform1f(this.sdfLocs.screenSpace, screenSpace ? 1.0 : 0.0);
-    if (additive) gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-    else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.drawArrays(gl.TRIANGLES, 0, cursor / 12);
-    if (additive) gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-  }
-
-  private getSpriteTexUnit(key: AtlasTextureKey): number {
-    switch (key) {
-      case 'atlas_actors': return 0;
-      case 'atlas_guardians': return 1;
-      case 'atlas_courtyard': return 2;
-      case 'north_archway': return 3;
-      case 'sprite_boss': return 4;
-      default: return -1;
-    }
-  }
-
-  private flushSpriteBatch(
-    cmds: SpriteDrawCmd[],
-    camX: number,
-    camY: number,
-    scale: number,
-    timeSec: number,
-    bindAtlases: boolean,
-  ): void {
-    if (cmds.length === 0) return;
-    const gl = this.gl;
-    if (bindAtlases) {
-      gl.useProgram(this.spriteProg);
-      gl.bindVertexArray(this.spriteVao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.spriteVbo);
-      gl.uniform2f(this.spriteLocs.res, this.cssWidth, this.cssHeight);
-      gl.uniform2f(this.spriteLocs.cam, camX, camY);
-      gl.uniform1f(this.spriteLocs.scale, scale);
-      gl.uniform1f(this.spriteLocs.time, timeSec);
-      const gTex = this.textures.atlas_guardians;
-      gl.uniform2f(this.spriteLocs.texSize, gTex?.width ?? 1024, gTex?.height ?? 1024);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      const keys: readonly AtlasTextureKey[] = [
-        'atlas_actors',
-        'atlas_guardians',
-        'atlas_courtyard',
-        'north_archway',
-        'sprite_boss',
-      ];
-      for (let u = 0; u < keys.length; u += 1) {
-        const entry = this.textures[keys[u]!];
-        gl.activeTexture(gl.TEXTURE0 + u);
-        gl.bindTexture(gl.TEXTURE_2D, entry ? entry.tex : this.fallbackTex);
-      }
-      gl.activeTexture(gl.TEXTURE0);
-    }
-
-    let i = 0;
-    while (i < cmds.length) {
-      let cursor = 0;
-      while (i < cmds.length) {
-        const c = cmds[i];
-        if (!c) {
-          i += 1;
-          continue;
-        }
-        const texUnit = this.getSpriteTexUnit(c.atlasKey);
-        if (texUnit < 0 || !this.textures[c.atlasKey]) {
-          i += 1;
-          continue;
-        }
-        if (cursor + 72 > this.spriteBuf.length) break;
-
-        const hw = c.drawW * 0.5;
-        const anchorOffY = c.drawH * c.frame.anchorY;
-        const topY = -anchorOffY;
-        const botY = c.drawH - anchorOffY;
-        const u0 = c.flipX ? c.frame.u1 : c.frame.u0;
-        const u1 = c.flipX ? c.frame.u0 : c.frame.u1;
-        const v0 = c.frame.v0;
-        const v1 = c.frame.v1;
-        const ca = Math.cos(c.tiltRad);
-        const sa = Math.sin(c.tiltRad);
-        const isShadow = c.mode === 1;
-        // Directional Mediterranean sun from upper-left casts compact shadows down-right (+X, +Y)!
-        const skewTopX = isShadow ? c.drawH * 0.28 : 0;
-        const skewBotX = isShadow ? c.drawH * 0.03 : 0;
-        const shadTopY = isShadow ? -topY * 0.16 : topY;
-        const shadBotY = isShadow ? botY * 0.28 : botY;
-        const packedMode = c.mode + texUnit * 8.0;
-
-        const write = (idx: number, lx: number, ly: number, u: number, v: number): void => {
-          const sx = lx + (ly < 0 ? skewTopX : skewBotX);
-          const sy = ly < 0 ? shadTopY : shadBotY;
-          const wx = c.cx + sx * ca - sy * sa;
-          const wy = c.footY + sx * sa + sy * ca;
-          this.spriteBuf[idx] = wx;
-          this.spriteBuf[idx + 1] = wy;
-          this.spriteBuf[idx + 2] = u;
-          this.spriteBuf[idx + 3] = v;
-          this.spriteBuf[idx + 4] = c.r;
-          this.spriteBuf[idx + 5] = c.g;
-          this.spriteBuf[idx + 6] = c.b;
-          this.spriteBuf[idx + 7] = c.a;
-          this.spriteBuf[idx + 8] = c.flash01;
-          this.spriteBuf[idx + 9] = c.gilded01;
-          this.spriteBuf[idx + 10] = c.crackFrac01;
-          this.spriteBuf[idx + 11] = packedMode;
+        const uploadTile = (img: HTMLImageElement | undefined): WebGLTexture => {
+          if (!img) return fallback;
+          const tex = gl.createTexture();
+          if (!tex) return fallback;
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.generateMipmap(gl.TEXTURE_2D);
+          createdTex.push(tex);
+          return tex;
         };
 
-        write(cursor, -hw, topY, u0, v0);
-        write(cursor + 12, hw, topY, u1, v0);
-        write(cursor + 24, -hw, botY, u0, v1);
-        write(cursor + 36, -hw, botY, u0, v1);
-        write(cursor + 48, hw, topY, u1, v0);
-        write(cursor + 60, hw, botY, u1, v1);
-        cursor += 72;
-        i += 1;
-      }
+        const uploadCropped = (atlasKey: AtlasTextureKey, frameName: string): WebGLTexture => {
+          const img = loaded?.images[atlasKey];
+          const frame = loaded?.manifest.frames[frameName];
+          if (!img || !frame) {
+            const t = gl.createTexture();
+            if (!t) return fallback;
+            gl.bindTexture(gl.TEXTURE_2D, t);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
+            createdTex.push(t);
+            return t;
+          }
+          const [sx, sy, sw, sh] = frame.px;
+          const tmp = document.createElement('canvas');
+          tmp.width = sw;
+          tmp.height = sh;
+          const tctx = tmp.getContext('2d');
+          if (!tctx) return fallback;
+          tctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+          const t = gl.createTexture();
+          if (!t) return fallback;
+          gl.bindTexture(gl.TEXTURE_2D, t);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tmp);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.generateMipmap(gl.TEXTURE_2D);
+          createdTex.push(t);
+          return t;
+        };
 
-      if (cursor > 0) {
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.spriteBuf, 0, cursor);
-        gl.drawArrays(gl.TRIANGLES, 0, cursor / 12);
+        if (vao && vbo && fbo && targetTex) {
+          gl.bindVertexArray(vao);
+          gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+          gl.bufferData(
+            gl.ARRAY_BUFFER,
+            new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+            gl.STATIC_DRAW,
+          );
+          const posLoc = gl.getAttribLocation(prog, 'a_pos');
+          gl.enableVertexAttribArray(posLoc);
+          gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+          gl.bindTexture(gl.TEXTURE_2D, targetTex);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, fboW, fboH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, targetTex, 0);
+          gl.viewport(0, 0, fboW, fboH);
+          gl.disable(gl.BLEND);
+          gl.useProgram(prog);
+          gl.uniform2f(gl.getUniformLocation(prog, 'u_bakeHalf'), this.bakeHalfW, this.bakeHalfH);
+          gl.uniform2f(gl.getUniformLocation(prog, 'u_halfArena'), halfW, halfH);
+          const bkKilns = new Float32Array(16);
+          for (let i = 0; i < 4; i += 1) {
+            const k = kilns[i];
+            if (!k) continue;
+            bkKilns[i * 4] = k.x;
+            bkKilns[i * 4 + 1] = k.y;
+          }
+          gl.uniform4fv(gl.getUniformLocation(prog, 'u_kilns'), bkKilns);
+
+          const terraTex = uploadTile(loaded?.images.terracotta_floor);
+          const limeTex = uploadTile(loaded?.images.limestone_apron);
+          const mosaicTex = uploadCropped('atlas_actors', 'plaza_mosaic');
+          const sealTex = uploadCropped('atlas_decor', 'boss_seal');
+
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, terraTex);
+          gl.uniform1i(gl.getUniformLocation(prog, 'u_terra'), 0);
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, limeTex);
+          gl.uniform1i(gl.getUniformLocation(prog, 'u_lime'), 1);
+          gl.activeTexture(gl.TEXTURE2);
+          gl.bindTexture(gl.TEXTURE_2D, mosaicTex);
+          gl.uniform1i(gl.getUniformLocation(prog, 'u_mosaic'), 2);
+          gl.activeTexture(gl.TEXTURE3);
+          gl.bindTexture(gl.TEXTURE_2D, sealTex);
+          gl.uniform1i(gl.getUniformLocation(prog, 'u_bossSeal'), 3);
+
+          gl.drawArrays(gl.TRIANGLES, 0, 6);
+          const pixels = new Uint8Array(fboW * fboH * 4);
+          gl.readPixels(0, 0, fboW, fboH, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+          for (let pi = 3; pi < pixels.length; pi += 4) pixels[pi] = 255;
+          offCtx.putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer), fboW, fboH), 0, 0);
+          bakedPixels = true;
+
+          gl.deleteTexture(targetTex);
+          gl.deleteFramebuffer(fbo);
+          gl.deleteBuffer(vbo);
+          gl.deleteVertexArray(vao);
+        }
+        for (const t of createdTex) gl.deleteTexture(t);
+        gl.deleteProgram(prog);
+      } catch (err) {
+        console.warn('[SunlitWebGL2Renderer] Offscreen WebGL2 courtyard bake fallback:', err);
+      } finally {
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
       }
     }
+
+    if (!bakedPixels) {
+      offCtx.fillStyle = '#7a4a32';
+      offCtx.fillRect(0, 0, fboW, fboH);
+    }
+
+    // Stamp static perimeter cypress + courtyard decor props (+ soft shadows) ONCE onto baked canvas
+    if (loaded) {
+      const sxPerW = fboW / (this.bakeHalfW * 2);
+      const syPerH = fboH / (this.bakeHalfH * 2);
+      const stampStatic = (
+        frameName: string,
+        wx: number,
+        wy: number,
+        sz: number,
+        flipX: boolean,
+      ): void => {
+        const frame = loaded.manifest.frames[frameName];
+        if (!frame) return;
+        const px = ((wx / this.bakeHalfW) * 0.5 + 0.5) * fboW;
+        const py = ((wy / this.bakeHalfH) * 0.5 + 0.5) * fboH;
+        const dw = sz * sxPerW;
+        const dh = sz * syPerH;
+        const anchorY = dh * frame.anchorY;
+        offCtx.save();
+        offCtx.fillStyle = 'rgba(26, 20, 38, 0.34)';
+        offCtx.beginPath();
+        offCtx.ellipse(px + dw * 0.14, py - dh * 0.04, dw * 0.42, dh * 0.14, 0.14, 0, Math.PI * 2);
+        offCtx.fill();
+        offCtx.translate(px, py);
+        if (flipX) offCtx.scale(-1, 1);
+        drawAtlasSprite2D(offCtx, loaded, frameName, -dw * 0.5, -anchorY, dw, dh);
+        offCtx.restore();
+      };
+      for (const f of PERIMETER_FOLIAGE) {
+        stampStatic('cypress', f.x, f.y, 128 * f.s, f.flip);
+      }
+      // Stamp orthographic northern Mediterranean archway wall facade cleanly along north parapet
+      const wallFrame = loaded.manifest.frames['north_archway'];
+      if (wallFrame && loaded.images.north_archway) {
+        const sxPerW = fboW / (this.bakeHalfW * 2);
+        const syPerH = fboH / (this.bakeHalfH * 2);
+        const wallW = 740 * sxPerW;
+        const wallH = (740 / Math.max(0.5, wallFrame.aspect)) * syPerH;
+        const pyBase = ((-halfH + 18) / this.bakeHalfH * 0.5 + 0.5) * fboH;
+        for (const seg of [{ cx: -736, flip: true }, { cx: 0, flip: false }, { cx: 736, flip: true }]) {
+          const pxCenter = (seg.cx / this.bakeHalfW * 0.5 + 0.5) * fboW;
+          offCtx.save();
+          offCtx.translate(pxCenter, pyBase);
+          if (seg.flip) offCtx.scale(-1, 1);
+          drawAtlasSprite2D(offCtx, loaded, 'north_archway', -wallW * 0.5, -wallH, wallW, wallH);
+          offCtx.restore();
+        }
+      }
+      if (loaded.images.atlas_decor) {
+        for (const prop of COURTYARD_PROPS) {
+          if (prop.frame === 'brazier_urn') {
+            const px = ((prop.x / this.bakeHalfW) * 0.5 + 0.5) * fboW;
+            const py = ((prop.y / this.bakeHalfH) * 0.5 + 0.5) * fboH;
+            const rGlow = 56 * (fboW / (this.bakeHalfW * 2));
+            const gg = offCtx.createRadialGradient(px, py, 2, px, py, rGlow);
+            gg.addColorStop(0, 'rgba(255, 168, 62, 0.36)');
+            gg.addColorStop(0.55, 'rgba(255, 118, 34, 0.14)');
+            gg.addColorStop(1, 'rgba(255, 118, 34, 0)');
+            offCtx.fillStyle = gg;
+            offCtx.beginPath();
+            offCtx.arc(px, py, rGlow, 0, Math.PI * 2);
+            offCtx.fill();
+          }
+          stampStatic(prop.frame, prop.x, prop.y, prop.sz, prop.flip ?? false);
+        }
+      }
+    }
+
+    return off;
+  }
+
+  private getSpriteVariant(
+    frameName: string,
+    variant: 'base' | 'rim' | 'gilded' | 'flash_ivory' | 'flash_crimson' | 'stagger',
+  ): HTMLCanvasElement | null {
+    const cacheKey = `${frameName}:${variant}`;
+    const hit = this.spriteCache.get(cacheKey);
+    if (hit) return hit;
+
+    const assets = this.assets;
+    if (!assets) return null;
+    const frame = assets.manifest.frames[frameName];
+    if (!frame) return null;
+    const atlasEntry = Object.entries(assets.manifest.textures).find(([, path]) => path === frame.atlas);
+    const atlasImg = atlasEntry ? assets.images[atlasEntry[0] as AtlasTextureKey] : undefined;
+    if (!atlasImg) return null;
+
+    const [sx, sy, sw, sh] = frame.px;
+    const out = document.createElement('canvas');
+    out.width = sw;
+    out.height = sh;
+    const octx = out.getContext('2d');
+    if (!octx) return null;
+
+    if (variant === 'gilded') {
+      // 8-direction molten-gold outer contour strictly reserved for Gild-Fused 3-piece guardians!
+      const sil = document.createElement('canvas');
+      sil.width = sw;
+      sil.height = sh;
+      const sctx = sil.getContext('2d');
+      if (sctx) {
+        sctx.drawImage(atlasImg, sx, sy, sw, sh, 0, 0, sw, sh);
+        sctx.globalCompositeOperation = 'source-in';
+        sctx.fillStyle = '#ffd242';
+        sctx.fillRect(0, 0, sw, sh);
+        const dirs = [
+          [3, 0], [-3, 0], [0, 3], [0, -3],
+          [2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2],
+        ];
+        for (const d of dirs) octx.drawImage(sil, d[0]!, d[1]!);
+      }
+      octx.drawImage(atlasImg, sx, sy, sw, sh, 0, 0, sw, sh);
+      // Warm inner gold shimmer glaze
+      octx.save();
+      octx.globalCompositeOperation = 'source-atop';
+      const grad = octx.createLinearGradient(0, 0, sw, sh);
+      grad.addColorStop(0, 'rgba(255, 224, 110, 0.28)');
+      grad.addColorStop(0.5, 'rgba(255, 240, 175, 0.08)');
+      grad.addColorStop(1, 'rgba(255, 198, 56, 0.26)');
+      octx.fillStyle = grad;
+      octx.fillRect(0, 0, sw, sh);
+      octx.restore();
+    } else if (variant === 'flash_ivory' || variant === 'flash_crimson' || variant === 'stagger') {
+      octx.drawImage(atlasImg, sx, sy, sw, sh, 0, 0, sw, sh);
+      octx.globalCompositeOperation = 'source-atop';
+      octx.fillStyle =
+        variant === 'flash_ivory'
+          ? 'rgba(255, 248, 224, 0.85)'
+          : variant === 'flash_crimson'
+            ? 'rgba(255, 62, 82, 0.82)'
+            : 'rgba(255, 214, 130, 0.28)';
+      octx.fillRect(0, 0, sw, sh);
+    } else if (variant === 'rim') {
+      octx.drawImage(atlasImg, sx, sy, sw, sh, 0, 0, sw, sh);
+      const imgData = octx.getImageData(0, 0, sw, sh);
+      const data = imgData.data;
+      for (let y = 2; y < sh; y += 1) {
+        for (let x = 2; x < sw; x += 1) {
+          const idx = (y * sw + x) * 4;
+          const a = data[idx + 3] ?? 0;
+          if (a < 130) continue;
+          const nbA = data[((y - 2) * sw + (x - 2)) * 4 + 3] ?? 0;
+          if (nbA < 90) {
+            const r = data[idx] ?? 0;
+            const g = data[idx + 1] ?? 0;
+            const b = data[idx + 2] ?? 0;
+            const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            const boost = lum < 0.30 ? 1.95 : 1.08;
+            data[idx] = Math.min(255, Math.round(r + 56 * boost));
+            data[idx + 1] = Math.min(255, Math.round(g + 46 * boost));
+            data[idx + 2] = Math.min(255, Math.round(b + 30 * boost));
+          }
+        }
+      }
+      octx.putImageData(imgData, 0, 0);
+      if (frameName === 'boss') {
+        // Warm kiln-ceramic & bronze sunlit glaze so Kiln-Warden harmonizes with sunlit terracotta
+        octx.save();
+        octx.globalCompositeOperation = 'source-atop';
+        const wg = octx.createLinearGradient(0, 0, sw, sh);
+        wg.addColorStop(0, 'rgba(255, 206, 140, 0.20)');
+        wg.addColorStop(0.5, 'rgba(218, 128, 72, 0.08)');
+        wg.addColorStop(1, 'rgba(84, 52, 68, 0.08)');
+        octx.fillStyle = wg;
+        octx.fillRect(0, 0, sw, sh);
+        octx.restore();
+      }
+    } else {
+      octx.drawImage(atlasImg, sx, sy, sw, sh, 0, 0, sw, sh);
+    }
+
+    this.spriteCache.set(cacheKey, out);
+    return out;
+  }
+
+  private getTintedVfx(frameName: 'vfx_slash' | 'vfx_lance' | 'vfx_burst' | 'vfx_ring', color: string): HTMLCanvasElement | null {
+    const cacheKey = `vfx:${frameName}:${color}`;
+    const hit = this.spriteCache.get(cacheKey);
+    if (hit) return hit;
+    const assets = this.assets;
+    if (!assets) return null;
+    const frame = assets.manifest.frames[frameName];
+    if (!frame) return null;
+    const atlasImg = assets.images.atlas_courtyard;
+    if (!atlasImg) return null;
+    const [sx, sy, sw, sh] = frame.px;
+    const out = document.createElement('canvas');
+    out.width = sw;
+    out.height = sh;
+    const octx = out.getContext('2d');
+    if (!octx) return null;
+    octx.drawImage(atlasImg, sx, sy, sw, sh, 0, 0, sw, sh);
+    octx.globalCompositeOperation = 'source-in';
+    octx.fillStyle = color;
+    octx.fillRect(0, 0, sw, sh);
+    this.spriteCache.set(cacheKey, out);
+    return out;
+  }
+
+  private drawPaintedVfx(
+    ctx: CanvasRenderingContext2D,
+    frameName: 'vfx_slash' | 'vfx_lance' | 'vfx_burst' | 'vfx_ring',
+    cx: number,
+    cy: number,
+    dw: number,
+    dh: number,
+    angle: number,
+    color: string,
+    alpha: number,
+  ): boolean {
+    if (alpha <= 0.02 || !this.assets) return false;
+    const tinted = this.getTintedVfx(frameName, color);
+    const umber = this.getTintedVfx(frameName, '#26130c');
+    if (!tinted || !umber) return false;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    // Dark sepia dry-brush under-contour for crisp daylight figure-ground contrast
+    ctx.globalAlpha = Math.min(1, alpha * 0.52);
+    ctx.drawImage(umber, -dw * 0.52, -dh * 0.52 + 2, dw * 1.04, dh * 1.04);
+    // Vibrant glazed gouache body
+    ctx.globalAlpha = Math.min(1, alpha * 0.96);
+    ctx.drawImage(tinted, -dw * 0.5, -dh * 0.5, dw, dh);
+    // Crisp sunlit bristle highlights from original painted mask
+    ctx.globalAlpha = Math.min(1, alpha * 0.44);
+    drawAtlasSprite2D(ctx, this.assets, frameName, -dw * 0.5, -dh * 0.5, dw, dh);
+    ctx.restore();
+    return true;
+  }
+
+  private drawSoftGlow(
+    ctx: CanvasRenderingContext2D,
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    rgb: string,
+    alpha: number,
+  ): void {
+    if (alpha <= 0.005 || rx <= 0.5 || ry <= 0.5) return;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(rx, ry);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, `rgba(${rgb}, ${alpha.toFixed(3)})`);
+    g.addColorStop(0.55, `rgba(${rgb}, ${(alpha * 0.42).toFixed(3)})`);
+    g.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  private drawCeramicShard(
+    ctx: CanvasRenderingContext2D,
+    cx: number,
+    cy: number,
+    hw: number,
+    hh: number,
+    ang: number,
+    color: string,
+    alpha: number,
+  ): void {
+    if (alpha <= 0.02) return;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ang);
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.beginPath();
+    ctx.moveTo(0, -hh * 0.95);
+    ctx.lineTo(hw * 0.88, hh * 0.25);
+    ctx.lineTo(hw * 0.14, hh * 0.92);
+    ctx.lineTo(-hw * 0.92, hh * 0.18);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    // Lit bevel facet
+    ctx.beginPath();
+    ctx.moveTo(0, -hh * 0.95);
+    ctx.lineTo(hw * 0.88, hh * 0.25);
+    ctx.lineTo(0.0, hh * 0.12);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255, 246, 224, 0.34)';
+    ctx.fill();
+    ctx.strokeStyle = '#24140e';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -hh * 0.95);
+    ctx.lineTo(hw * 0.88, hh * 0.25);
+    ctx.lineTo(hw * 0.14, hh * 0.92);
+    ctx.lineTo(-hw * 0.92, hh * 0.18);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  private drawInkedCrescent(
+    ctx: CanvasRenderingContext2D,
+    cx: number,
+    cy: number,
+    radius: number,
+    angle: number,
+    halfArc: number,
+    thickFrac: number,
+    color: string,
+    alpha: number,
+  ): void {
+    if (alpha <= 0.02 || radius < 8) return;
+    const steps = 18;
+    const outerR = radius * 0.97;
+    const ptsOut: Array<[number, number]> = [];
+    const ptsIn: Array<[number, number]> = [];
+    const ptsLead: Array<[number, number]> = [];
+    for (let i = 0; i <= steps; i += 1) {
+      const t = (i / steps) * 2 - 1; // -1..1
+      const a = t * halfArc;
+      const taper = Math.pow(Math.max(0, 1 - t * t), 0.72);
+      const thick = radius * thickFrac * (0.08 + 0.92 * taper);
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      ptsOut.push([ca * outerR, sa * outerR]);
+      ptsIn.push([ca * (outerR - thick), sa * (outerR - thick)]);
+      ptsLead.push([ca * (outerR - thick * 0.32), sa * (outerR - thick * 0.32)]);
+    }
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+    const buildPath = (): void => {
+      ctx.beginPath();
+      ctx.moveTo(ptsOut[0]![0], ptsOut[0]![1]);
+      for (let i = 1; i < ptsOut.length; i += 1) ctx.lineTo(ptsOut[i]![0], ptsOut[i]![1]);
+      for (let i = ptsIn.length - 1; i >= 0; i -= 1) ctx.lineTo(ptsIn[i]![0], ptsIn[i]![1]);
+      ctx.closePath();
+    };
+
+    buildPath();
+    ctx.fillStyle = color;
+    ctx.fill();
+
+    // Hard stepped sunlit cel highlight along leading blade edge
+    ctx.beginPath();
+    ctx.moveTo(ptsOut[0]![0], ptsOut[0]![1]);
+    for (let i = 1; i < ptsOut.length; i += 1) ctx.lineTo(ptsOut[i]![0], ptsOut[i]![1]);
+    for (let i = ptsLead.length - 1; i >= 0; i -= 1) ctx.lineTo(ptsLead[i]![0], ptsLead[i]![1]);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255, 248, 224, 0.90)';
+    ctx.fill();
+
+    // Crisp dark sepia ink outline fading cleanly with slash alpha
+    buildPath();
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(42, 22, 16, 0.85)';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    ctx.restore();
   }
 
   public render(state: RenderState): void {
@@ -1720,43 +1498,37 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       ? Math.min(180, Math.max(1, state.tick - this.lastRenderTick))
       : 1;
     this.pruneCosmetics(state.tick);
-    const gl = this.gl;
+    const ctx = this.ctx;
     const w = this.cssWidth;
     const h = this.cssHeight;
     const timeSec = state.tick / 60;
     const halfW = state.arena.halfWidth;
     const halfH = state.arena.halfHeight;
 
-    const scale =
-      state.phase === 'title'
-        ? Math.min(w / 1460, h / 900)
-        : Math.min(w / 1160, h / 740);
+    const scale = Math.min(w / 1280, h / 780);
     const halfViewW = (w * 0.5) / scale;
     const halfViewH = (h * 0.5) / scale;
 
     const marginX = 115;
-    const marginTop = 265;
-    const marginBottom = 125;
+    const marginTop = 165;
+    const marginBottom = 115;
     const minCamX = Math.min(0, -(halfW + marginX - halfViewW));
     const maxCamX = Math.max(0, halfW + marginX - halfViewW);
     const minCamY = Math.min(0, -(halfH + marginTop - halfViewH));
     const maxCamY = Math.max(0, halfH + marginBottom - halfViewH);
 
-    // Smart camera framing:
-    // - On Title screen: pull back slightly to showcase the full sunlit courtyard, all 4 kilns, moat & north archway!
-    // - During active Boss fights: frame midpoint so towering Kiln-Warden stays strictly below the top HUD/HP bar!
     let targetCamX = state.hero.x;
     let targetCamY = state.hero.y;
     if (state.phase === 'title') {
       targetCamX = 0;
-      targetCamY = -20;
+      targetCamY = -28;
     } else if (state.boss.spawned && !state.boss.defeated) {
       const bossEntity = state.enemies.find((e) => e.role === 'boss');
       if (bossEntity) {
         const dxB = bossEntity.x - state.hero.x;
         const dyB = bossEntity.y - state.hero.y;
         const biasX = Math.max(-220, Math.min(220, dxB * 0.45));
-        const biasY = Math.max(-290, Math.min(200, dyB * 0.56 - (dyB < 40 ? 64 : 0)));
+        const biasY = Math.max(-260, Math.min(200, dyB * 0.52 - (dyB < 40 ? 48 : 0)));
         targetCamX += biasX;
         targetCamY += biasY;
       }
@@ -1764,13 +1536,7 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
     targetCamX = Math.max(minCamX, Math.min(maxCamX, targetCamX));
     targetCamY = Math.max(minCamY, Math.min(maxCamY, targetCamY));
 
-    if (
-      !this.camInitialized ||
-      state.tick <= 1 ||
-      state.phase === 'title' ||
-      dtTicks >= 20 ||
-      Math.hypot(targetCamX - this.camX, targetCamY - this.camY) > 400
-    ) {
+    if (!this.camInitialized || state.phase === 'title' || dtTicks > 30) {
       this.camX = targetCamX;
       this.camY = targetCamY;
       this.camInitialized = true;
@@ -1785,84 +1551,28 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
     const camY = this.camY - shake.y;
 
     // -----------------------------------------------------------------------
-    // Pass 1: Pre-baked static courtyard FBO + branchless 2-tri UV quad sample
+    // Pass 1: WebGL2-baked 2048x1440 sunlit courtyard (baked once, zero GPU stall/frame!)
     // -----------------------------------------------------------------------
-    const gameplayScale = Math.min(w / 1160, h / 740);
-    const bakeScale = Math.min(1.15, Math.max(0.85, gameplayScale));
-    const fboW = Math.min(3200, Math.round(this.bakeHalfW * 2 * bakeScale));
-    const fboH = Math.min(2400, Math.round(this.bakeHalfH * 2 * bakeScale));
-    const bakeKey = `${halfW}x${halfH}:${fboW}x${fboH}:${this.textures.terracotta_floor ? 1 : 0}:${this.textures.limestone_apron ? 1 : 0}:${this.textures.atlas_courtyard ? 1 : 0}`;
+    const bakeKey = `${halfW}x${halfH}:${this.assets ? 1 : 0}:${this.assets?.images.atlas_decor ? 1 : 0}`;
     if (this.bakedCourtyardKey !== bakeKey) {
-      gl.bindTexture(gl.TEXTURE_2D, this.bakedCourtyardTex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fboW, fboH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.bakedCourtyardFbo);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.bakedCourtyardTex, 0);
-      gl.viewport(0, 0, fboW, fboH);
-      gl.disable(gl.BLEND);
-      gl.useProgram(this.courtyardBakeProg);
-      gl.bindVertexArray(this.courtyardVao);
-      gl.uniform2f(gl.getUniformLocation(this.courtyardBakeProg, 'u_bakeHalf'), this.bakeHalfW, this.bakeHalfH);
-      gl.uniform2f(gl.getUniformLocation(this.courtyardBakeProg, 'u_halfArena'), halfW, halfH);
-      const bkKilns = new Float32Array(16);
-      for (let i = 0; i < 4; i += 1) {
-        const k = state.kilns[i];
-        if (!k) continue;
-        bkKilns[i * 4] = k.x;
-        bkKilns[i * 4 + 1] = k.y;
-      }
-      gl.uniform4fv(gl.getUniformLocation(this.courtyardBakeProg, 'u_kilns'), bkKilns);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, this.textures.terracotta_floor?.tex ?? this.fallbackTex);
-      gl.uniform1i(gl.getUniformLocation(this.courtyardBakeProg, 'u_terra'), 0);
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, this.textures.limestone_apron?.tex ?? this.fallbackTex);
-      gl.uniform1i(gl.getUniformLocation(this.courtyardBakeProg, 'u_lime'), 1);
-      gl.activeTexture(gl.TEXTURE2);
-      gl.bindTexture(gl.TEXTURE_2D, this.mosaicTex);
-      gl.uniform1i(gl.getUniformLocation(this.courtyardBakeProg, 'u_mosaic'), 2);
-      gl.activeTexture(gl.TEXTURE3);
-      gl.bindTexture(gl.TEXTURE_2D, this.bossSealTex);
-      gl.uniform1i(gl.getUniformLocation(this.courtyardBakeProg, 'u_bossSeal'), 3);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+      this.bakedBgCanvas = this.bakeCourtyardWebGL2(halfW, halfH, state.kilns);
       this.bakedCourtyardKey = bakeKey;
     }
 
-    const cw = this.canvas.width;
-    const ch = this.canvas.height;
-    const isOneToOne = Math.abs(scale - bakeScale) <= 0.01 && cw <= fboW && ch <= fboH;
-    let srcX0: number;
-    let srcY0: number;
-    let srcX1: number;
-    let srcY1: number;
-    if (isOneToOne) {
-      srcX0 = Math.max(0, Math.min(fboW - cw, Math.round(((camX - halfViewW) / (this.bakeHalfW * 2) + 0.5) * fboW)));
-      srcY0 = Math.max(0, Math.min(fboH - ch, Math.round(((this.bakeHalfH - (camY + halfViewH)) / (this.bakeHalfH * 2)) * fboH)));
-      srcX1 = srcX0 + cw;
-      srcY1 = srcY0 + ch;
+    if (this.bakedBgCanvas) {
+      const bw = this.bakedBgCanvas.width;
+      const bh = this.bakedBgCanvas.height;
+      const invW = 0.5 / this.bakeHalfW;
+      const invH = 0.5 / this.bakeHalfH;
+      const sx = Math.max(0, ((camX - halfViewW) * invW + 0.5) * bw);
+      const sy = Math.max(0, ((camY - halfViewH) * invH + 0.5) * bh);
+      const sw = Math.min(bw - sx, 2 * halfViewW * invW * bw);
+      const sh = Math.min(bh - sy, 2 * halfViewH * invH * bh);
+      ctx.drawImage(this.bakedBgCanvas, sx, sy, sw, sh, 0, 0, w, h);
     } else {
-      srcX0 = Math.max(0, Math.min(fboW - 1, Math.round(((camX - halfViewW) / (this.bakeHalfW * 2) + 0.5) * fboW)));
-      srcX1 = Math.max(srcX0 + 1, Math.min(fboW, Math.round(((camX + halfViewW) / (this.bakeHalfW * 2) + 0.5) * fboW)));
-      srcY0 = Math.max(0, Math.min(fboH - 1, Math.round(((this.bakeHalfH - (camY + halfViewH)) / (this.bakeHalfH * 2)) * fboH)));
-      srcY1 = Math.max(srcY0 + 1, Math.min(fboH, Math.round(((this.bakeHalfH - (camY - halfViewH)) / (this.bakeHalfH * 2)) * fboH)));
+      ctx.fillStyle = '#7a4a32';
+      ctx.fillRect(0, 0, w, h);
     }
-    gl.disable(gl.BLEND);
-    gl.useProgram(this.courtyardProg);
-    gl.bindVertexArray(this.courtyardVao);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.bakedCourtyardTex);
-    if (this.bakedCourtyardNearest !== isOneToOne) {
-      const f = isOneToOne ? gl.NEAREST : gl.LINEAR;
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
-      this.bakedCourtyardNearest = isOneToOne;
-    }
-    gl.uniform1i(this.courtyardLocs.baked, 0);
-    gl.uniform2f(this.courtyardLocs.uvScale, (srcX1 - srcX0) / fboW, (srcY1 - srcY0) / fboH);
-    gl.uniform2f(this.courtyardLocs.uvOff, srcX0 / fboW, srcY0 / fboH);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-    gl.enable(gl.BLEND);
 
     const bossEnt = state.boss.spawned && !state.boss.defeated
       ? state.enemies.find((e) => e.role === 'boss')
@@ -1870,153 +1580,167 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
     const strikeAge = state.tick - state.chorus.lastStrikeTick;
     const strikeLight = strikeAge >= 0 && strikeAge < 18 ? 1.0 - strikeAge / 18 : 0.0;
 
+    ctx.save();
+    ctx.translate(w * 0.5, h * 0.5);
+    ctx.scale(scale, scale);
+    ctx.translate(-camX, -camY);
+
     // -----------------------------------------------------------------------
-    // Pass 2: Ground-Space Decals, Telegraphs, Chorus Ribbon & Hero Locator
+    // Pass 2: Ground-Space Decals, Localized Glows, Telegraphs, Chorus Ribbon & Wading Ripples
     // -----------------------------------------------------------------------
-    let gCur = 0;
-    // Aftermath decals (fast fading, strictly beneath crimson telegraphs!)
+    if (bossEnt) {
+      const bStag = state.boss.staggered;
+      this.drawSoftGlow(ctx, bossEnt.x, bossEnt.y + 12, 165, 118, bStag ? '250, 184, 46' : '224, 62, 26', bStag ? 0.28 : 0.22);
+    }
+    if (strikeLight > 0.02) {
+      this.drawSoftGlow(ctx, state.hero.x, state.hero.y + 6, 155, 115, '255, 235, 184', strikeLight * 0.26);
+    }
+
     for (const d of this.decals) {
       const age = state.tick - d.bornTick;
-      const life = Math.max(1, d.lifeTicks);
-      const fade = Math.max(0, 1 - age / life);
+      const fade = Math.max(0, 1 - age / Math.max(1, d.lifeTicks));
       if (d.kind === 'scorch') {
-        gCur = this.pushSdfQuad(gCur, d.x, d.y, d.radius, d.radius * 0.82, 0, 0.14, 0.08, 0.06, fade * 0.42, 0, 1.3);
+        this.drawSoftGlow(ctx, d.x, d.y, d.radius, d.radius * 0.82, '34, 20, 14', fade * 0.44);
       } else {
-        gCur = this.pushSdfQuad(gCur, d.x, d.y, d.radius * 0.72, d.radius * 0.48, d.id * 0.7, 0.24, 0.19, 0.16, fade * 0.36, 6);
+        this.drawCeramicShard(ctx, d.x, d.y, d.radius * 0.42, d.radius * 0.28, d.id * 0.7, '#4a3830', fade * 0.48);
       }
     }
 
-    // Kiln hot ring / warm aura indicator on ground
+    // Kiln hot ring / warm aura ONLY when Hot or nearly heated (zero pale halo under cold kilns!)
     for (const k of state.kilns) {
       if (state.economy.kilnHot) {
         const pulse = 1 + Math.sin(state.tick * 0.14 + k.id) * 0.06;
-        gCur = this.pushSdfQuad(gCur, k.x, k.y + 8, 68 * pulse, 52 * pulse, 0, 1.0, 0.66, 0.20, 0.68, 1, 0.08, 12);
-        gCur = this.pushSdfQuad(gCur, k.x, k.y + 8, 76, 58, 0, 1.0, 0.52, 0.12, 0.28, 0, 1.6);
-      } else if (state.economy.kilnHeat01 >= 0.45) {
+        this.drawSoftGlow(ctx, k.x, k.y + 8, 80, 60, '255, 132, 30', 0.30);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 178, 56, 0.76)';
+        ctx.lineWidth = 4.2;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.ellipse(k.x, k.y + 8, 66 * pulse, 50 * pulse, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (state.economy.kilnHeat01 >= 0.78) {
         const f = state.economy.kilnHeat01;
-        gCur = this.pushSdfQuad(gCur, k.x, k.y + 8, 56, 44, 0, 0.92, 0.62, 0.28, 0.24 * f, 1, 0.06, 10);
+        ctx.save();
+        ctx.strokeStyle = `rgba(235, 158, 72, ${(0.28 * f).toFixed(2)})`;
+        ctx.lineWidth = 3.0;
+        ctx.setLineDash([10, 9]);
+        ctx.beginPath();
+        ctx.ellipse(k.x, k.y + 8, 56, 44, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
     }
 
-    // Resonant Pillar turquoise aura ring
+    // Resonant Stone Pillar turquoise aura rings
     for (const p of state.pillars) {
       const pp = this.getFlash01(this.pillarPulseUntil.get(p.id), state.tick, 18);
-      gCur = this.pushSdfQuad(
-        gCur,
-        p.x,
-        p.y + 6,
-        52 + pp * 40,
-        38 + pp * 30,
-        0,
-        0.34,
-        0.90,
-        0.94,
-        0.24 + pp * 0.52,
-        1,
-        0.09,
-        0,
-      );
+      ctx.save();
+      ctx.strokeStyle = `rgba(88, 228, 238, ${(0.28 + pp * 0.54).toFixed(2)})`;
+      ctx.lineWidth = 3.2 + pp * 2.4;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 6, 50 + pp * 38, 36 + pp * 28, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
-    // Heavy & Boss Slam Telegraph Cones (crimson, clipped optically near arena)
+    // Heavy & Boss Slam Telegraph Cones (crimson, sharp)
     for (const e of state.enemies) {
       if ((e.role !== 'heavy' && e.role !== 'boss') || e.intent !== 'windup') continue;
       const aimAngle = Math.atan2(e.facingY, e.facingX);
       const halfArc = e.role === 'boss' ? 0.85 : 0.72;
       const range = e.role === 'boss' ? 215 : 175;
-      gCur = this.pushSdfQuad(
-        gCur,
-        e.x,
-        e.y,
-        range,
-        range,
-        aimAngle,
-        0.96,
-        0.16,
-        0.28,
-        0.95,
-        3,
-        halfArc,
-        e.windupProgress01,
-      );
-      // Aim lock dashed guide line
-      gCur = this.pushRibbonSeg(gCur, e.x, e.y, e.targetX, e.targetY, 3.2, 1.0, 0.36, 0.44, 0.68, 0.38);
+      const prog = Math.max(0, Math.min(1, e.windupProgress01));
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      ctx.rotate(aimAngle);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, range, -halfArc, halfArc);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(244, 34, 66, 0.22)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 224, 230, 0.90)';
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, range * prog, -halfArc, halfArc);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(244, 34, 66, 0.36)';
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 92, 112, 0.72)';
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(e.x, e.y);
+      ctx.lineTo(e.targetX, e.targetY);
+      ctx.stroke();
+      ctx.restore();
+
       if (e.interruptibleNow) {
         const pulse = 1 + Math.sin(state.tick * 0.32) * 0.08;
-        gCur = this.pushSdfQuad(
-          gCur,
-          e.x,
-          e.y + 8,
-          (e.radius * 1.65 + 12) * pulse,
-          (e.radius * 0.96 + 8) * pulse,
-          0,
-          1.0,
-          0.96,
-          0.82,
-          0.92,
-          1,
-          0.11,
-          12,
-        );
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 245, 210, 0.92)';
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([10, 7]);
+        ctx.beginPath();
+        ctx.ellipse(e.x, e.y + 8, (e.radius * 1.65 + 12) * pulse, (e.radius * 0.96 + 8) * pulse, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
     }
 
-    // Hero Tier-1 Ground Locator Ring (easiest object on screen to find!)
+    // Hero Tier-1 Ground Locator Ring
     const readyPulse = state.chorus.readyFull ? 1 + Math.sin(state.tick * 0.24) * 0.07 : 1;
-    gCur = this.pushSdfQuad(
-      gCur,
-      state.hero.x,
-      state.hero.y + 6,
-      34 * readyPulse,
-      21 * readyPulse,
-      0,
-      state.chorus.readyFull ? 1.0 : 0.86,
-      state.chorus.readyFull ? 0.98 : 0.94,
-      state.chorus.readyFull ? 0.88 : 1.0,
-      state.chorus.readyFull ? 0.85 : 0.56,
-      1,
-      0.13,
-      0,
-    );
+    ctx.save();
+    ctx.strokeStyle = state.chorus.readyFull ? 'rgba(255, 248, 214, 0.92)' : 'rgba(240, 232, 210, 0.66)';
+    ctx.lineWidth = state.chorus.readyFull ? 3.8 : 2.8;
+    ctx.beginPath();
+    ctx.ellipse(state.hero.x, state.hero.y + 6, 33 * readyPulse, 20 * readyPulse, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
 
     // Charging Chorus Light braided curve ribbon connecting Hero -> 1 -> 2 -> ...
     if (state.chorus.mode === 'chorus') {
       const standing = state.guardians.filter((g) => !g.shattered);
       if (standing.length > 0) {
+        const full = state.chorus.readyFull;
         const drawSeg = (x0: number, y0: number, x1: number, y1: number, frac: number, lit: boolean): void => {
-          gCur = this.pushRibbonSeg(gCur, x0, y0, x1, y1, 2.5, 0.98, 0.94, 0.84, 0.16, 0.4);
-          if (frac <= 0.02) return;
-          const ex = x0 + (x1 - x0) * frac;
-          const ey = y0 + (y1 - y0) * frac;
-          const full = state.chorus.readyFull;
-          gCur = this.pushRibbonSeg(
-            gCur,
-            x0,
-            y0,
-            ex,
-            ey,
-            full ? 6.8 : 4.8,
-            full ? 1.0 : lit ? 0.98 : 0.62,
-            full ? 0.97 : lit ? 0.90 : 0.84,
-            full ? 0.82 : lit ? 0.72 : 0.96,
-            full ? 0.88 : lit ? 0.76 : 0.62,
-            0.34,
-          );
-          const beadT = ((state.tick * 0.032) % 1) * frac;
-          gCur = this.pushSdfQuad(
-            gCur,
-            x0 + (x1 - x0) * beadT,
-            y0 + (y1 - y0) * beadT,
-            full ? 8.5 : 6.0,
-            full ? 8.5 : 6.0,
-            0,
-            1.0,
-            0.98,
-            0.90,
-            0.95,
-            0,
-            1.8,
-          );
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = 'rgba(250, 240, 214, 0.20)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.stroke();
+          if (frac > 0.02) {
+            const ex = x0 + (x1 - x0) * frac;
+            const ey = y0 + (y1 - y0) * frac;
+            ctx.strokeStyle = full
+              ? 'rgba(255, 246, 209, 0.72)'
+              : lit
+                ? 'rgba(250, 230, 184, 0.58)'
+                : 'rgba(158, 214, 245, 0.45)';
+            ctx.lineWidth = full ? 8.5 : 5.5;
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(ex, ey);
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(255, 253, 240, 0.94)';
+            ctx.lineWidth = full ? 3.2 : 2.1;
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(ex, ey);
+            ctx.stroke();
+            const beadT = ((state.tick * 0.032) % 1) * frac;
+            this.drawSoftGlow(ctx, x0 + (x1 - x0) * beadT, y0 + (y1 - y0) * beadT, full ? 9 : 6.5, full ? 9 : 6.5, '255, 250, 224', 0.92);
+          }
+          ctx.restore();
         };
         const g0 = standing[0];
         if (g0) drawSeg(state.hero.x, state.hero.y + 4, g0.x, g0.y + 4, g0.chargeFraction, g0.lit);
@@ -2028,48 +1752,38 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       }
     }
 
-    // Subtle soft ground shadows under standing guardians & enemies inside SDF buffer
-    // (combined with oblique sprite cast shadows below for rock-solid grounding!)
-    // Fast ground contact shadow ellipses for small swarmers & drops (zero atlas texture overhead!)
-    for (const d of state.drops) {
-      gCur = this.pushSdfQuad(gCur, d.x + 2, d.y + 9, d.kind === 'shard' ? 12 : 9, d.kind === 'shard' ? 5 : 4, 0, 0.10, 0.07, 0.14, 0.34, 0, 1.4);
+    // Honest shallow-aqueduct wading ripple rings whenever any unit steps into a rill channel
+    const drawRipple = (seed: number, rx: number, ry: number): void => {
+      for (let ri = 0; ri < 2; ri += 1) {
+        const p = (timeSec * 1.4 + seed * 0.37 + ri * 0.5) % 1;
+        ctx.save();
+        ctx.strokeStyle = `rgba(204, 246, 244, ${((1 - p) * (ri === 0 ? 0.58 : 0.42)).toFixed(2)})`;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.ellipse(rx, ry + 6, 12 + p * 18, 7 + p * 10, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+    if (isInsideAqueductRill(state.hero.x, state.hero.y + 4, state.kilns, halfW, halfH)) {
+      drawRipple(0.1, state.hero.x, state.hero.y + 4);
+    }
+    for (const g of state.guardians) {
+      if (!g.shattered && isInsideAqueductRill(g.x, g.y + 6, state.kilns, halfW, halfH)) {
+        drawRipple(g.id, g.x, g.y + 6);
+      }
     }
     for (const e of state.enemies) {
-      if (e.role === 'swarmer') {
-        gCur = this.pushSdfQuad(gCur, e.x + 4, e.y + 13, 21, 9, 0, 0.10, 0.07, 0.14, 0.38, 0, 1.3);
+      if (isInsideAqueductRill(e.x, e.y + 4, state.kilns, halfW, halfH)) {
+        drawRipple(e.id, e.x, e.y + 4);
       }
     }
 
-    // Live shallow water-wading ripple rings beneath any actor stepping through outer aqueduct moat
-    const pushRipple = (wx: number, wy: number, phaseOff: number, radBase: number): void => {
-      if (!isWorldWater(wx, wy, halfW, halfH)) return;
-      const p1 = (timeSec * 1.4 + phaseOff) % 1;
-      const p2 = (timeSec * 1.4 + phaseOff + 0.5) % 1;
-      gCur = this.pushSdfQuad(gCur, wx, wy + 10, radBase * (0.6 + p1 * 0.9), radBase * 0.55 * (0.6 + p1 * 0.9), 0, 0.80, 0.95, 0.94, (1 - p1) * 0.65, 1, 0.14, 0);
-      gCur = this.pushSdfQuad(gCur, wx, wy + 10, radBase * (0.6 + p2 * 0.9), radBase * 0.55 * (0.6 + p2 * 0.9), 0, 0.72, 0.92, 0.94, (1 - p2) * 0.52, 1, 0.12, 0);
-    };
-    pushRipple(state.hero.x, state.hero.y, 0.1, 24);
-    for (const g of state.guardians) {
-      if (!g.shattered) pushRipple(g.x, g.y, g.slotIndex * 0.27, 22);
-    }
-    for (const e of state.enemies) {
-      pushRipple(e.x, e.y, (e.id % 7) * 0.13, e.role === 'boss' ? 46 : e.role === 'heavy' ? 28 : 18);
-    }
-
-    this.flushSdf(gCur, camX, camY, scale, false, false);
-
     // -----------------------------------------------------------------------
-    // Pass 3: Y-Sorted Baked Painted Sprites + Oblique Sun Cast Shadows
+    // Pass 3: Soft Oblique Sun Shadows + Y-Sorted Painterly Baked Sprites
     // -----------------------------------------------------------------------
     const litCmds: SpriteDrawCmd[] = [];
-    const shadowCmds: SpriteDrawCmd[] = [];
     const frames = this.assets?.manifest.frames;
-
-    const viewMinX = camX - halfViewW - 140;
-    const viewMaxX = camX + halfViewW + 140;
-    const viewMinY = camY - halfViewH - 180;
-    const viewMaxY = camY + halfViewH + 180;
-
     if (frames) {
       const pushActor = (
         frameName: string,
@@ -2099,43 +1813,36 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
         if (!frame) return;
         const dw = drawSize * (opts?.squashX ?? 1);
         const dh = drawSize * (opts?.squashY ?? 1);
-        if (cx + dw * 0.7 < viewMinX || cx - dw * 0.7 > viewMaxX || footY + dh * 0.3 < viewMinY || footY - dh > viewMaxY) {
+        const pad = Math.max(dw, dh) * 1.15;
+        if (
+          cx + pad < camX - halfViewW ||
+          cx - pad > camX + halfViewW ||
+          footY + 24 < camY - halfViewH ||
+          footY - dh - 24 > camY + halfViewH
+        ) {
           return;
         }
-        const flipX = opts?.flipX ?? false;
-        const tilt = opts?.tiltRad ?? 0;
-        const sy = opts?.sortY ?? footY;
         if (opts?.castShadow !== false) {
-          shadowCmds.push({
-            sortY: sy - 0.1,
-            atlasKey,
-            frame,
-            cx,
-            footY: footY + 1,
-            drawW: dw * 1.02,
-            drawH: dh * 0.92,
-            flipX,
-            tiltRad: tilt,
-            r: 0.10,
-            g: 0.08,
-            b: 0.15,
-            a: opts?.shadowAlpha ?? 0.34,
-            flash01: 0,
-            gilded01: 0,
-            crackFrac01: 0,
-            mode: 1,
-          });
+          const isSmall = dw <= 30;
+          ctx.save();
+          ctx.translate(cx + dw * (isSmall ? 0.08 : 0.11), footY - dh * (isSmall ? 0.04 : 0.08));
+          if (!isSmall) ctx.rotate(0.14);
+          ctx.fillStyle = `rgba(26, 20, 38, ${(opts?.shadowAlpha ?? 0.35).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, dw * (isSmall ? 0.34 : 0.36), dh * (isSmall ? 0.14 : 0.14), 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
         litCmds.push({
-          sortY: sy,
+          sortY: opts?.sortY ?? footY,
           atlasKey,
           frame,
           cx,
           footY,
           drawW: dw,
           drawH: dh,
-          flipX,
-          tiltRad: tilt,
+          flipX: opts?.flipX ?? false,
+          tiltRad: opts?.tiltRad ?? 0,
           r: opts?.r ?? 1,
           g: opts?.g ?? 1,
           b: opts?.b ?? 1,
@@ -2145,75 +1852,16 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
           crackFrac01: opts?.crackFrac01 ?? 0,
           mode: opts?.mode ?? 0,
         });
+        // Stash frameName via lookup below by keeping parallel metadata? Better: map in sprite key!
+        spriteNames.push(frameName);
       };
 
-      // Decorative Mediterranean Cypress & Amphorae outside the raised parapet walls
-      for (const f of PERIMETER_FOLIAGE) {
-        pushActor('cypress', 'atlas_actors', f.x, f.y, 128 * f.s, {
-          flipX: f.flip,
-          shadowAlpha: 0.30,
-          mode: 4,
-        });
-      }
-
-      // Grand orthographic Mediterranean North Archway Wall Facade + mirrored side wings framing Boss Courtyard
-      const wallFrame = frames['north_archway'];
-      if (wallFrame && -halfH + 14 >= viewMinY - 40 && -halfH - 360 <= viewMaxY) {
-        const mainW = 740;
-        const mainH = mainW / Math.max(0.5, wallFrame.aspect);
-        const pushWallSeg = (cx: number, flipX: boolean, sortY: number): void => {
-          if (cx + mainW * 0.55 < viewMinX || cx - mainW * 0.55 > viewMaxX) return;
-          litCmds.push({
-            sortY,
-            atlasKey: 'north_archway',
-            frame: wallFrame,
-            cx,
-            footY: -halfH + 14,
-            drawW: mainW,
-            drawH: mainH,
-            flipX,
-            tiltRad: 0,
-            r: 0.90,
-            g: 0.80,
-            b: 0.72,
-            a: 1,
-            flash01: 0,
-            gilded01: 0,
-            crackFrac01: 0,
-            mode: 4,
-          });
-        };
-        pushWallSeg(0, false, -halfH - 120);
-        pushWallSeg(-736, true, -halfH - 121);
-        pushWallSeg(736, true, -halfH - 121);
-      }
-
-      // Grounded Mediterranean amphorae & glazed tile stacks dressing kiln yards & north flanks
-      for (const a of COURTYARD_AMPHORAE) {
-        pushActor('amphora_cluster', 'atlas_courtyard', a.x, a.y + 14, 58 * a.s, {
-          flipX: a.flip,
-          shadowAlpha: 0.30,
-          sortY: a.y + 2,
-          mode: 4,
-        });
-      }
-
-      // Carved limestone courtyard braziers flanking Boss Sanctuary archway & causeway entries
-      for (const br of COURTYARD_BRAZIERS) {
-        pushActor('brazier_urn', 'atlas_courtyard', br.x, br.y + 18, 64 * br.s, {
-          shadowAlpha: 0.34,
-          sortY: br.y + 8,
-          mode: 4,
-        });
-      }
+      const spriteNames: string[] = [];
 
       // Minute-0 Kiln-Warden looming menacingly behind northern fortress archway before arrival
       if (!state.boss.spawned && !state.boss.defeated) {
         const loomBob = Math.sin(timeSec * 1.8) * 3;
         pushActor('boss', 'sprite_boss', 0, -halfH + 4 + loomBob, 152, {
-          r: 0.72,
-          g: 0.68,
-          b: 0.68,
           a: 0.94,
           castShadow: false,
           sortY: -halfH - 50,
@@ -2221,20 +1869,16 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
         });
       }
 
-      // Kilns (de-duplicated: NW/SE use original left-flue dome, NE/SW use right-flue alt dome!)
+      // Kilns (domed vs stepped octagonal twin-flue variants!)
       for (const k of state.kilns) {
         const hot = state.economy.kilnHot;
         const pulse = hot ? 1 + Math.sin(timeSec * 5.0 + k.id) * 0.025 : 1;
-        const useAlt = k.id === 2 || k.id === 3;
-        const atlasKey: AtlasTextureKey = useAlt ? 'atlas_courtyard' : 'atlas_actors';
-        const frameKey = useAlt
-          ? hot
-            ? 'kiln_hot_alt'
-            : 'kiln_cold_alt'
-          : hot
-            ? 'kiln_hot'
-            : 'kiln_cold';
-        pushActor(frameKey, atlasKey, k.x, k.y + 22, 128, {
+        const useOct = (k.id === 2 || k.id === 3) && Boolean(this.assets?.images.atlas_decor);
+        const frameKey = useOct
+          ? (hot ? 'kiln_oct_hot' : 'kiln_oct_cold')
+          : (hot ? 'kiln_hot' : 'kiln_cold');
+        pushActor(frameKey, useOct ? 'atlas_decor' : 'atlas_actors', k.x, k.y + 22, useOct ? 136 : 128, {
+          flipX: k.id === 3 || k.id === 4,
           squashX: pulse,
           squashY: hot ? 1 / pulse : 1,
           shadowAlpha: 0.38,
@@ -2252,26 +1896,24 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
           flash01: pp * 0.48,
           shadowAlpha: 0.38,
           sortY: p.y + 14,
-          mode: pp > 0.05 ? 0 : 4,
-        });
-      }
-
-      // Drops (faceted aqua ceramic XP shard, hammered bronze coin, aqua shard crystal)
-      for (const d of state.drops) {
-        const bob = Math.sin(d.ageTicks * 0.14 + d.id * 0.9) * 2.6;
-        const frameKey = d.kind === 'xp' ? 'drop_xp' : d.kind === 'gold' ? 'drop_gold' : 'drop_shard';
-        const sz = d.kind === 'shard' ? 34 : d.kind === 'gold' ? 28 : 24;
-        pushActor(frameKey, 'atlas_actors', d.x, d.y + 6 + bob, sz, {
-          castShadow: false,
-          sortY: d.y - 4,
-          r: 1,
-          g: 1,
-          b: 1,
           mode: 4,
         });
       }
 
-      // Enemies (Swarmer, Thrower, Heavy, monumental Kiln-Warden Boss)
+      // Drops (faceted jade XP crystal shard, hammered bronze coin, aqua reroll shard)
+      for (const d of state.drops) {
+        const bob = Math.sin(d.ageTicks * 0.14 + d.id * 0.9) * 2.2;
+        const frameKey = d.kind === 'xp' ? 'drop_xp' : d.kind === 'gold' ? 'drop_gold' : 'drop_shard';
+        const sz = d.kind === 'shard' ? 32 : d.kind === 'gold' ? 27 : 23;
+        pushActor(frameKey, 'atlas_actors', d.x, d.y + 5 + bob, sz, {
+          castShadow: true,
+          shadowAlpha: d.kind === 'xp' ? 0.34 : 0.28,
+          sortY: d.y - 4,
+          mode: 4,
+        });
+      }
+
+      // Enemies
       for (const e of state.enemies) {
         const eFlash = this.getFlash01(this.enemyFlashUntil.get(e.id), state.tick, 7);
         const flipX = e.facingX < -0.05;
@@ -2287,9 +1929,7 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
             squashX: 1 + walkBob * 0.025 + (e.intent === 'windup' ? 0.08 * e.windupProgress01 : 0),
             squashY: 1 - walkBob * 0.025 - (e.intent === 'windup' ? 0.06 * e.windupProgress01 : 0),
             flash01: eFlash,
-            r: e.intent === 'stagger' ? 1.0 : 1,
-            g: e.intent === 'stagger' ? 0.90 : 1,
-            b: e.intent === 'stagger' ? 0.72 : 1,
+            g: e.intent === 'stagger' ? 0.85 : 1,
             shadowAlpha: 0.44,
             sortY: e.y + 20,
           });
@@ -2318,18 +1958,15 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
             squashX: 1 + walkBob * 0.04,
             squashY: 1 - walkBob * 0.04,
             flash01: eFlash,
-            castShadow: false,
+            shadowAlpha: 0.33,
             sortY: e.y,
           });
         }
       }
 
-      // 12 Guardians (rich unique glazes, molten-gold outline shader STRICTLY for Gild-Fused!)
+      // Guardians
       for (const g of state.guardians) {
-        if (g.shattered) {
-          // Rendered cleanly as cracked ceramic shards + circular reform timer badge (no murky ghost body!)
-          continue;
-        }
+        if (g.shattered) continue;
         const gPulse = this.getFlash01(this.guardianPulseUntil.get(g.id), state.tick, 12);
         const gFlash = this.getFlash01(this.guardianFlashUntil.get(g.id), state.tick, 10);
         const flipX = g.facingX < -0.05;
@@ -2346,13 +1983,12 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
           gilded01: g.gilded ? 1.0 : 0.0,
           crackFrac01: crackFrac,
           mode: 0,
-          castShadow: true,
           shadowAlpha: 0.35,
           sortY: g.y + 8,
         });
       }
 
-      // Heroic Kiln-Warden Player Champion (#1 unmistakable figure on screen!)
+      // Hero
       const heroFlash = this.getFlash01(this.heroHitFlashUntil, state.tick, 16);
       const strikeSwing = Math.max(0, 1 - (state.tick - state.chorus.lastStrikeTick) / 14);
       const heroFlipX = state.hero.facingX < -0.08;
@@ -2373,121 +2009,118 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
         shadowAlpha: 0.40,
         sortY: state.hero.y + 10,
       });
+
+      const order = litCmds.map((_, idx) => idx);
+      order.sort((a, b) => litCmds[a]!.sortY - litCmds[b]!.sortY);
+
+      for (const idx of order) {
+        const c = litCmds[idx]!;
+        const fName = spriteNames[idx]!;
+        const variant =
+          c.gilded01 > 0.5
+            ? 'gilded'
+            : c.mode === 4
+              ? 'base'
+              : c.g < 0.9
+                ? 'stagger'
+                : 'rim';
+        const img = this.getSpriteVariant(fName, variant);
+        if (!img) continue;
+        const anchorY = c.drawH * c.frame.anchorY;
+        ctx.save();
+        ctx.translate(c.cx, c.footY);
+        if (c.tiltRad !== 0) ctx.rotate(c.tiltRad);
+        if (c.flipX) ctx.scale(-1, 1);
+        if (c.a < 0.999) ctx.globalAlpha = c.a;
+        ctx.drawImage(img, -c.drawW * 0.5, -anchorY, c.drawW, c.drawH);
+
+        // Hit flash overlay (ivory for enemies/guardians/pillars, crimson for Hero cracks)
+        if (c.flash01 > 0.05) {
+          const flashImg = this.getSpriteVariant(fName, c.mode === 3 ? 'flash_crimson' : 'flash_ivory');
+          if (flashImg) {
+            ctx.globalAlpha = c.a * Math.min(1, c.flash01 * 0.85);
+            ctx.drawImage(flashImg, -c.drawW * 0.5, -anchorY, c.drawW, c.drawH);
+          }
+        }
+
+        // Crisp dark ceramic crack fissures on damaged Hero or Guardians
+        if (c.crackFrac01 > 0.05) {
+          ctx.globalAlpha = c.a * Math.min(0.9, 0.35 + c.crackFrac01 * 0.55);
+          ctx.strokeStyle = '#190d09';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(-c.drawW * 0.14, -anchorY + c.drawH * 0.24);
+          ctx.lineTo(0, -anchorY + c.drawH * 0.44);
+          ctx.lineTo(c.drawW * 0.10, -anchorY + c.drawH * 0.62);
+          if (c.crackFrac01 > 0.45) {
+            ctx.moveTo(0, -anchorY + c.drawH * 0.44);
+            ctx.lineTo(-c.drawW * 0.18, -anchorY + c.drawH * 0.56);
+            ctx.moveTo(c.drawW * 0.12, -anchorY + c.drawH * 0.22);
+            ctx.lineTo(c.drawW * 0.04, -anchorY + c.drawH * 0.38);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
     }
 
-    // Flush oblique ground shadows FIRST beneath all upright painted bodies
-    this.flushSpriteBatch(shadowCmds, camX, camY, scale, timeSec, true);
-    // True Y-sorted upright painted sprites (single multi-texture draw call!)
-    litCmds.sort((a, b) => a.sortY - b.sortY);
-    this.flushSpriteBatch(litCmds, camX, camY, scale, timeSec, shadowCmds.length === 0);
-
     // -----------------------------------------------------------------------
-    // Pass 4: Crisp Additive Combat VFX, Embers, Dust Motes & Top-Layer Hazards
+    // Pass 4a: Crisp Alpha-Blended Inked Cel-Shaded Slashes, Lances & Shards
     // -----------------------------------------------------------------------
-    let vCur = 0;
-
-    // Subtle crisp shattered guardian stone-ring & ceramic shard markers on the floor
     for (const g of state.guardians) {
       if (!g.shattered) continue;
       const def = GUARDIAN_CATALOG[g.kind];
-      const [gr, gg, gb] = hexToRgb01(def.color);
-      vCur = this.pushSdfQuad(vCur, g.x, g.y + 10, 26, 15, 0, 0.14, 0.08, 0.06, 0.55, 1, 0.22, 0);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(34, 18, 12, 0.62)';
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.ellipse(g.x, g.y + 10, 24, 13, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
       for (let k = 0; k < 5; k += 1) {
         const ang = (k / 5) * Math.PI * 2 + g.slotIndex * 0.8;
-        vCur = this.pushSdfQuad(
-          vCur,
+        this.drawCeramicShard(
+          ctx,
           g.x + Math.cos(ang) * 18,
           g.y + 10 + Math.sin(ang) * 9,
-          7,
-          4,
-          ang,
-          gr,
-          gg,
-          gb,
-          0.90,
-          6,
+          7.5,
+          5.2,
+          ang + k * 0.6,
+          def.color,
+          0.95,
         );
       }
     }
 
-    // Pass 4A: Hand-painted gouache/ceramic VFX sprites (replaces flat geometric vector crescents/lances!)
-    const vfxCmds: SpriteDrawCmd[] = [];
-    const fSlash = frames?.['vfx_slash'];
-    const fLance = frames?.['vfx_lance'];
-    const fBurst = frames?.['vfx_burst'];
-    const fRing = frames?.['vfx_ring'];
+    const deferredFlares: Array<{ x: number; y: number; color: string; a: number; sz: number }> = [];
     for (let i = 0; i < this.bursts.length; i += 1) {
       const raw = this.bursts[i];
       if (!raw) continue;
       const ev = evaluateBurstAtAge(raw, state.tick - raw.bornTick);
       if (!ev) continue;
-      const [cr, cg, cb] = hexToRgb01(ev.gilded ? '#ffcb2e' : ev.color);
+      const colHex = ev.gilded ? '#ffcb2e' : ev.color;
       const a = Math.max(0, Math.min(1, ev.alpha01));
       if (ev.kind === 'guardian_cleave' || ev.kind === 'hero_strike') {
         const isHero = ev.kind === 'hero_strike';
-        const rad = ev.radius * (isHero ? 1.02 : 1.08);
-        const cx = ev.x + Math.cos(ev.angle) * rad * 0.24;
-        const cy = ev.y - 4 + Math.sin(ev.angle) * rad * 0.24;
-        const sr = isHero ? 1.0 : Math.min(1, cr * 1.15);
-        const sg = isHero ? 0.88 : Math.min(1, cg * 1.15);
-        const sb = isHero ? 0.54 : Math.min(1, cb * 1.15);
-        if (fSlash) {
-          // Dark-umber dry-brush under-contour for crisp figure-ground contrast on terracotta
-          vfxCmds.push({
-            sortY: 0,
-            atlasKey: 'atlas_courtyard',
-            frame: fSlash,
-            cx,
-            footY: cy + 2,
-            drawW: rad * 1.44,
-            drawH: rad * 1.88,
-            flipX: false,
-            tiltRad: ev.angle,
-            r: 0.14,
-            g: 0.07,
-            b: 0.04,
-            a: a * 0.56,
-            flash01: 0,
-            gilded01: 0,
-            crackFrac01: 0,
-            mode: 4,
-          });
-          vfxCmds.push({
-            sortY: 1,
-            atlasKey: 'atlas_courtyard',
-            frame: fSlash,
-            cx,
-            footY: cy,
-            drawW: rad * 1.38,
-            drawH: rad * 1.78,
-            flipX: false,
-            tiltRad: ev.angle,
-            r: sr,
-            g: sg,
-            b: sb,
-            a: a * 0.98,
-            flash01: 0,
-            gilded01: 0,
-            crackFrac01: 0,
-            mode: 4,
-          });
+        const rad = ev.radius * (isHero ? 1.04 : 1.10);
+        const halfA = isHero ? Math.max(0.86, ev.halfArc) : Math.max(0.76, ev.halfArc);
+        const slashCol = isHero ? '#e4f2ff' : colHex;
+        const sx = ev.x + Math.cos(ev.angle) * rad * 0.24;
+        const sy = ev.y - 5 + Math.sin(ev.angle) * rad * 0.24;
+        if (!this.drawPaintedVfx(ctx, 'vfx_slash', sx, sy, rad * 1.38, rad * 1.80, ev.angle, slashCol, a)) {
+          this.drawInkedCrescent(ctx, ev.x, ev.y - 6, rad, ev.angle, halfA, isHero ? 0.24 : 0.29, slashCol, a);
         }
-        // Tapered ceramic glaze chips flung off blade tips
-        const halfA = isHero ? 0.72 : 0.62;
         for (let k = -1; k <= 1; k += 2) {
-          const sa = ev.angle + k * halfA;
-          vCur = this.pushSdfQuad(
-            vCur,
-            ev.x + Math.cos(sa) * rad * 0.78,
-            ev.y - 4 + Math.sin(sa) * rad * 0.78,
-            9.5,
-            4.5,
+          const sa = ev.angle + k * halfA * 0.70;
+          this.drawCeramicShard(
+            ctx,
+            ev.x + Math.cos(sa) * rad * 0.84,
+            ev.y - 5 + Math.sin(sa) * rad * 0.84,
+            8.0,
+            4.8,
             sa + k * 0.25,
-            1.0,
-            0.96,
-            0.84,
-            a * 0.92,
-            6,
+            '#fff8ea',
+            a * 0.94,
           );
         }
       } else if (ev.kind === 'guardian_lance' || ev.kind === 'guardian_volley' || ev.kind === 'guardian_boomerang') {
@@ -2496,272 +2129,147 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
         const dy = ev.targetY - sy;
         const dist = Math.max(40, Math.hypot(dx, dy));
         const ang = Math.atan2(dy, dx);
-        const mx = (ev.x + ev.targetX) * 0.5;
-        const my = (sy + ev.targetY) * 0.5;
-        const lw = dist * 1.08;
-        const lh = ev.kind === 'guardian_lance' ? 56 : 40;
-        if (fLance) {
-          vfxCmds.push({
-            sortY: 0,
-            atlasKey: 'atlas_courtyard',
-            frame: fLance,
-            cx: mx,
-            footY: my + 2,
-            drawW: lw * 1.02,
-            drawH: lh * 1.18,
-            flipX: false,
-            tiltRad: ang,
-            r: 0.08,
-            g: 0.06,
-            b: 0.05,
-            a: a * 0.42,
-            flash01: 0,
-            gilded01: 0,
-            crackFrac01: 0,
-            mode: 4,
-          });
-          vfxCmds.push({
-            sortY: 1,
-            atlasKey: 'atlas_courtyard',
-            frame: fLance,
-            cx: mx,
-            footY: my,
-            drawW: lw,
-            drawH: lh,
-            flipX: false,
-            tiltRad: ang,
-            r: Math.min(1, cr * 1.24 + 0.14),
-            g: Math.min(1, cg * 1.24 + 0.14),
-            b: Math.min(1, cb * 1.24 + 0.14),
-            a: a * 0.98,
-            flash01: 0,
-            gilded01: 0,
-            crackFrac01: 0,
-            mode: 4,
-          });
+        const lh = ev.kind === 'guardian_lance' ? 52 : 36;
+        deferredFlares.push({ x: ev.x, y: sy, color: colHex, a, sz: 14 });
+        if (!this.drawPaintedVfx(ctx, 'vfx_lance', (ev.x + ev.targetX) * 0.5, (sy + ev.targetY) * 0.5, dist * 1.06, lh, ang, colHex, a)) {
+          ctx.save();
+          ctx.translate(ev.x, sy);
+          ctx.rotate(ang);
+          ctx.strokeStyle = colHex;
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(dist, 0);
+          ctx.stroke();
+          ctx.restore();
         }
-        if (fBurst) {
-          vfxCmds.push({
-            sortY: 2,
-            atlasKey: 'atlas_courtyard',
-            frame: fBurst,
-            cx: ev.x,
-            footY: sy,
-            drawW: 52,
-            drawH: 52,
-            flipX: false,
-            tiltRad: ang,
-            r: 1.0,
-            g: 0.99,
-            b: 0.94,
-            a: a * 0.92,
-            flash01: 0,
-            gilded01: 0,
-            crackFrac01: 0,
-            mode: 4,
-          });
-        }
+        this.drawPaintedVfx(ctx, 'vfx_burst', ev.x, sy, 38, 38, ang, '#fff9eb', a * 0.88);
       } else if (ev.kind === 'shard_shatter' || ev.kind === 'swarmer_pop') {
-        if (fBurst) {
-          const bSz = ev.radius * (ev.kind === 'shard_shatter' ? 2.0 : 1.55);
-          vfxCmds.push({
-            sortY: 1,
-            atlasKey: 'atlas_courtyard',
-            frame: fBurst,
-            cx: ev.x,
-            footY: ev.y,
-            drawW: bSz,
-            drawH: bSz,
-            flipX: ev.id % 2 === 0,
-            tiltRad: ev.id * 0.85,
-            r: Math.min(1, cr * 1.15),
-            g: Math.min(1, cg * 1.15),
-            b: Math.min(1, cb * 1.15),
-            a: a * 0.94,
-            flash01: 0,
-            gilded01: 0,
-            crackFrac01: 0,
-            mode: 4,
-          });
-        }
-        const count = ev.kind === 'shard_shatter' ? 5 : 3;
+        const count = ev.kind === 'shard_shatter' ? 7 : 4;
         for (let k = 0; k < count; k += 1) {
           const ang = (k / count) * Math.PI * 2 + ev.id * 0.7;
           const dist = ev.radius * (0.4 + 0.65 * (1 - a));
-          vCur = this.pushSdfQuad(
-            vCur,
+          this.drawCeramicShard(
+            ctx,
             ev.x + Math.cos(ang) * dist,
             ev.y + Math.sin(ang) * dist,
-            ev.kind === 'shard_shatter' ? 10 : 6.5,
-            ev.kind === 'shard_shatter' ? 5.0 : 3.5,
-            ang + 0.35 * (k % 2 === 0 ? 1 : -1),
-            cr,
-            cg,
-            cb,
+            ev.kind === 'shard_shatter' ? 9 : 6.5,
+            ev.kind === 'shard_shatter' ? 6.5 : 4.8,
+            ang + k * 0.8,
+            colHex,
             a,
-            6,
           );
         }
-      } else if (fRing) {
-        const rSz = ev.radius * 2.15;
-        vfxCmds.push({
-          sortY: 1,
-          atlasKey: 'atlas_courtyard',
-          frame: fRing,
-          cx: ev.x,
-          footY: ev.y,
-          drawW: rSz,
-          drawH: rSz * 0.86,
-          flipX: ev.id % 2 === 1,
-          tiltRad: ev.id * 1.1 + (1 - a) * 0.8,
-          r: Math.min(1, cr * 1.12),
-          g: Math.min(1, cg * 1.12),
-          b: Math.min(1, cb * 1.12),
-          a: a * 0.92,
-          flash01: 0,
-          gilded01: 0,
-          crackFrac01: 0,
-          mode: 4,
-        });
-      }
-    }
-    this.flushSdf(vCur, camX, camY, scale, false, false);
-    if (vfxCmds.length > 0) {
-      this.flushSpriteBatch(vfxCmds, camX, camY, scale, timeSec, true);
-    }
-
-    // Pass 4B: Crisp additive light pools, kiln/brazier embers & sunlit pollen motes
-    let aCur = 0;
-
-    // Fast localized dynamic light pools (replaces expensive per-pixel full-screen light loops!)
-    if (state.economy.kilnHot) {
-      for (const k of state.kilns) {
-        if (k.x < viewMinX || k.x > viewMaxX || k.y < viewMinY || k.y > viewMaxY) continue;
-        const kw = 0.44 + 0.06 * Math.sin(timeSec * 4.2 + k.id * 1.7);
-        aCur = this.pushSdfQuad(aCur, k.x, k.y + 8, 128, 102, 0, 1.0, 0.50, 0.14, kw, 0, 1.9);
-      }
-    }
-    for (const p of state.pillars) {
-      const pp = this.getFlash01(this.pillarPulseUntil.get(p.id), state.tick, 18);
-      if (pp > 0.05 && p.x >= viewMinX && p.x <= viewMaxX && p.y >= viewMinY && p.y <= viewMaxY) {
-        aCur = this.pushSdfQuad(aCur, p.x, p.y + 4, 96, 78, 0, 0.24, 0.88, 0.94, pp * 0.42, 0, 1.8);
-      }
-    }
-    if (bossEnt) {
-      const staggered = state.boss.staggered;
-      aCur = this.pushSdfQuad(
-        aCur,
-        bossEnt.x,
-        bossEnt.y + 10,
-        148,
-        118,
-        0,
-        staggered ? 1.0 : 0.92,
-        staggered ? 0.68 : 0.22,
-        staggered ? 0.18 : 0.14,
-        staggered ? 0.34 : 0.24,
-        0,
-        1.9,
-      );
-    }
-    if (strikeLight > 0.02) {
-      aCur = this.pushSdfQuad(aCur, state.hero.x, state.hero.y, 118, 96, 0, 1.0, 0.92, 0.72, strikeLight * 0.30, 0, 1.7);
-    }
-
-    // Subtle warm ember shimmer on visible decorative courtyard braziers
-    for (let i = 0; i < COURTYARD_BRAZIERS.length; i += 1) {
-      const br = COURTYARD_BRAZIERS[i]!;
-      if (br.x < viewMinX || br.x > viewMaxX || br.y < viewMinY || br.y > viewMaxY) continue;
-      const flick = 0.28 + 0.12 * Math.sin(timeSec * 6.5 + i * 2.1);
-      aCur = this.pushSdfQuad(aCur, br.x, br.y - 6, 22 * br.s, 18 * br.s, 0, 1.0, 0.56, 0.16, flick, 0, 1.8);
-      const phase = (timeSec * 0.65 + i * 0.37) % 1;
-      aCur = this.pushSdfQuad(aCur, br.x + Math.sin(phase * 5 + i) * 7, br.y - 14 - phase * 26, 3.2, 3.2, 0, 1.0, 0.72, 0.28, (1 - phase) * 0.65, 0, 1.5);
-    }
-
-    // Rising Hot Kiln amber embers + gentle sunlit dust motes
-    if (state.economy.kilnHot) {
-      for (const k of state.kilns) {
-        if (k.x < viewMinX || k.x > viewMaxX || k.y < viewMinY || k.y > viewMaxY) continue;
-        for (let m = 0; m < 4; m += 1) {
-          const phase = (timeSec * 0.75 + m * 0.25 + k.id * 0.19) % 1;
-          const ex = k.x + Math.sin(phase * 6.2 + m + k.id) * 18;
-          const ey = k.y - 18 - phase * 64;
-          aCur = this.pushSdfQuad(aCur, ex, ey, 4.5, 4.5, 0, 1.0, 0.68, 0.24, (1 - phase) * 0.78, 0, 1.6);
+      } else {
+        if (!this.drawPaintedVfx(ctx, 'vfx_ring', ev.x, ev.y, ev.radius * 2.1, ev.radius * 1.75, ev.id * 0.9, colHex, a * 0.92)) {
+          ctx.save();
+          ctx.globalAlpha = a * 0.94;
+          ctx.strokeStyle = colHex;
+          ctx.lineWidth = Math.max(2.5, ev.radius * 0.09);
+          ctx.beginPath();
+          ctx.arc(ev.x, ev.y, ev.radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (ev.radius < 110) {
+          deferredFlares.push({ x: ev.x, y: ev.y, color: colHex, a: a * 0.30, sz: ev.radius * 0.45 });
         }
       }
     }
-    // Floating sunlit Mediterranean pollen / dust motes drifting across viewport
-    for (let m = 0; m < 6; m += 1) {
-      const mx = camX + ((((m * 211 + timeSec * 14) % (halfViewW * 2.2)) + halfViewW * 2.2) % (halfViewW * 2.2)) - halfViewW * 1.1;
-      const my = camY + ((((m * 157 - timeSec * 9) % (halfViewH * 2.2)) + halfViewH * 2.2) % (halfViewH * 2.2)) - halfViewH * 1.1;
-      const flicker = 0.24 + 0.18 * Math.sin(timeSec * 2.1 + m * 1.7);
-      aCur = this.pushSdfQuad(aCur, mx, my, 3.2, 3.2, 0, 1.0, 0.94, 0.74, flicker, 0, 1.5);
-    }
 
-    // Subtle Boss chimney steam puffs
+    // -----------------------------------------------------------------------
+    // Pass 4b: Subtle Additive Glows, Muzzle Flares, Hot Kiln Embers & Motes
+    // -----------------------------------------------------------------------
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const fl of deferredFlares) {
+      const [fr, fg, fb] = hexToRgb01(fl.color);
+      this.drawSoftGlow(ctx, fl.x, fl.y, fl.sz, fl.sz, `${Math.round(fr * 255)}, ${Math.round(fg * 255)}, ${Math.round(fb * 255)}`, fl.a * 0.78);
+      if (fl.sz >= 12) {
+        this.drawSoftGlow(ctx, fl.x, fl.y, 8, 8, '255, 252, 238', fl.a * 0.85);
+      }
+    }
+    for (const k of state.kilns) {
+      if (!state.economy.kilnHot) continue;
+      for (let m = 0; m < 4; m += 1) {
+        const phase = (timeSec * 0.75 + m * 0.25 + k.id * 0.19) % 1;
+        const ex = k.x + Math.sin(phase * 6.2 + m + k.id) * 18;
+        const ey = k.y - 18 - phase * 64;
+        this.drawSoftGlow(ctx, ex, ey, 5.5, 5.5, '255, 174, 62', (1 - phase) * 0.78);
+      }
+    }
+    for (let m = 0; m < 8; m += 1) {
+      const mx = camX + ((((m * 293 + timeSec * 14) % (halfViewW * 2.2)) + halfViewW * 2.2) % (halfViewW * 2.2)) - halfViewW * 1.1;
+      const my = camY + ((((m * 197 - timeSec * 9) % (halfViewH * 2.2)) + halfViewH * 2.2) % (halfViewH * 2.2)) - halfViewH * 1.1;
+      const flicker = 0.24 + 0.18 * Math.sin(timeSec * 2.1 + m * 1.7);
+      this.drawSoftGlow(ctx, mx, my, 3.6, 3.6, '255, 240, 188', flicker);
+    }
     if (bossEnt) {
       for (let m = 0; m < 4; m += 1) {
         const phase = (timeSec * 0.8 + m * 0.25) % 1;
         const sx = bossEnt.x + (m % 2 === 0 ? -18 : 18) + Math.sin(phase * 5 + m) * 12;
         const sy = bossEnt.y - 72 - phase * 48;
-        aCur = this.pushSdfQuad(aCur, sx, sy, 10 + phase * 14, 10 + phase * 14, 0, 1.0, 0.62, 0.34, (1 - phase) * 0.32, 0, 1.8);
+        this.drawSoftGlow(ctx, sx, sy, 10 + phase * 14, 10 + phase * 14, '255, 158, 86', (1 - phase) * 0.30);
       }
     }
-    this.flushSdf(aCur, camX, camY, scale, true, false);
+    ctx.restore();
 
     // Top-priority Crimson Enemy Danger Rings (ZERO puddles ever cover them!)
-    let hCur = 0;
     for (const hz of state.hazards) {
       if (hz.sourceX !== null && hz.sourceY !== null && !hz.fromBoss) {
         const mx = (hz.sourceX + hz.x) * 0.5;
         const my = (hz.sourceY + hz.y) * 0.5 - 38;
-        hCur = this.pushRibbonSeg(hCur, hz.sourceX, hz.sourceY - 16, mx, my, 2.2, 1.0, 0.28, 0.42, 0.66, 0.45);
-        hCur = this.pushRibbonSeg(hCur, mx, my, hz.x, hz.y, 2.2, 1.0, 0.28, 0.42, 0.66, 0.45);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 72, 108, 0.68)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(hz.sourceX, hz.sourceY - 16);
+        ctx.quadraticCurveTo(mx, my, hz.x, hz.y);
+        ctx.stroke();
+        ctx.restore();
       }
-      hCur = this.pushSdfQuad(
-        hCur,
-        hz.x,
-        hz.y,
-        hz.radius,
-        hz.radius,
-        0,
-        1.0,
-        0.16,
-        0.28,
-        1.0,
-        2,
-        hz.progress01,
-        hz.fromBoss ? 1.0 : 0.0,
-      );
+      const prog = Math.max(0, Math.min(1, hz.progress01));
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(hz.x, hz.y, hz.radius, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(242, 31, 64, 0.17)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(242, 31, 64, 0.45)';
+      ctx.lineWidth = hz.fromBoss ? 4.2 : 3.2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(hz.x, hz.y, hz.radius * prog, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(242, 31, 64, ${(0.24 + prog * 0.34).toFixed(2)})`;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 236, 240, 0.90)';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(hz.x, hz.y, hz.radius, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 56, 92, 0.96)';
+      ctx.lineWidth = hz.fromBoss ? 5.0 : 4.0;
+      ctx.stroke();
+      ctx.restore();
     }
-    this.flushSdf(hCur, camX, camY, scale, false, false);
 
-    // Screen-space Low-HP Critical Vignette directly inside WebGL2
+    ctx.restore();
+
+    // Screen-space Low-HP Critical Vignette
     const remaining = state.hero.maxCracks - state.hero.crackCount;
     const isCritical = state.phase === 'playing' && remaining === 1;
     const hitFlash = this.getFlash01(this.heroVignetteFlashUntil, state.tick, 28);
     if (isCritical || hitFlash > 0.01) {
       const pulse = isCritical ? 0.58 + 0.42 * Math.sin(state.tick * 0.16) : 0;
       const ea = Math.min(0.68, pulse * 0.44 + hitFlash * 0.46);
-      const vOnly = this.pushSdfQuad(
-        0,
-        w * 0.5,
-        h * 0.5,
-        w * 0.5,
-        h * 0.5,
-        0,
-        0.78,
-        0.10,
-        0.16,
-        ea,
-        8,
-        isCritical ? 0.58 : 0.68,
-      );
-      this.flushSdf(vOnly, camX, camY, scale, false, true);
+      const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.32, w * 0.5, h * 0.5, Math.max(w, h) * 0.68);
+      vg.addColorStop(0, 'rgba(198, 24, 40, 0)');
+      vg.addColorStop(1, `rgba(198, 24, 40, ${ea.toFixed(3)})`);
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, w, h);
     }
 
     // -----------------------------------------------------------------------
-    // Pass 5: Crisp Screen-Space Diegetic Text & Callout Overlay (2D canvas)
+    // Pass 5: Crisp Screen-Space Diegetic DOM Overlay
     // -----------------------------------------------------------------------
     this.renderOverlay(state, w, h, camX, camY, scale);
   }
@@ -2810,6 +2318,14 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
         if (pip.textContent !== label) pip.textContent = label;
         const cls = g.gilded ? 'd-pip gilded' : g.lit ? 'd-pip lit' : 'd-pip';
         if (pip.className !== cls) pip.className = cls;
+        if (!g.gilded) {
+          const def = GUARDIAN_CATALOG[g.kind];
+          pip.style.borderColor = g.lit ? '#fffaf0' : def.highlight;
+          pip.style.background = `linear-gradient(180deg, ${def.color} 0%, #24140e 125%)`;
+        } else {
+          pip.style.borderColor = '';
+          pip.style.background = '';
+        }
       }
     }
     for (let i = pipUsed; i < this.dPips.length; i += 1) {
@@ -2834,6 +2350,7 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
         kb.root.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
         kb.dotRepair.hidden = !state.economy.needsRepair;
         kb.dotAfford.hidden = !state.economy.canAffordPiece;
+        kb.dotAfford.style.left = state.economy.needsRepair ? '19px' : '4px';
       }
     }
     for (let i = kilnUsed; i < this.dKilnBadges.length; i += 1) {
@@ -2865,12 +2382,12 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
     // 4. Fixed Opening Hook Banner — cleanly in TOP screen space below Chorus plaque, NEVER over Hero!
     const showBanner =
       state.phase === 'playing' &&
-      state.tick <= 170 &&
+      state.tick <= 152 &&
       !(state.boss.spawned && !state.boss.defeated);
     if (showBanner) {
-      const alpha = state.tick < 125 ? 1 : Math.max(0, 1 - (state.tick - 125) / 45);
+      const alpha = state.tick < 128 ? 1 : Math.max(0, 1 - (state.tick - 128) / 24);
       this.dOpeningBanner.hidden = false;
-      this.dOpeningBanner.style.opacity = (alpha * 0.98).toFixed(2);
+      this.dOpeningBanner.style.opacity = alpha.toFixed(2);
     } else if (!this.dOpeningBanner.hidden) {
       this.dOpeningBanner.hidden = true;
     }
@@ -3123,41 +2640,7 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
     ctx.stroke();
     drawSpriteCentered('hero', previewState.hero.x, previewState.hero.y, 70, previewState.hero.facingX < 0);
 
-    // Burst VFX overlays (exact same hand-painted gouache sprites as live WebGL2!)
-    const drawTintedVfx = (
-      frameName: string,
-      cx: number,
-      cy: number,
-      dw: number,
-      dh: number,
-      angleRad: number,
-      tintHex: string,
-      alphaVal: number,
-    ): void => {
-      if (!assets?.manifest.frames[frameName]) return;
-      const off = document.createElement('canvas');
-      off.width = 160;
-      off.height = 160;
-      const octx = off.getContext('2d');
-      if (!octx) return;
-      drawAtlasSprite2D(octx, assets, frameName, 0, 0, 160, 160);
-      octx.globalCompositeOperation = 'source-atop';
-      octx.fillStyle = tintHex;
-      octx.fillRect(0, 0, 160, 160);
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(angleRad);
-      // Dark dry-brush under-contour
-      ctx.globalAlpha = alphaVal * 0.48;
-      ctx.drawImage(off, -dw * 0.53, -dh * 0.53 + 2, dw * 1.06, dh * 1.06);
-      // Vibrant glaze color body
-      ctx.globalAlpha = alphaVal * 0.96;
-      ctx.drawImage(off, -dw * 0.5, -dh * 0.5, dw, dh);
-      // Razor-bright sunlit dry-brush streaks
-      ctx.globalAlpha = alphaVal * 0.52;
-      drawAtlasSprite2D(ctx, assets, frameName, -dw * 0.5, -dh * 0.5, dw, dh);
-      ctx.restore();
-    };
+    // Burst VFX overlays (layered glowing crescents, tapered beams & sparks matching live WebGL2!)
     for (const b of previewBursts) {
       const alpha = Math.max(0, Math.min(1, b.alpha01));
       const baseColor = b.gilded ? '#ffcb2e' : b.color;
@@ -3165,14 +2648,15 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
         const rad = b.radius * 0.88;
         const cx = b.x + Math.cos(b.angle) * rad * 0.24;
         const cy = b.y - 4 + Math.sin(b.angle) * rad * 0.24;
-        drawTintedVfx(
+        this.drawPaintedVfx(
+          ctx,
           'vfx_slash',
           cx,
           cy,
           rad * 1.38,
           rad * 1.76,
           b.angle,
-          b.kind === 'hero_strike' ? '#ffdf88' : baseColor,
+          b.kind === 'hero_strike' ? '#e4f2ff' : baseColor,
           alpha * 0.96,
         );
       } else if (b.kind === 'guardian_lance' || b.kind === 'guardian_volley') {
@@ -3181,7 +2665,8 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
         const dy = b.targetY - sy;
         const dist = Math.max(36, Math.hypot(dx, dy));
         const ang = Math.atan2(dy, dx);
-        drawTintedVfx(
+        this.drawPaintedVfx(
+          ctx,
           'vfx_lance',
           (b.x + b.targetX) * 0.5,
           (sy + b.targetY) * 0.5,
@@ -3191,9 +2676,9 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
           baseColor,
           alpha * 0.98,
         );
-        drawTintedVfx('vfx_burst', b.x, sy, 42, 42, ang, '#fff9e8', alpha * 0.90);
+        this.drawPaintedVfx(ctx, 'vfx_burst', b.x, sy, 42, 42, ang, '#fff9eb', alpha * 0.90);
       } else {
-        drawTintedVfx('vfx_ring', b.x, b.y, b.radius * 2.1, b.radius * 1.8, b.id * 0.9, baseColor, alpha * 0.92);
+        this.drawPaintedVfx(ctx, 'vfx_ring', b.x, b.y, b.radius * 2.1, b.radius * 1.8, b.id * 0.9, baseColor, alpha * 0.92);
       }
     }
     ctx.restore();
@@ -3236,15 +2721,8 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
   }
 
   public dispose(): void {
-    const gl = this.gl;
-    gl.deleteProgram(this.courtyardProg);
-    gl.deleteProgram(this.courtyardBakeProg);
-    gl.deleteTexture(this.bakedCourtyardTex);
-    gl.deleteFramebuffer(this.bakedCourtyardFbo);
-    gl.deleteTexture(this.mosaicTex);
-    gl.deleteTexture(this.bossSealTex);
-    gl.deleteProgram(this.spriteProg);
-    gl.deleteProgram(this.sdfProg);
+    this.spriteCache.clear();
+    this.bakedBgCanvas = null;
   }
 }
 
