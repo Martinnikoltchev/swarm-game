@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
@@ -38,6 +40,74 @@ jobs:
           key: ci-online-ubuntu24-ts5.7-pw-v3
           restore-keys: |
             ci-online-ubuntu24-ts5.7-pw-
+
+      - name: Server-Side Studio Policy Gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+
+          if [ -f "project/HALT" ]; then
+            echo "::error::Policy Gate refused: project/HALT is present."
+            exit 1
+          fi
+
+          if [ -f ".agents/hooks.json" ]; then
+            node -e "JSON.parse(require('node:fs').readFileSync('.agents/hooks.json', 'utf8'))"
+            echo "[policy-gate] .agents/hooks.json valid JSON."
+          fi
+
+          if [ -f "studio-os/harness/studio-metrics.mjs" ]; then
+            node studio-os/harness/studio-metrics.mjs --quiet
+          fi
+
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
+
+            if [ -n "$PR_TITLE" ] && grep -qi '\[HOLDING' <<< "$PR_TITLE"; then
+              echo "::error::Policy Gate refused: PR title contains [HOLDING."
+              exit 1
+            fi
+
+            if git cat-file -e origin/main:project/ROOT_ASK.md 2>/dev/null; then
+              tmp_root="$(mktemp)"
+              trap 'rm -f "$tmp_root"' EXIT
+              git show origin/main:project/ROOT_ASK.md > "$tmp_root"
+              if [ ! -f "project/ROOT_ASK.md" ] || ! cmp -s "project/ROOT_ASK.md" "$tmp_root"; then
+                echo "::error::Policy Gate refused: project/ROOT_ASK.md differs from origin/main (Founder-only)."
+                exit 1
+              fi
+              rm -f "$tmp_root"
+            fi
+
+            CHANGED_FILES="$(git diff --no-renames --name-only origin/main...HEAD)"
+            TOUCHED_PROTECTED=0
+            TOUCHED_GAME=0
+            while IFS= read -r f; do
+              [ -z "$f" ] && continue
+              case "$f" in
+                README.md|game/README.md|game/content/ASSETS.md) ;;
+                game/checks/*|studio-os/scripts/*|studio-os/harness/*)
+                  TOUCHED_PROTECTED=1
+                  ;;
+                studio-os/*|AGENTS.md|.agents/*|.github/*|.gitignore|project/benchmarks/*|project/project.json)
+                  TOUCHED_PROTECTED=1
+                  ;;
+                project/*) ;;
+                *)
+                  TOUCHED_GAME=1
+                  ;;
+              esac
+            done <<< "$CHANGED_FILES"
+
+            if [ "$TOUCHED_PROTECTED" -eq 1 ] && [ "$TOUCHED_GAME" -eq 1 ]; then
+              echo "::error::Policy Gate refused: write firewall violation—protected governance/benchmark/check files (studio-os/**, AGENTS.md, .agents/**, .github/**, .gitignore, project/benchmarks/**, project/project.json, game/checks/**) cannot land alongside game code."
+              exit 1
+            fi
+          fi
+
+          echo "[policy-gate] PASS"
 
       - name: Studio OS layer hygiene & self-test
         run: |

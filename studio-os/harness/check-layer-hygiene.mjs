@@ -267,6 +267,149 @@ if (fs.existsSync(refsDir) && fs.statSync(refsDir).isDirectory()) {
   }
 }
 
+// 5. Validate project/state/rounds.jsonl (if present)
+const roundsJsonlPath = path.join(candidateDir, 'project', 'state', 'rounds.jsonl');
+if (fs.existsSync(roundsJsonlPath)) {
+  if (!fs.statSync(roundsJsonlPath).isFile()) {
+    errors.push('[hygiene] project/state/rounds.jsonl must be a regular file.');
+  } else {
+    const rawLines = fs.readFileSync(roundsJsonlPath, 'utf8').split(/\r?\n/);
+    for (let i = 0; i < rawLines.length; i += 1) {
+      const line = rawLines[i].trim();
+      if (!line) continue;
+      let parsed;
+      try {
+        parsed = JSON.parse(line);
+      } catch (err) {
+        errors.push(`[hygiene] project/state/rounds.jsonl:${i + 1}: invalid JSON (${err.message})`);
+        continue;
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        errors.push(`[hygiene] project/state/rounds.jsonl:${i + 1}: each line must be a JSON object`);
+        continue;
+      }
+      if (typeof parsed.round_id !== 'string' || parsed.round_id.trim().length === 0) {
+        errors.push(`[hygiene] project/state/rounds.jsonl:${i + 1}: missing non-empty string 'round_id'`);
+      }
+      if (typeof parsed.status !== 'string' || parsed.status.trim().length === 0) {
+        errors.push(`[hygiene] project/state/rounds.jsonl:${i + 1}: missing non-empty string 'status'`);
+      }
+    }
+  }
+}
+
+// 6. Validate .agents/hooks.json (if present) against Antigravity hooks.md schema
+const hooksJsonPath = path.join(candidateDir, '.agents', 'hooks.json');
+if (fs.existsSync(hooksJsonPath)) {
+  const FLAT_HOOK_EVENTS = new Set(['SessionStart', 'PreInvocation', 'PostInvocation', 'Stop']);
+  const GROUPED_HOOK_EVENTS = new Set(['PreToolUse', 'PostToolUse']);
+  const VALID_HOOK_EVENTS = new Set([...FLAT_HOOK_EVENTS, ...GROUPED_HOOK_EVENTS]);
+
+  function tokenizeCommand(cmd) {
+    const tokens = [];
+    const re = /"([^"]+)"|'([^']+)'|(\S+)/g;
+    let m;
+    while ((m = re.exec(cmd)) !== null) {
+      tokens.push(m[1] ?? m[2] ?? m[3]);
+    }
+    return tokens;
+  }
+
+  function validateHandler(handler, ctx, hooksDir) {
+    if (!handler || typeof handler !== 'object' || Array.isArray(handler)) {
+      errors.push(`[hygiene] .agents/hooks.json (${ctx}): handler must be a JSON object`);
+      return;
+    }
+    if (handler.type !== undefined && handler.type !== 'command') {
+      errors.push(`[hygiene] .agents/hooks.json (${ctx}): unsupported handler type '${handler.type}' (only 'command' supported)`);
+    }
+    if (handler.timeout !== undefined && (typeof handler.timeout !== 'number' || !Number.isFinite(handler.timeout) || handler.timeout <= 0)) {
+      errors.push(`[hygiene] .agents/hooks.json (${ctx}): handler timeout must be a positive number`);
+    }
+    if (typeof handler.command !== 'string' || handler.command.trim().length === 0) {
+      errors.push(`[hygiene] .agents/hooks.json (${ctx}): handler must specify a non-empty 'command' string`);
+      return;
+    }
+    const tokens = tokenizeCommand(handler.command);
+    for (let idx = 0; idx < tokens.length; idx += 1) {
+      const tok = tokens[idx];
+      if (tok.startsWith('../') || (idx === 0 && tok.startsWith('./'))) {
+        const resolved = path.resolve(hooksDir, tok);
+        if (!fs.existsSync(resolved)) {
+          errors.push(
+            `[hygiene] .agents/hooks.json (${ctx}): command script target '${tok}' does not exist (resolved from .agents/ to '${toPosix(path.relative(candidateDir, resolved))}')`,
+          );
+        }
+      }
+    }
+  }
+
+  try {
+    const parsedHooks = JSON.parse(fs.readFileSync(hooksJsonPath, 'utf8'));
+    const hooksDir = path.dirname(hooksJsonPath);
+    if (!parsedHooks || typeof parsedHooks !== 'object' || Array.isArray(parsedHooks)) {
+      errors.push('[hygiene] .agents/hooks.json: top-level value must be a JSON object mapping hook names to configs');
+    } else {
+      for (const [hookName, hookCfg] of Object.entries(parsedHooks)) {
+        if (VALID_HOOK_EVENTS.has(hookName) && Array.isArray(hookCfg)) {
+          errors.push(
+            `[hygiene] .agents/hooks.json: top-level key '${hookName}' must be wrapped in a named hook object (e.g. {"studio-guard": {"${hookName}": [...]}})`,
+          );
+          continue;
+        }
+        if (!hookCfg || typeof hookCfg !== 'object' || Array.isArray(hookCfg)) {
+          errors.push(`[hygiene] .agents/hooks.json (${hookName}): named hook config must be a JSON object`);
+          continue;
+        }
+        let eventCount = 0;
+        for (const [key, val] of Object.entries(hookCfg)) {
+          if (key === 'enabled') {
+            if (typeof val !== 'boolean') {
+              errors.push(`[hygiene] .agents/hooks.json (${hookName}.enabled): must be a boolean`);
+            }
+            continue;
+          }
+          if (!VALID_HOOK_EVENTS.has(key)) {
+            errors.push(
+              `[hygiene] .agents/hooks.json (${hookName}.${key}): unknown hook event key (allowed: ${[...VALID_HOOK_EVENTS].join(', ')})`,
+            );
+            continue;
+          }
+          eventCount += 1;
+          if (!Array.isArray(val)) {
+            errors.push(`[hygiene] .agents/hooks.json (${hookName}.${key}): event value must be an array`);
+            continue;
+          }
+          if (FLAT_HOOK_EVENTS.has(key)) {
+            val.forEach((handler, idx) => validateHandler(handler, `${hookName}.${key}[${idx}]`, hooksDir));
+          } else {
+            val.forEach((group, gIdx) => {
+              const gCtx = `${hookName}.${key}[${gIdx}]`;
+              if (!group || typeof group !== 'object' || Array.isArray(group)) {
+                errors.push(`[hygiene] .agents/hooks.json (${gCtx}): matcher group must be an object with 'hooks' array`);
+                return;
+              }
+              if (group.matcher !== undefined && typeof group.matcher !== 'string') {
+                errors.push(`[hygiene] .agents/hooks.json (${gCtx}.matcher): must be a string`);
+              }
+              if (!Array.isArray(group.hooks)) {
+                errors.push(`[hygiene] .agents/hooks.json (${gCtx}.hooks): must be an array of handler objects`);
+                return;
+              }
+              group.hooks.forEach((handler, hIdx) => validateHandler(handler, `${gCtx}.hooks[${hIdx}]`, hooksDir));
+            });
+          }
+        }
+        if (eventCount === 0) {
+          errors.push(`[hygiene] .agents/hooks.json (${hookName}): named hook config must declare at least one valid hook event`);
+        }
+      }
+    }
+  } catch (err) {
+    errors.push(`[hygiene] Failed to parse .agents/hooks.json: ${err.message}`);
+  }
+}
+
 if (errors.length > 0) {
   for (const msg of errors) {
     console.error(msg);
@@ -275,5 +418,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `[hygiene] PASS — Layer 1/adapter purity (${osFiles.length} files), no nested AGENTS/GEMINI.md, and asset/reference provenance verified.`,
+  `[hygiene] PASS — Layer 1/adapter purity (${osFiles.length} files), no nested AGENTS/GEMINI.md, schema/hooks, and asset/reference provenance verified.`,
 );

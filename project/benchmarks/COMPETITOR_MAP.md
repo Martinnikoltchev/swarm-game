@@ -1,42 +1,38 @@
-# Verified Competitor Map
+# Verified Competitor Map (Objective Market Reference)
 
-> **Evidence Hygiene Standard:** Every entry carries a confidence tag (`[H]` = primary store/dev page verified, `[M]` = reputable secondary analytics/guide, `[L]` = estimate) and verification date. Never cite internal memos as primary evidence. Checked **2026-12-31**.
+> **Evidence Hygiene Standard:** Purely objective external market facts—zero internal design positioning (positioning lives in `project/spec/GAME_DESIGN.md` so blind judges stay uncontaminated). Every entry carries a confidence tag (`[H]` = primary store/dev page verified, `[M]` = reputable secondary analytics/guide, `[L]` = estimate) and verification date. Checked **2026-12-31**.
 
 ---
 
-## 1. Anchor Design Benchmarks & Nearest Direct Rivals
+## 1. Anchor Genre Benchmarks & Nearest Direct Rivals
 
-### AutoBeast Survivors *(Melonsaur — Nearest Solo Auto-Battler Survivor)* `[H]`
+### AutoBeast Survivors *(Melonsaur — Solo Auto-Battler Survivor)* `[H]`
 - **Sources:** Steam App `5183810` / Demo `5559980` (Demo launched Dec 4, 2026; full release 2027); dev post on `r/AutoBattler` (Nov 2026).
-- **What It Does:** **Single-player ONLY.** Active Pack Leader + auto-fighting beast pack + bosses. Leveling up pops a Market Stall with buy/reroll/freeze + **TFT-style interest**; `3-of-a-kind` merges evolve attacks; pairs of `3★` beasts fuse into new creatures keeping both tribes/elements; Sanctuary meta + Difficulty I–V. *Warning:* opening a full shop at every level-up stretches "20-minute" runs past an hour in observed play.
-- **Our Wedge:** **1–4P online co-op**, Hero↔Band **Charging Chorus Light**, **bounded League-Swarm maps with interactive devices**, **Level-Up Payload Slotting + Hot Kiln Guardian Rolling** (avoiding 60-min shop drag), and sunlit kiln-craft dignity vs. cartoon beast stampedes.
+- **Observed Design & Reception:** **Single-player ONLY.** Active Pack Leader + auto-fighting beast pack + bosses. Leveling up pops a Market Stall with buy/reroll/freeze + TFT-style interest; `3-of-a-kind` merges evolve attacks; pairs of `3★` beasts fuse into new creatures keeping both tribes/elements; Sanctuary meta + Difficulty I–V. *Observed friction:* opening a full shop at every level-up stretches "20-minute" runs past an hour in observed play.
 
-### Blood of Rome *(Dec 8, 2026 — Proven Online Co-op Squad Survivor)* `[H]`/`[M]`
+### Blood of Rome *(Dec 8, 2026 — Online Co-op Squad Survivor)* `[H]`/`[M]`
 - **Sources:** Steam App `2659460` (`$9.99`, Single-player + Online Co-op, AI Generated Content Disclosure) `[H]`; Raijin estimates (`~18.5K` copies / `~$148K` gross in 3 weeks, 1,430 peak CCU) `[M]`.
 - **Reviews:** **92% Very Positive** (~735–756 reviews as of Dec 30, 2026) `[H]`.
-- **What Players Love & Complain About:** Players love watching their Roman legion grow and commanding it in co-op. Top negative reviews complain it is **far too easy with cheap upgrades and weak strategic tension**, one formation dominates, units feel too alike, and soldiers don't coordinate cleanly on bosses `[H]`.
-- **Our Wedge:** Deep **Level-Up Payload Slotting, Hot Kiln Guardian-Piece Gild-Fusing, Sideboard & Single-Slot Shards**, genuinely hard League-Swarm tension, ordered **Charging Chorus Light** synergies, and sunlit 2.5D craft vs. dark Roman pixels.
+- **Observed Strengths & Complaints:** Players love watching their Roman legion grow and commanding it in co-op. Top negative reviews complain it is **far too easy with cheap upgrades and weak strategic tension**, one formation dominates, units feel too alike, and soldiers don't coordinate cleanly on bosses `[H]`.
 
 ### Centuria Arena *(Kalemodo, Dec 17, 2026 — 4P Co-op 5-Hero Squad Survivor)* `[H]`
-- **Sources:** Steam App `5647880` (released Dec 17, 2026; Online Co-op added Dec 25, 2026 via v1.4.0; rapid patches through v1.8.3 Dec 29; almost no reviews yet) `[H]`.
-- **What It Does:** Up to 4 players leading up to 5 heroes each (20 friendly bodies on screen), 12 classes → 24 subclasses, 108 augments, 30-minute runs, rejoin co-op & host skins.
-- **Our Wedge:** Punchy **~15-minute** combat runs, true **Payload Slotting + Hot Kiln Guardian-Piece economy**, **Zero-Puddle + 5-Tier Readability** engineered for 20 bodies, and cohesive sunlit IP vs. generic fantasy UI.
+- **Sources:** Steam App `5647880` (released Dec 17, 2026; Online Co-op added Dec 25, 2026 via v1.4.0; rapid patches through v1.8.3 Dec 29; low review count at check) `[H]`.
+- **Observed Design:** Up to 4 players leading up to 5 heroes each (20 friendly bodies on screen), 12 classes → 24 subclasses, 108 augments, 30-minute runs, rejoin co-op & host skins.
 
 ### Undead Night Crew *(Dummy Dojo, Planned Jan 6, 2027 — 4P Co-op Crew Survivor)* `[H]`
 - **Sources:** Steam App `4081820` (Demo live; 1–4P Online Co-op + Cross-Platform Multiplayer; releasing Jan 6, 2027) `[H]`.
-- **What It Does:** 4-player online co-op bullet heaven where each player recruits an auto-attacking undead cleaning crew with varied follow patterns and boss shifts.
-- **Our Wedge:** Deep **auto-battler drafting, merging & Surge economy**, **known choreographed Bosses**, and sunlit League/Hearthstone adventure vs. night-shift zombie comedy.
+- **Observed Design:** 4-player online co-op bullet heaven where each player recruits an auto-attacking undead cleaning crew with varied follow patterns and boss shifts.
 
 ### League of Legends: Swarm *(Riot Games — Map, Difficulty & Progression Benchmark)* `[H]`/`[M]`
 - **Sources:** Riot Games Tech Blog (*The Tech Behind Swarm*, Jul 25, 2025) `[H]`; Mobalytics/MOBAFire guides `[M]`.
-- **What Worked:** 4 distinct bounded maps with unique mechanics & bosses (*Warehouse* Healing Fountain/Rek'Sai, *Outskirts* Ion Cannon/Briar, *Lab* Freeze Bombs/Bel'Veth, *Beachhead* Artillery/Aatrox); 15-min edge-in flowfield waves (~550–1,000 mobs); **genuinely hard Run-1 progression** with Meta-Gold & milestone unlocks; clean independent 1–4P co-op. Riot's server-authoritative CPU blowup (2.5× projection) + interpolation desyncs `[H]` directly validate our deterministic input-lockstep model.
-- **What to Beat:** Rigid 1-to-1 weapon+passive rails, solved Extreme meta, opaque scaling tooltips, and zero TFT shop/bench/merge depth.
+- **Observed Strengths:** 4 distinct bounded maps with unique mechanics & bosses (*Warehouse* Healing Fountain/Rek'Sai, *Outskirts* Ion Cannon/Briar, *Lab* Freeze Bombs/Bel'Veth, *Beachhead* Artillery/Aatrox); 15-min edge-in flowfield waves (~550–1,000 mobs); **genuinely hard Run-1 progression** with Meta-Gold & milestone unlocks; clean independent 1–4P co-op. Riot's tech post notes server-authoritative 1,000-mob CPU blowup (2.5× projection) + interpolation desyncs `[H]`.
+- **Observed Weaknesses:** Rigid 1-to-1 weapon+passive rails, solved Extreme meta, opaque scaling tooltips, and no auto-battler shop/bench/merge depth.
 
 ---
 
 ## 2. Broader Verified Genre Landscape (Checked 2026-12-30/31)
 
-| Game | Platform & Co-op | Verified Score / Traction | Conf. | Takeaway |
+| Game | Platform & Co-op | Verified Score / Traction | Conf. | Market Takeaway |
 | :--- | :--- | :--- | :---: | :--- |
 | **Brotato** | PC/Console/Mob · Local Co-op only *(no official online co-op)* | **96% OP** (~125K+ reviews; ~15h median `[L]`) | `[H]`/`[L]` | Crisp shop/lock/merge benchmark; no official online co-op; dark cramped arena box. |
 | **The Spell Brigade** | PC/PS5 · 1–4P Online Co-op | **87% VP** (5,859 EN / 13K+ all); **1M+ EA players** | `[H]`/`[M]` | Proves massive demand for online co-op bullet heaven with friends; thinner solo depth. |

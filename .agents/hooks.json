@@ -1,0 +1,23 @@
+{
+  "studio-guard": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ../studio-os/harness/hook-guard.mjs",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command|invoke_subagent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../studio-os/harness/hook-guard.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

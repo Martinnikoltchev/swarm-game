@@ -24,22 +24,26 @@
    - Schema-versioned local saves (`SaveEnvelope { save_version: 1, local_profile_id, ... }`) with lossless forward migrations and JSON export/import (Safari can evict unvisited site storage after 7 days), allowing future Steam/Discord identity linking without progress loss.
 5. **Controller-First Draft & HUD Architecture**
    - Level-Up payload trays, Hot Kiln rolling, Sideboard management, Chorus reordering, and Title/Pause/End screens use a real **2D focus-zone state machine** supporting **gamepad (Steam Deck) + keyboard + mouse** equally, with modal-gated hotkeys (no accidental mid-run wipe keys), verified via real-input E2E in `game/checks/verify-browser.py`.
-6. **Renderer Follows Art (`RenderState` Boundary)**
+6. **Renderer Follows Art (`RenderState` Boundary & Target-GPU Decoupling)**
    - `sim-core` emits pure renderer-agnostic `RenderState` + `SimEvents`, consumed behind clean **`ArenaRenderer`** and **`PortraitProvider`** interfaces so `game/apps/web` never couples gameplay/UI to one graphics backend.
-   - Default renderer: **zero-dep WebGL2 2.5D stylized cel/glaze/lighting shaders + baked `$0` sprite/portrait atlases** (retiring both 20,000-LOC procedural Canvas 2D Bezier monoliths and unverified offline npm `Three.js` assumptions). Verified offline today in headless Chrome 158 (`webgl2: true`, `webgl1: false`), and judged blind against external mood/rival references before scaling content.
+   - Default renderer: **zero-dep WebGL2 2.5D stylized cel/glaze/lighting shaders + baked `$0` sprite/portrait atlases** (verified offline in headless Chrome 158: `webgl2: true`, `webgl1: false`).
+   - **Software SwiftShader vs. Target PC GPU Decoupling:** Headless CI runs WebGL2 over CPU SwiftShader. Separate headless software stall guards (`verify-browser.py` software ceiling) from target PC GPU budgets—**never downgrade real GPU shaders, lighting, or visual fidelity to appease software SwiftShader frame times.**
+7. **Game Metadata Contract (`getGameContract()`) for $O(1)$ Scaling Verification**
+   - Expose a lightweight read-only `getGameContract()` surface on the live web runtime returning active rosters and metadata (`GUARDIAN_ORDER`, `PAYLOAD_ORDER`, `ELEMENTAL_COMBO_TABLE`, `ARENA_PROPS`, screens, and control bindings).
+   - Layer 3 verifiers (`eval-bots.mjs`, `check-asset-cohorts.mjs`, `verify-browser.py`, and cold-eyes `playtest-cold.py`) consume `getGameContract()` and `sim-core` catalogs dynamically instead of duplicating hardcoded entity lists, so verification scales $O(1)$ across 25+ guardians, 4 maps, and new Heroes.
 
 ---
 
 ## 2. Reversible Strong Defaults
 
 - **Desktop Packaging:** **Electron** (pinned version + isolated Steam platform interface + overlay smoke test per release, deferred until `v0.7`) over Tauri.
-- **Full Spatial Multi-Tier Bot Matrix (`game/checks/eval-bots.mjs`):** Evaluate economy, difficulty, and pacing directly on full spatial `sim-core` across skill tiers (`afk_idle`, `no_band_kiter`, `casual_novice`, `skilled_synergy` positive winnability canary, `random_drafter` Draft-Impact Swap control)—never rely on hardcoded abstract approximations.
-- **Protocol-Invariant Verification + Compact `protocol-lock.json`:** Generate deterministic replays on the fly covering every player command with semantic state-mutation assertions + `deepStrictEqual` round-trips, paired with a `~2 KB` `game/packages/sim-core/protocol-lock.json` (co-located with sim rules for atomic updates while protected `game/checks/verify-replay-vault.mjs` enforces complete golden traces and exact hashes)—eliminating multi-MB JSON replay vaults and 3-PR dual-vault ceremony.
-- **Performance Targets:** Steam Deck, integrated-GPU laptop, and mid-range phone later; watch **500–1,000 enemy spatial scaling** and **4-player VFX overdraw** via WebGL2 instancing and live `rAF` frame-time p95/p99 sensors.
-- **AI Asset License Hygiene:** Keep generators in `game/content/recipes/`, shipped baked assets in `game/content/baked/`, scratch tries in gitignored `game/content/drafts/`, and log every shipped or reference visual/audio/font asset immediately in `game/content/ASSETS.md` with exact source/tool/terms. Commercial licensing (including EU/UK) and Steam AI-disclosure attestation belong **strictly to the Founder**.
+- **Contract-Driven Spatial Bot Portfolio (`game/checks/eval-bots.mjs`):** Evaluate economy, difficulty, and pacing on full spatial `sim-core` across dynamic strategic archetypes (`t1_rush`, `econ_pivot`, `combo_line_order`, `greedy_no_roll`), `random_drafter`, failure canaries (`afk_idle`, `no_band_kiter`), and an exploit canary—emitting sanitized `--judge-summary` Per-Minute Pacing EKGs and enforcing a healthy non-trivial skilled winnability floor.
+- **Protocol-Invariant Verification + Compact `protocol-lock.json`:** Generate deterministic replays on the fly covering every player command with semantic state-mutation assertions + `deepStrictEqual` round-trips, paired with co-located `game/packages/sim-core/protocol-lock.json` (requiring upfront `protocol_shift: expected` in brief/Issue whenever `protocolHash` intentionally changes).
+- **Performance Targets & Modular Decomposition:** Target Steam Deck, integrated-GPU laptops, and PC GPUs first (watching 500–1,000 enemy spatial scaling and 4P VFX overdraw). Decompose monoliths (>2,000 LOC) via behavior-preserving refactors before layering major systems on top.
+- **AI Asset License Hygiene:** Keep deterministic/patchable generators in `game/content/recipes/`, shipped baked assets in `game/content/baked/`, scratch tries in gitignored `game/content/drafts/`, and log every shipped visual/audio/font asset immediately in `game/content/ASSETS.md` with exact source/tool/terms. Commercial licensing (including EU/UK) and Steam AI-disclosure attestation belong **strictly to the Founder**.
 
 ---
 
 ## 3. Verified Platform Realities
 
-Primary-verified cloud VM, browser, CI, and sensory realities moved to Layer 1 at **`studio-os/PLATFORM.md`** so they stay 100% reusable across games and appendable on any round without a standalone protected PR. Read `studio-os/PLATFORM.md` before assuming offline tooling, WebGL, GitHub release upload, or agent sensory capabilities.
+Primary-verified cloud VM, browser, CI, and sensory realities live in re-firewalled Layer 1 at **`studio-os/PLATFORM.md`** so they stay 100% reusable across games and protected from game PRs. Read `studio-os/PLATFORM.md` before assuming offline tooling, WebGL/SwiftShader behavior, media capture, or Gmail delivery rules.

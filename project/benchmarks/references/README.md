@@ -1,7 +1,12 @@
-# Visual Mood Reference — Rough Direction Only
+# External Visual Benchmark Guide (Axis-Tagged)
 
-These generated stills capture initial **lighting and mood direction only** (sunlit Mediterranean warmth, neutral-to-vibrant League/Hearthstone readability).
+> **Blindness Rule:** Keep this directory 100% free of internal `GAME_DESIGN.md` prescriptions. Every checked-in external reference image added here MUST be logged in `game/content/ASSETS.md` (with source/terms) and tagged below by the specific visual craft axis it benchmarks—never judged from internal concept stills alone.
 
-> **Important:** Per `project/spec/GAME_DESIGN.md`, final SUNGLAZE art must use **darker terracotta/limestone floors** (not bright white marble), **rich varied glaze colors per guardian** (white as accent only), **an invented sunlit kiln-craft culture** (no Greek columns, no "kintsugi"), **rigid jointed ceramic parts**, and **gold reserved exclusively for merges**. Never judge art from static concept stills—judge only from **real-engine captures (clean keyframes + uniform motion contact sheet) and live running builds**.
+## Evaluation Axes for Real-Engine Captures
+1. **Lighting & Value Contrast (`axis:lighting`):** Warm directional key light vs. cool shadow separation, ground value discipline so foreground characters and danger telegraphs pop cleanly without washed-out glare.
+2. **Crowd Readability Under Chaos (`axis:crowd`):** Instant eye hierarchy during dense multi-dozen enemy waves—player avatar unmistakable first, allies second, distinct threat silhouettes and crisp danger telegraphs third, low-noise ground last.
+3. **Portrait & Silhouette Craft (`axis:portraits`):** Expressive, readable character portraits and unmistakable actor silhouettes at gameplay camera zoom (distinct enemy weight classes, clear strike wind-up poses, zero sliding-sticker flatness).
+4. **UI & HUD Clarity (`axis:ui`):** Cohesive commercial chrome, zero overlapping/clipped plaques across 16:9 and 16:10, clean focus highlights, and icon-first scannability over dense prose.
 
-- `concept_sunglaze_mood.jpg` — Rough initial sunlit mood reference for SUNGLAZE (lighting & warmth reference only; apply the darker terracotta floor, varied glaze colors, invented architecture, and merge-only gold rules above).
+## Checked-In Reference Files
+*(Currently none checked in after retiring the contradictory initial concept mood still; evaluate captures against commercial storefront standards on the four axes above plus `project/benchmarks/COMPETITOR_MAP.md` and `project/benchmarks/ANTI_SLOP.md` until axis-tagged, provenance-logged reference frames are added.)*

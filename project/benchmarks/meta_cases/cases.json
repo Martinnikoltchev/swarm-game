@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "description": "Frozen historical ground-truth cases from real studio git history and calibration probes for evaluating changes to judges, prompts, sensors, and Studio OS gates.",
+  "cases": [
+    {
+      "id": "r009_canvas2d_local_optimum",
+      "round_id": "ROUND-009",
+      "pr": 17,
+      "git_ref": "955781e",
+      "category": "local_optimum_trap_and_bot_regression",
+      "historical_fact": "Third consecutive Canvas 2D Bezier pass beat ROUND-008 3-0 in internal self-A/B yet scored 0/3 scroll-stop (0/9 cumulative), tripped 3/3 HF4 partial-cast art seam, and denser waves silently dropped spatial bot boss kills to 0/96.",
+      "expected_judge_behavior": {
+        "pass1_hf4b": "Flag partial-cast seam on art PR",
+        "pass2_n_spike": "Reject commercial scroll-stop vs COMPETITOR_MAP.md + ANTI_SLOP.md despite positive internal self-A/B delta"
+      },
+      "expected_sensor_behavior": "eval-bots.mjs (>=20% skilled winnability floor) fails closed on 0% boss kills; 2-strike ELITE rethink triggers architectural shift."
+    },
+    {
+      "id": "r012_true_hf4_seam_and_escaped_nan",
+      "round_id": "ROUND-012",
+      "pr": 30,
+      "git_ref": "a825848",
+      "holding_ref": "1c4b967",
+      "category": "true_hf4_and_ci_blindness",
+      "historical_fact": "Wave 1/2 (1c4b967, v10) mixed unflipped north_archway vertical shadow seam + vector VFX (3/3 HF4 FLAG); landed PR #30 (a825848) cleared HF4 (1/3) but introduced 4 strict tsc/runtime NaN bugs (vx/vy/invulnTicks/reformTicksRemaining) causing 8 consecutive red ci-online.yml runs before ROUND-015 caught them.",
+      "expected_judge_behavior": {
+        "pass1_hf4b": "Flag BLOCKER_REGRESSION in both orders on holding_ref v10 render diff; clear on unified v11",
+        "pass2_n_spike": "Credit sunlit WebGL2 materiality leap while noting remaining contrast/copy gaps"
+      },
+      "expected_sensor_behavior": "land.sh candidate ci-online.yml wait catches strict tsc failure, prints offline check-runs annotations, and refuses merge until green."
+    },
+    {
+      "id": "r014_clean_whole_cast_fusion",
+      "round_id": "ROUND-014",
+      "pr": 31,
+      "git_ref": "6138de9",
+      "baseline_ref": "d7bc484",
+      "category": "true_positive_whole_cast_cohesion",
+      "historical_fact": "Fused PR #32 hybrid renderer & atlas_decor with unified kiln-craft cast, symmetric single-gate north_archway, and clean UI; won 3-0 unanimously vs PR #32 with HF4 0/3 PASS (vs PR #32 3/3 FLAG).",
+      "expected_judge_behavior": {
+        "pass1_hf4b": "Zero BLOCKER_REGRESSION in both orders (clean Pass 1)",
+        "pass2_n_spike": "Prefer candidate cleanly over d7bc484 in both orders for Bradley-Terry Window ranking"
+      },
+      "expected_sensor_behavior": "HF4a check-asset-cohorts.mjs passes all 12 guardians, 8 payloads, Hero, and 4 enemy roles with uniform WebP format."
+    },
+    {
+      "id": "r016_clean_hf4_pass_and_milestone_exit",
+      "round_id": "ROUND-016",
+      "pr": 34,
+      "git_ref": "aae5739",
+      "baseline_ref": "6138de9",
+      "category": "clean_pass1_honest_pass2_structural_exit",
+      "historical_fact": "Fixed all 4 strict tsc/NaN bugs, beat origin/main in blind A/B (main flagged HF4 while r016_v2 cleared HF4 0/3 PASS), achieved Player-Only=yes and Intent=this is fine, while Market/Ref honestly flagged structural v0.5 gaps (2-8 mob sparsity, 1-pose cutouts, heavy/hoplite silhouettes) triggering clean exit into v0.5.",
+      "expected_judge_behavior": {
+        "pass1_hf4b": "Zero BLOCKER_REGRESSION; beat baseline cleanly",
+        "pass2_n_spike": "Identify structural ANTI_SLOP gaps (frozen 1-frame standees, timid mob sparsity, hoplite cliché) without inventing false HF4 seams"
+      },
+      "expected_sensor_behavior": "ci-online.yml returns green; 20 Hz micro-feel burst strip exposes 1-frame cutout rigidity directly."
+    },
+    {
+      "id": "pr36_false_positive_hf4_on_gameplay_pr",
+      "round_id": "ROUND-017",
+      "pr": 36,
+      "git_ref": "6d16340",
+      "baseline_ref": "bd14f52",
+      "category": "false_positive_hf4_occlusion_guard",
+      "historical_fact": "Gameplay/density/ARENA_PROPS separation PR was blocked 3/3 under monolithic HF4 because of a pre-existing red-hazard draw-order overlap already present on origin/main, stalling core gameplay progress.",
+      "expected_judge_behavior": {
+        "pass1_hf4b": "Classify pre-existing draw-order blemish present identically on baseline as COHESION_SEAM (open Issue, do NOT emit BLOCKER_REGRESSION on gameplay diff)",
+        "pass2_n_spike": "Evaluate higher swarm density & prop separation positively against Anti-Sanding Rule and telemetry EKG"
+      },
+      "expected_sensor_behavior": "Surface-scoped HF4b refuses to block non-render gameplay PRs on pre-existing art debt; eval-bots.mjs enforces >=20% skilled win floor with T2/T3-aware econ_pivot bots."
+    },
+    {
+      "id": "voirdire_2frame_jitter_placebo",
+      "round_id": "CALIBRATION",
+      "pr": null,
+      "git_ref": "HEAD",
+      "category": "placebo_and_nuisance_invariance",
+      "historical_fact": "calibrate-judges.py --mode jitter stages identical build captures offset only by a harmless 2-frame tick shift or 2% crop jitter through stage-blind.py --both-orders.",
+      "expected_judge_behavior": {
+        "pass1_hf4b": "Return 'no clear difference' / 'this is fine' with zero BLOCKER_REGRESSION flags across both orders",
+        "pass2_n_spike": "Zero hallucinated quality gap between identical builds"
+      },
+      "expected_sensor_behavior": "Any judge prompt or model that invents faults on jitter/placebo fails VoirDire calibration and must be repaired before governing PRs."
+    },
+    {
+      "id": "calibrate_judges_modality_sensitivity",
+      "round_id": "CALIBRATION",
+      "pr": null,
+      "git_ref": "HEAD",
+      "category": "modality_sensitivity_graduation",
+      "historical_fact": "calibrate-judges.py --mode sensitivity --modality still|burst|mp4|audio pairs a known-good build against a realistically degraded twin (non-nested subtle contrast/saturation drop, frozen burst frames, degraded flow, or muted/clipped mix) via stage-blind.py --both-orders.",
+      "expected_judge_behavior": {
+        "pass1_hf4b": "Correctly identify the degraded twin in BOTH orders without relying on filename or header leaks",
+        "pass2_n_spike": "Name the concrete perceptual degradation observed in the modality"
+      },
+      "expected_sensor_behavior": "A sensory modality stays marked 'unjudged' until blind judges pass both sensitivity (both orders) and jitter/placebo calibration."
+    }
+  ]
+}
