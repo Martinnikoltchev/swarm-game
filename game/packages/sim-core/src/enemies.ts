@@ -1,4 +1,4 @@
-import { COMBAT_CONSTANTS, ECONOMY_RULES } from './catalog.js';
+import { ARENA_PROPS, COMBAT_CONSTANTS, ECONOMY_RULES } from './catalog.js';
 import {
   detAbs,
   detAtan2,
@@ -25,6 +25,7 @@ import type {
   GuardianAttackShape,
   GuardianState,
   HazardRingState,
+  KilnState,
   LossCause,
   PillarState,
   PlayerState,
@@ -84,6 +85,49 @@ export function separateFromPillars(
 }
 
 /**
+ * Separates a body from all solid Map 1 terrain circles (pillars, kilns, and ARENA_PROPS).
+ * Returns true if any obstacle pushed the entity, enabling tangential wall-slide steering.
+ */
+export function separateFromObstacles(
+  entity: { x: number; y: number; radius: number },
+  pillars: readonly PillarState[],
+  kilns: readonly KilnState[],
+  props = ARENA_PROPS,
+): { pushed: boolean; normalX: number; normalY: number } {
+  let pushed = false;
+  let lastNx = 0;
+  let lastNy = 0;
+  const applyCircleList = (list: ReadonlyArray<{ readonly x: number; readonly y: number; readonly radius: number }>): void => {
+    for (let i = 0; i < list.length; i += 1) {
+      const o = list[i]!;
+      const dx = entity.x - o.x;
+      const dy = entity.y - o.y;
+      const d = detHypot(dx, dy);
+      const minSep = entity.radius + o.radius;
+      if (d > 1e-4 && d < minSep) {
+        const nx = dx / d;
+        const ny = dy / d;
+        const push = minSep - d;
+        entity.x = cleanZero(entity.x + nx * push);
+        entity.y = cleanZero(entity.y + ny * push);
+        pushed = true;
+        lastNx = nx;
+        lastNy = ny;
+      } else if (d <= 1e-4) {
+        entity.x = cleanZero(entity.x + minSep);
+        pushed = true;
+        lastNx = 1;
+        lastNy = 0;
+      }
+    }
+  };
+  applyCircleList(pillars);
+  applyCircleList(kilns);
+  applyCircleList(props);
+  return { pushed, normalX: lastNx, normalY: lastNy };
+}
+
+/**
  * Spawns XP, Gold, or Shard drops.
  * When drops.length >= 64, excess XP/Gold is folded into the nearest same-kind drop
  * across the arena (with deterministic ID tie-break) so currency is NEVER lost.
@@ -119,11 +163,17 @@ export function spawnDrop(
   const spread = kind === 'shard' ? 18 : 10;
   const ox = detCos(offsetAngle) * spread;
   const oy = detSin(offsetAngle) * spread;
+  const dropPos = {
+    x: detClamp(x + ox, -SIM_ARENA_HALF_WIDTH + 28, SIM_ARENA_HALF_WIDTH - 28),
+    y: detClamp(y + oy, -SIM_ARENA_HALF_HEIGHT + 28, SIM_ARENA_HALF_HEIGHT - 28),
+    radius: 14,
+  };
+  separateFromObstacles(dropPos, state.pillars, state.kilns, ARENA_PROPS);
   state.drops.push({
     id: state.nextEntityId++,
     kind,
-    x: detClamp(x + ox, -SIM_ARENA_HALF_WIDTH + 28, SIM_ARENA_HALF_WIDTH - 28),
-    y: detClamp(y + oy, -SIM_ARENA_HALF_HEIGHT + 28, SIM_ARENA_HALF_HEIGHT - 28),
+    x: detClamp(dropPos.x, -SIM_ARENA_HALF_WIDTH + 28, SIM_ARENA_HALF_WIDTH - 28),
+    y: detClamp(dropPos.y, -SIM_ARENA_HALF_HEIGHT + 28, SIM_ARENA_HALF_HEIGHT - 28),
     amount,
     ageTicks: 0,
   });
@@ -144,7 +194,7 @@ export function pickEdgePosition(
 
   // Bias most rim spawns ahead of sustained movement so endless linear kiting runs into courtyard packs.
   const spd = detHypot(moveVx, moveVy);
-  const useLead = spd > 80 && nextRngFloat(rng) < 0.66;
+  const useLead = spd > 80 && nextRngFloat(rng) < 0.68;
   let preferredSide = -1;
   if (useLead) {
     if (detAbs(moveVx) >= detAbs(moveVy)) {
@@ -214,10 +264,12 @@ export function spawnEnemy(
           ? 20
           : 16
         : role === 'thrower'
-          ? elapsedSec >= 180
+          ? elapsedSec >= 300
             ? 5
             : 4
-          : 2;
+          : elapsedSec >= 420
+            ? 2
+            : 1;
   const pos = overridePos ?? pickEdgePosition(rng, refX, refY, radius + 12, moveVx, moveVy);
   const dx = refX - pos.x;
   const dy = refY - pos.y;
@@ -533,9 +585,9 @@ export function pruneDefeatedEnemies(state: SimState, rng: { state: number }): v
         spawnDrop(state, 'shard', e.x, e.y, 1, 0.4);
         spawnDrop(state, 'gold', e.x, e.y, ECONOMY_RULES.goldBossBreak, 2.2);
         spawnDrop(state, 'xp', e.x, e.y, ECONOMY_RULES.xpBossBreak, -1.5);
-        // Phase 1 reinforcement wave: 4 Swarmers + 1 Thrower
-        for (let s = 0; s < 4 && swarmerCount < 46; s += 1) {
-          const ang = (s / 4) * 6.283185 + 0.4;
+        // Phase 1 reinforcement wave: 6 Swarmers + 1 Thrower
+        for (let s = 0; s < 6 && swarmerCount < 64; s += 1) {
+          const ang = (s / 6) * 6.283185 + 0.4;
           pendingSummons.push({
             role: 'swarmer',
             x: detClamp(e.x + detCos(ang) * 165, -SIM_ARENA_HALF_WIDTH + 32, SIM_ARENA_HALF_WIDTH - 32),
@@ -543,7 +595,7 @@ export function pruneDefeatedEnemies(state: SimState, rng: { state: number }): v
           });
           swarmerCount += 1;
         }
-        if (throwerCount < 5) {
+        if (throwerCount < 4) {
           pendingSummons.push({
             role: 'thrower',
             x: detClamp(e.x + 205, -SIM_ARENA_HALF_WIDTH + 36, SIM_ARENA_HALF_WIDTH - 36),
@@ -569,7 +621,7 @@ export function pruneDefeatedEnemies(state: SimState, rng: { state: number }): v
         spawnDrop(state, 'shard', e.x, e.y, 1, 1.2);
         spawnDrop(state, 'gold', e.x, e.y, ECONOMY_RULES.goldBossBreak, -0.6);
         spawnDrop(state, 'xp', e.x, e.y, ECONOMY_RULES.xpBossBreak, 2.8);
-        // Phase 2 overdrive summons: 1 Heavy (if < 2) + 4 Swarmers
+        // Phase 2 overdrive summons: 1 Heavy (if < 2) + 6 Swarmers
         if (heavyCount < 2) {
           pendingSummons.push({
             role: 'heavy',
@@ -578,8 +630,8 @@ export function pruneDefeatedEnemies(state: SimState, rng: { state: number }): v
           });
           heavyCount += 1;
         }
-        for (let s = 0; s < 4 && swarmerCount < 48; s += 1) {
-          const ang = (s / 4) * 6.283185 + 1.1;
+        for (let s = 0; s < 6 && swarmerCount < 70; s += 1) {
+          const ang = (s / 6) * 6.283185 + 1.1;
           pendingSummons.push({
             role: 'swarmer',
             x: detClamp(e.x + detCos(ang) * 168, -SIM_ARENA_HALF_WIDTH + 32, SIM_ARENA_HALF_WIDTH - 32),
@@ -646,9 +698,17 @@ export function pruneDefeatedEnemies(state: SimState, rng: { state: number }): v
     const anchor = state.players.find((p) => p.alive) ?? state.players[0]!;
     for (let i = 0; i < pendingSummons.length; i += 1) {
       const s = pendingSummons[i]!;
-      state.enemies.push(
-        spawnEnemy(rng, state.nextEntityId++, s.role, anchor.hero.x, anchor.hero.y, { x: s.x, y: s.y }, elapsedSec),
+      const spawned = spawnEnemy(
+        rng,
+        state.nextEntityId++,
+        s.role,
+        anchor.hero.x,
+        anchor.hero.y,
+        { x: s.x, y: s.y },
+        elapsedSec,
       );
+      separateFromObstacles(spawned, state.pillars, state.kilns, ARENA_PROPS);
+      state.enemies.push(spawned);
     }
   }
 }
@@ -700,19 +760,38 @@ export function updateHazards(state: SimState): void {
 }
 
 export function spawnWaveEnemies(state: SimState, elapsedSec: number, rng: { state: number }): void {
-  const playerExtra = (state.players.length - 1) * 4;
+  const playerExtra = (state.players.length - 1) * 8;
+  // Gentle ~12s surge pulse every 60s after 1:50 once the player's band has grown
+  const inMiniSurge = elapsedSec >= 110 && !state.bossSpawned && detFloor(elapsedSec) % 60 < 12;
+  const surgeBonus = inMiniSurge ? 10 : 0;
   const maxSwarmers =
-    (elapsedSec < 20
-      ? 12
-      : elapsedSec < 75
+    (state.bossSpawned
+      ? 44
+      : elapsedSec < 16
         ? 18
-        : elapsedSec < 150
-          ? 24
-          : elapsedSec < 230
-            ? 28
-            : 32) + playerExtra;
-  const maxThrowers = elapsedSec < 22 ? 1 : elapsedSec < 55 ? 2 : elapsedSec < 140 ? 3 : 4;
-  const maxHeavies = elapsedSec < 40 ? 1 : elapsedSec < 125 ? 2 : 3;
+        : elapsedSec < 50
+          ? 34
+          : elapsedSec < 95
+            ? 48
+            : elapsedSec < 180
+              ? 64
+              : elapsedSec < 360
+                ? 78
+                : elapsedSec < 540
+                  ? 92
+                  : 108) +
+    surgeBonus +
+    playerExtra;
+  const maxThrowers = state.bossSpawned
+    ? 3
+    : elapsedSec < 22
+      ? 1
+      : elapsedSec < 75
+        ? 2
+        : elapsedSec < 240
+          ? 3
+          : 4;
+  const maxHeavies = elapsedSec < 50 ? 1 : elapsedSec < 180 ? 2 : 3;
 
   let swarmerCount = 0;
   let throwerCount = 0;
@@ -732,46 +811,75 @@ export function spawnWaveEnemies(state: SimState, elapsedSec: number, rng: { sta
 
   state.swarmerSpawnTimerTicks -= 1;
   if (state.swarmerSpawnTimerTicks <= 0) {
-    state.swarmerSpawnTimerTicks =
-      elapsedSec < 20 ? 58 : elapsedSec < 75 ? 40 : elapsedSec < 150 ? 30 : 24;
+    const baseCd = state.bossSpawned
+      ? 48
+      : elapsedSec < 16
+        ? 56
+        : elapsedSec < 50
+          ? 38
+          : elapsedSec < 95
+            ? 36
+            : elapsedSec < 180
+              ? 34
+              : elapsedSec < 360
+                ? 30
+                : elapsedSec < 540
+                  ? 28
+                  : 26;
+    state.swarmerSpawnTimerTicks = inMiniSurge ? detMax(20, baseCd - 3) : baseCd;
     if (swarmerCount < maxSwarmers) {
+      const targetPack = state.bossSpawned
+        ? 2
+        : elapsedSec < 14
+          ? 1
+          : elapsedSec < 18
+            ? 2
+            : elapsedSec < 95
+              ? 3
+              : elapsedSec < 360
+                ? 4
+                : 5;
+      const packSize = detMin(targetPack + (inMiniSurge ? 2 : 0), maxSwarmers - swarmerCount);
       const lead = spawnEnemy(rng, state.nextEntityId++, 'swarmer', refX, refY, undefined, elapsedSec, refVx, refVy);
+      separateFromObstacles(lead, state.pillars, state.kilns, ARENA_PROPS);
       state.enemies.push(lead);
-      if (elapsedSec >= 28 && swarmerCount + 1 < maxSwarmers) {
-        const pairX = detClamp(
-          lead.x + (nextRngFloat(rng) - 0.5) * 44,
+      for (let pi = 1; pi < packSize; pi += 1) {
+        const ang = (pi / packSize) * 6.283185 + nextRngFloat(rng) * 0.6;
+        const dist = 26 + nextRngFloat(rng) * 42;
+        const px = detClamp(
+          lead.x + detCos(ang) * dist,
           -SIM_ARENA_HALF_WIDTH + 24,
           SIM_ARENA_HALF_WIDTH - 24,
         );
-        const pairY = detClamp(
-          lead.y + (nextRngFloat(rng) - 0.5) * 44,
+        const py = detClamp(
+          lead.y + detSin(ang) * dist,
           -SIM_ARENA_HALF_HEIGHT + 24,
           SIM_ARENA_HALF_HEIGHT - 24,
         );
-        state.enemies.push(
-          spawnEnemy(rng, state.nextEntityId++, 'swarmer', refX, refY, { x: pairX, y: pairY }, elapsedSec),
-        );
+        const member = spawnEnemy(rng, state.nextEntityId++, 'swarmer', refX, refY, { x: px, y: py }, elapsedSec);
+        separateFromObstacles(member, state.pillars, state.kilns, ARENA_PROPS);
+        state.enemies.push(member);
       }
     }
   }
 
   state.throwerSpawnTimerTicks -= 1;
   if (state.throwerSpawnTimerTicks <= 0) {
-    state.throwerSpawnTimerTicks = elapsedSec < 25 ? 300 : 240;
+    state.throwerSpawnTimerTicks = elapsedSec < 25 ? 280 : elapsedSec < 180 ? 220 : 190;
     if (throwerCount < maxThrowers) {
-      state.enemies.push(
-        spawnEnemy(rng, state.nextEntityId++, 'thrower', refX, refY, undefined, elapsedSec, refVx, refVy),
-      );
+      const th = spawnEnemy(rng, state.nextEntityId++, 'thrower', refX, refY, undefined, elapsedSec, refVx, refVy);
+      separateFromObstacles(th, state.pillars, state.kilns, ARENA_PROPS);
+      state.enemies.push(th);
     }
   }
 
   state.heavySpawnTimerTicks -= 1;
   if (state.heavySpawnTimerTicks <= 0) {
-    state.heavySpawnTimerTicks = elapsedSec < 45 ? 840 : elapsedSec < 140 ? 600 : 480;
+    state.heavySpawnTimerTicks = elapsedSec < 45 ? 780 : elapsedSec < 160 ? 540 : 450;
     if (heavyCount < maxHeavies) {
-      state.enemies.push(
-        spawnEnemy(rng, state.nextEntityId++, 'heavy', refX, refY, undefined, elapsedSec, refVx, refVy),
-      );
+      const hv = spawnEnemy(rng, state.nextEntityId++, 'heavy', refX, refY, undefined, elapsedSec, refVx, refVy);
+      separateFromObstacles(hv, state.pillars, state.kilns, ARENA_PROPS);
+      state.enemies.push(hv);
     }
   }
 }
@@ -807,9 +915,9 @@ export function updateEnemies(state: SimState, elapsedSec: number, rng: { state:
   if (state.enemies.length === 0 || state.phase !== 'playing') return;
 
   // Phase 2: AI steering, thrower casts, and Heavy/Boss windups & slams.
-  const swarmerSpeed = detMin(182, 108 + elapsedSec * 0.48);
-  const throwerSpeed = elapsedSec >= 50 ? 86 : 68;
-  const heavySpeed = elapsedSec >= 75 ? 70 : 58;
+  const swarmerSpeed = detMin(192, 104 + elapsedSec * 0.26);
+  const throwerSpeed = elapsedSec >= 90 ? 86 : 68;
+  const heavySpeed = elapsedSec >= 110 ? 70 : 58;
   const bossSpeed = 68;
 
   for (let i = 0; i < state.enemies.length; i += 1) {
@@ -1099,7 +1207,22 @@ export function updateEnemies(state: SimState, elapsedSec: number, rng: { state:
       -SIM_ARENA_HALF_HEIGHT + e.radius + 8,
       SIM_ARENA_HALF_HEIGHT - e.radius - 8,
     );
-    separateFromPillars(e, state.pillars);
+    const obs = separateFromObstacles(e, state.pillars, state.kilns, ARENA_PROPS);
+    if (obs.pushed) {
+      // Gentle tangential slide so swarms stream cleanly around kilns, pillars, and urns instead of flattening
+      const vn = e.vx * obs.normalX + e.vy * obs.normalY;
+      if (vn < 0) {
+        e.vx = cleanZero(e.vx - obs.normalX * vn);
+        e.vy = cleanZero(e.vy - obs.normalY * vn);
+      }
+      const tangSign = (e.id & 1) === 0 ? 1 : -1;
+      const tangX = -obs.normalY * tangSign;
+      const tangY = obs.normalX * tangSign;
+      e.vx = cleanZero(e.vx + tangX * 26);
+      e.vy = cleanZero(e.vy + tangY * 26);
+      e.x = detClamp(e.x, -SIM_ARENA_HALF_WIDTH + e.radius + 8, SIM_ARENA_HALF_WIDTH - e.radius - 8);
+      e.y = detClamp(e.y, -SIM_ARENA_HALF_HEIGHT + e.radius + 8, SIM_ARENA_HALF_HEIGHT - e.radius - 8);
+    }
 
     for (let pi = 0; pi < state.players.length; pi += 1) {
       const player = state.players[pi]!;

@@ -1,6 +1,7 @@
 import {
   ARENA_KILNS,
   ARENA_PILLARS,
+  ARENA_PROPS,
   BAND_STARTERS,
   COMBAT_CONSTANTS,
   ECONOMY_RULES,
@@ -12,7 +13,7 @@ import {
 } from './catalog.js';
 import { FNV1A_OFFSET_BASIS, detSortBy, hashString, hashToHex } from './math-det.js';
 
-export const SIM_PROTOCOL_VERSION = 6;
+export const SIM_PROTOCOL_VERSION = 7;
 export const SIM_TICK_RATE = 60;
 export const SIM_FIXED_DT = 1 / SIM_TICK_RATE;
 export const SIM_ARENA_HALF_WIDTH = 1100;
@@ -133,6 +134,7 @@ export const SIM_PROTOCOL_MANIFEST = {
   economyRules: ECONOMY_RULES,
   arenaKilns: ARENA_KILNS,
   arenaPillars: ARENA_PILLARS,
+  arenaProps: ARENA_PROPS,
   combatConstants: COMBAT_CONSTANTS,
   math: 'det-poly-v1',
   hash: 'fnv1a-be-v2',

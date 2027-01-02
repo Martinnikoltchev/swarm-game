@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   ARENA_KILNS,
   ARENA_PILLARS,
+  ARENA_PROPS,
   COMBAT_CONSTANTS,
   DET_PI,
   ECONOMY_RULES,
@@ -169,8 +170,8 @@ test('math-det transcendentals, angle normalization, detSortBy & hashFloat64', (
   assert.equal(hashToHex(hashFloat64(2166136261, -0)), hashToHex(hashFloat64(2166136261, 0)));
 });
 
-test('v6 auto-computed SIM_PROTOCOL_HASH reacts to ANY balance edit & catalog exposes all 3 elemental pairs', () => {
-  assert.equal(SIM_PROTOCOL_VERSION, 6);
+test('v7 auto-computed SIM_PROTOCOL_HASH reacts to ANY balance edit & catalog exposes all 3 elemental pairs', () => {
+  assert.equal(SIM_PROTOCOL_VERSION, 7);
   assert.match(SIM_PROTOCOL_HASH, /^[0-9a-f]{8}$/);
   assert.equal(SIM_PROTOCOL_HASH, computeCanonicalProtocolHash(SIM_PROTOCOL_MANIFEST));
 
@@ -1442,9 +1443,12 @@ test('v0.3 scrolling 2200x1400 arena has 4 kilns, 4 pillars & L1 XP=22 curve', (
   assert.equal(SIM_ARENA_HALF_HEIGHT, 700);
   assert.equal(ARENA_KILNS.length, 4);
   assert.equal(ARENA_PILLARS.length, 4);
-  assert.equal(ECONOMY_RULES.defaultBossArrivalSec, 300);
+  assert.equal(ECONOMY_RULES.defaultBossArrivalSec, 660);
+  assert.equal(ECONOMY_RULES.defaultBossPreHeatSec, 625);
   assert.equal(COMBAT_CONSTANTS.bossMaxHp, 580);
+  assert.equal(COMBAT_CONSTANTS.kilnInteractRadius, 86);
   assert.equal(getXpThresholdForLevel(1), 22);
+  assert.equal(getXpThresholdForLevel(2), 42);
   const init = createInitialState(1234, { startAtTitle: false });
   assert.equal(init.kilns.length, 4);
   assert.equal(init.pillars.length, 4);
@@ -1547,4 +1551,65 @@ test('v0.3 Boss carapace armor (0.75x) vs stagger (1.35x) & Phase 1/2 break summ
   assert.equal(bossAfterBreak.intent, 'stagger');
   assert.ok(breakState.enemies.length >= 5, 'Phase 1 break must summon reinforcement wave');
 });
+
+test('v0.5 ARENA_PROPS keep Kiln rings clear, push entities out of kilns/props, and enforce post-lerp guardian/Boss standoff', () => {
+  assert.equal(ARENA_PROPS.length, 14);
+  for (const prop of ARENA_PROPS) {
+    for (const k of ARENA_KILNS) {
+      const dist = detHypot(prop.x - k.x, prop.y - k.y);
+      assert.ok(
+        dist >= k.radius + COMBAT_CONSTANTS.kilnInteractRadius,
+        `Prop #${prop.id} too close to Kiln #${k.id} (${dist.toFixed(1)}px)`,
+      );
+    }
+  }
+
+  // Place Hero, swarmer, and drop inside prop/kiln footprint — stepSim must eject Hero & enemies cleanly.
+  const base = createInitialState(9910, { bandId: 'vanguard', startingGuardians: 2 });
+  const raw = JSON.parse(serializeState(base));
+  const prop0 = ARENA_PROPS[0];
+  const kiln0 = ARENA_KILNS[0];
+  raw.players[0].hero.x = kiln0.x + 2;
+  raw.players[0].hero.y = kiln0.y;
+  raw.players[0].guardians[0].x = 0;
+  raw.players[0].guardians[0].y = 0;
+  raw.players[0].guardians[1].x = 2;
+  raw.players[0].guardians[1].y = 0;
+  raw.players[0].guardians[0].autoCooldownTicks = 999;
+  raw.players[0].guardians[1].autoCooldownTicks = 999;
+  raw.bossSpawned = true;
+  raw.enemies = [
+    makeEnemy(9801, 'swarmer', prop0.x + 1, prop0.y, { hp: 20, maxHp: 20 }),
+    makeEnemy(9802, 'boss', 10, 0, { hp: 580, maxHp: 580, intent: 'move' }),
+  ];
+  let st = deserializeState(JSON.stringify(raw));
+  st = stepSim(st, createIdleInputFrame());
+
+  const hDist = detHypot(st.players[0].hero.x - kiln0.x, st.players[0].hero.y - kiln0.y);
+  assert.ok(hDist >= kiln0.radius + st.players[0].hero.radius - 0.5, `Hero stayed inside kiln (${hDist})`);
+
+  const sw = st.enemies.find((e) => e.id === 9801);
+  const sDist = detHypot(sw.x - prop0.x, sw.y - prop0.y);
+  assert.ok(sDist >= prop0.radius + sw.radius - 0.5, `Swarmer stayed inside prop (${sDist})`);
+
+  // Even on tick 1 after spawning inside Boss chest, guardians immediately stay outside Boss standoff
+  const boss1 = st.enemies.find((e) => e.id === 9802);
+  const minBossStandoff = boss1.radius + st.players[0].guardians[0].radius + COMBAT_CONSTANTS.bossGuardianStandoff - 1;
+  assert.ok(detHypot(st.players[0].guardians[0].x - boss1.x, st.players[0].guardians[0].y - boss1.y) >= minBossStandoff);
+  assert.ok(detHypot(st.players[0].guardians[1].x - boss1.x, st.players[0].guardians[1].y - boss1.y) >= minBossStandoff);
+
+  // Within 3 ticks of settling around the Boss arc, mutual guardian separation clears full 72px
+  for (let t = 0; t < 2; t += 1) st = stepSim(st, createIdleInputFrame());
+  const g0 = st.players[0].guardians[0];
+  const g1 = st.players[0].guardians[1];
+  const mutual = detHypot(g0.x - g1.x, g0.y - g1.y);
+  assert.ok(mutual >= COMBAT_CONSTANTS.guardianMutualSepRadius - 1, `Post-lerp mutual sep too tight (${mutual})`);
+
+  const boss = st.enemies.find((e) => e.id === 9802);
+  const g0Boss = detHypot(g0.x - boss.x, g0.y - boss.y);
+  const g1Boss = detHypot(g1.x - boss.x, g1.y - boss.y);
+  assert.ok(g0Boss >= minBossStandoff, `Guardian 0 clipped Boss standoff (${g0Boss} < ${minBossStandoff})`);
+  assert.ok(g1Boss >= minBossStandoff, `Guardian 1 clipped Boss standoff (${g1Boss} < ${minBossStandoff})`);
+});
+
 
