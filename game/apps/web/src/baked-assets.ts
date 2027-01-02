@@ -27,6 +27,7 @@ export interface AtlasManifest {
     readonly atlas_payloads: string;
     readonly atlas_courtyard: string;
     readonly north_archway: string;
+    readonly atlas_decor: string;
   };
   readonly frames: Record<string, AtlasFrameRect>;
 }
@@ -118,6 +119,7 @@ export function getImageForAtlasPath(
   if (atlasPath === textures.limestone_apron) return assets.images.limestone_apron;
   if (atlasPath === textures.atlas_courtyard) return assets.images.atlas_courtyard;
   if (atlasPath === textures.north_archway) return assets.images.north_archway;
+  if (atlasPath === textures.atlas_decor) return assets.images.atlas_decor;
   return null;
 }
 

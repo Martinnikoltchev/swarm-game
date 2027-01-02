@@ -8,13 +8,14 @@
     "sprite_boss": "assets/sprite_boss.webp",
     "atlas_payloads": "assets/atlas_payloads.webp",
     "atlas_courtyard": "assets/atlas_courtyard.webp",
-    "north_archway": "assets/north_archway.webp"
+    "north_archway": "assets/north_archway.webp",
+    "atlas_decor": "assets/atlas_decor.webp"
   },
   "frames": {
     "lion": {
       "atlas": "assets/atlas_guardians.webp",
-      "u0": 0.0,
-      "v0": 0.0,
+      "u0": 0,
+      "v0": 0,
       "u1": 0.25,
       "v1": 0.333333,
       "px": [
@@ -32,7 +33,7 @@
     "crane": {
       "atlas": "assets/atlas_guardians.webp",
       "u0": 0.25,
-      "v0": 0.0,
+      "v0": 0,
       "u1": 0.5,
       "v1": 0.333333,
       "px": [
@@ -50,7 +51,7 @@
     "boar": {
       "atlas": "assets/atlas_guardians.webp",
       "u0": 0.5,
-      "v0": 0.0,
+      "v0": 0,
       "u1": 0.75,
       "v1": 0.333333,
       "px": [
@@ -68,8 +69,8 @@
     "owl": {
       "atlas": "assets/atlas_guardians.webp",
       "u0": 0.75,
-      "v0": 0.0,
-      "u1": 1.0,
+      "v0": 0,
+      "u1": 1,
       "v1": 0.333333,
       "px": [
         768,
@@ -85,7 +86,7 @@
     },
     "ibis": {
       "atlas": "assets/atlas_guardians.webp",
-      "u0": 0.0,
+      "u0": 0,
       "v0": 0.333333,
       "u1": 0.25,
       "v1": 0.666667,
@@ -141,7 +142,7 @@
       "atlas": "assets/atlas_guardians.webp",
       "u0": 0.75,
       "v0": 0.333333,
-      "u1": 1.0,
+      "u1": 1,
       "v1": 0.666667,
       "px": [
         768,
@@ -157,10 +158,10 @@
     },
     "cobra": {
       "atlas": "assets/atlas_guardians.webp",
-      "u0": 0.0,
+      "u0": 0,
       "v0": 0.666667,
       "u1": 0.25,
-      "v1": 1.0,
+      "v1": 1,
       "px": [
         0,
         512,
@@ -178,7 +179,7 @@
       "u0": 0.25,
       "v0": 0.666667,
       "u1": 0.5,
-      "v1": 1.0,
+      "v1": 1,
       "px": [
         256,
         512,
@@ -196,7 +197,7 @@
       "u0": 0.5,
       "v0": 0.666667,
       "u1": 0.75,
-      "v1": 1.0,
+      "v1": 1,
       "px": [
         512,
         512,
@@ -213,8 +214,8 @@
       "atlas": "assets/atlas_guardians.webp",
       "u0": 0.75,
       "v0": 0.666667,
-      "u1": 1.0,
-      "v1": 1.0,
+      "u1": 1,
+      "v1": 1,
       "px": [
         768,
         512,
@@ -301,7 +302,7 @@
     },
     "kiln_cold": {
       "atlas": "assets/atlas_actors.webp",
-      "u0": 0.0,
+      "u0": 0,
       "v0": 0.333333,
       "u1": 0.25,
       "v1": 0.666667,
@@ -357,7 +358,7 @@
       "atlas": "assets/atlas_actors.webp",
       "u0": 0.75,
       "v0": 0.333333,
-      "u1": 1.0,
+      "u1": 1,
       "v1": 0.666667,
       "px": [
         768,
@@ -373,10 +374,10 @@
     },
     "drop_xp": {
       "atlas": "assets/atlas_actors.webp",
-      "u0": 0.0,
+      "u0": 0,
       "v0": 0.666667,
       "u1": 0.25,
-      "v1": 1.0,
+      "v1": 1,
       "px": [
         0,
         512,
@@ -394,7 +395,7 @@
       "u0": 0.25,
       "v0": 0.666667,
       "u1": 0.5,
-      "v1": 1.0,
+      "v1": 1,
       "px": [
         256,
         512,
@@ -412,7 +413,7 @@
       "u0": 0.5,
       "v0": 0.666667,
       "u1": 0.75,
-      "v1": 1.0,
+      "v1": 1,
       "px": [
         512,
         512,
@@ -429,8 +430,8 @@
       "atlas": "assets/atlas_actors.webp",
       "u0": 0.75,
       "v0": 0.666667,
-      "u1": 1.0,
-      "v1": 1.0,
+      "u1": 1,
+      "v1": 1,
       "px": [
         768,
         512,
@@ -441,7 +442,7 @@
       "anchorY": 0.5,
       "contentW": 0.9219,
       "contentH": 0.9219,
-      "aspect": 1.0
+      "aspect": 1
     },
     "boss": {
       "atlas": "assets/sprite_boss.webp",
@@ -463,8 +464,8 @@
     },
     "crescendo_echo": {
       "atlas": "assets/atlas_payloads.webp",
-      "u0": 0.0,
-      "v0": 0.0,
+      "u0": 0,
+      "v0": 0,
       "u1": 0.25,
       "v1": 0.5,
       "px": [
@@ -482,7 +483,7 @@
     "breaker_wedge": {
       "atlas": "assets/atlas_payloads.webp",
       "u0": 0.25,
-      "v0": 0.0,
+      "v0": 0,
       "u1": 0.5,
       "v1": 0.5,
       "px": [
@@ -500,7 +501,7 @@
     "seeded_burst": {
       "atlas": "assets/atlas_payloads.webp",
       "u0": 0.5,
-      "v0": 0.0,
+      "v0": 0,
       "u1": 0.75,
       "v1": 0.5,
       "px": [
@@ -518,8 +519,8 @@
     "tempo_spark": {
       "atlas": "assets/atlas_payloads.webp",
       "u0": 0.75,
-      "v0": 0.0,
-      "u1": 1.0,
+      "v0": 0,
+      "u1": 1,
       "v1": 0.5,
       "px": [
         576,
@@ -535,10 +536,10 @@
     },
     "twin_arc": {
       "atlas": "assets/atlas_payloads.webp",
-      "u0": 0.0,
+      "u0": 0,
       "v0": 0.5,
       "u1": 0.25,
-      "v1": 1.0,
+      "v1": 1,
       "px": [
         0,
         192,
@@ -556,7 +557,7 @@
       "u0": 0.25,
       "v0": 0.5,
       "u1": 0.5,
-      "v1": 1.0,
+      "v1": 1,
       "px": [
         192,
         192,
@@ -574,7 +575,7 @@
       "u0": 0.5,
       "v0": 0.5,
       "u1": 0.75,
-      "v1": 1.0,
+      "v1": 1,
       "px": [
         384,
         192,
@@ -591,8 +592,8 @@
       "atlas": "assets/atlas_payloads.webp",
       "u0": 0.75,
       "v0": 0.5,
-      "u1": 1.0,
-      "v1": 1.0,
+      "u1": 1,
+      "v1": 1,
       "px": [
         576,
         192,
@@ -607,8 +608,8 @@
     },
     "kiln_cold_alt": {
       "atlas": "assets/atlas_courtyard.webp",
-      "u0": 0.0,
-      "v0": 0.0,
+      "u0": 0,
+      "v0": 0,
       "u1": 0.25,
       "v1": 0.333333,
       "px": [
@@ -626,7 +627,7 @@
     "kiln_hot_alt": {
       "atlas": "assets/atlas_courtyard.webp",
       "u0": 0.25,
-      "v0": 0.0,
+      "v0": 0,
       "u1": 0.5,
       "v1": 0.333333,
       "px": [
@@ -643,7 +644,7 @@
     },
     "amphora_cluster": {
       "atlas": "assets/atlas_courtyard.webp",
-      "u0": 0.0,
+      "u0": 0,
       "v0": 0.333333,
       "u1": 0.25,
       "v1": 0.666667,
@@ -680,8 +681,8 @@
     "boss_sanctuary_seal": {
       "atlas": "assets/atlas_courtyard.webp",
       "u0": 0.5,
-      "v0": 0.0,
-      "u1": 1.0,
+      "v0": 0,
+      "u1": 1,
       "v1": 0.666667,
       "px": [
         512,
@@ -715,10 +716,10 @@
     },
     "vfx_slash": {
       "atlas": "assets/atlas_courtyard.webp",
-      "u0": 0.0,
+      "u0": 0,
       "v0": 0.666667,
       "u1": 0.25,
-      "v1": 1.0,
+      "v1": 1,
       "px": [
         0,
         512,
@@ -736,7 +737,7 @@
       "u0": 0.25,
       "v0": 0.666667,
       "u1": 0.5,
-      "v1": 1.0,
+      "v1": 1,
       "px": [
         256,
         512,
@@ -754,7 +755,7 @@
       "u0": 0.5,
       "v0": 0.666667,
       "u1": 0.75,
-      "v1": 1.0,
+      "v1": 1,
       "px": [
         512,
         512,
@@ -771,8 +772,8 @@
       "atlas": "assets/atlas_courtyard.webp",
       "u0": 0.75,
       "v0": 0.666667,
-      "u1": 1.0,
-      "v1": 1.0,
+      "u1": 1,
+      "v1": 1,
       "px": [
         768,
         512,
@@ -784,6 +785,114 @@
       "contentW": 0.9375,
       "contentH": 0.9258,
       "aspect": 1.0127
+    },
+    "amphora_planter": {
+      "atlas": "assets/atlas_decor.webp",
+      "u0": 0,
+      "v0": 0,
+      "u1": 0.333333,
+      "v1": 0.5,
+      "px": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8975,
+      "contentW": 0.9375,
+      "contentH": 0.8906,
+      "aspect": 1.0526
+    },
+    "brazier": {
+      "atlas": "assets/atlas_decor.webp",
+      "u0": 0.333333,
+      "v0": 0,
+      "u1": 0.666667,
+      "v1": 0.5,
+      "px": [
+        256,
+        0,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.9022,
+      "contentW": 0.9375,
+      "contentH": 0.832,
+      "aspect": 1.1268
+    },
+    "planter_trough": {
+      "atlas": "assets/atlas_decor.webp",
+      "u0": 0.666667,
+      "v0": 0,
+      "u1": 1,
+      "v1": 0.5,
+      "px": [
+        512,
+        0,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8994,
+      "contentW": 0.9375,
+      "contentH": 0.8672,
+      "aspect": 1.0811
+    },
+    "boss_seal": {
+      "atlas": "assets/atlas_decor.webp",
+      "u0": 0,
+      "v0": 0.5,
+      "u1": 0.333333,
+      "v1": 1,
+      "px": [
+        0,
+        256,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "contentW": 0.9375,
+      "contentH": 0.9375,
+      "aspect": 1
+    },
+    "kiln_oct_cold": {
+      "atlas": "assets/atlas_decor.webp",
+      "u0": 0.333333,
+      "v0": 0.5,
+      "u1": 0.666667,
+      "v1": 1,
+      "px": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8938,
+      "contentW": 0.7656,
+      "contentH": 0.9375,
+      "aspect": 0.8167
+    },
+    "kiln_oct_hot": {
+      "atlas": "assets/atlas_decor.webp",
+      "u0": 0.666667,
+      "v0": 0.5,
+      "u1": 1,
+      "v1": 1,
+      "px": [
+        512,
+        256,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8938,
+      "contentW": 0.7617,
+      "contentH": 0.9375,
+      "aspect": 0.8125
     }
   }
 }
