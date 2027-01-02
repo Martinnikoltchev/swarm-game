@@ -156,11 +156,11 @@
           <div class="overlay-card draft-card" role="dialog" aria-modal="true" aria-labelledby="levelup-heading">
             <div class="draft-head">
               <div>
-                <h2 id="levelup-heading">Level 2 · Pick 1 Payload</h2>
-                <span class="sub-chip">Live preview · Resin+Ember→Flash-Kiln (burst) · Ember+Tide→Steam (AoE) · Resin+Tide→Brittle (+dmg)</span>
+                <h2 id="levelup-heading">Level 2 · Pick 1 Upgrade</h2>
+                <span class="sub-chip">Slot into a guardian · Elemental cards pair across your band: Resin+Ember→Flash-Kiln · Ember+Tide→Steam · Resin+Tide→Brittle</span>
               </div>
               <div class="draft-wallet">
-                <span class="curr curr-shard" title="Shards available for single-card rerolls">
+                <span class="curr curr-shard" title="Shards earned from Elites/Boss reroll 1 card slot">
                   <i class="icon-shard" aria-hidden="true"></i><strong id="lvl-shards">0</strong>
                 </span>
               </div>
@@ -173,10 +173,10 @@
 
             <div class="replace-bar" id="lvl-replace-bar" hidden data-focus-zone="replace" data-focus-axis="x"></div>
 
-            <div class="cards-row" id="lvl-cards" role="group" aria-label="Payload choices" data-focus-zone="cards" data-focus-axis="x"></div>
+            <div class="cards-row" id="lvl-cards" role="group" aria-label="Upgrade choices" data-focus-zone="cards" data-focus-axis="x"></div>
 
             <div class="draft-foot">
-              <span><kbd>←/→</kbd> Card · <kbd>↑/↓</kbd>/<kbd class="pad-cap">LB·RB</kbd> Zone/Holder · <kbd>Enter</kbd>/<kbd class="pad-cap">A</kbd> Slot · <kbd>X</kbd> (Key/Pad) Reroll 1 Slot (1 Shard)</span>
+              <span><kbd>←/→</kbd> Card · <kbd>↑/↓</kbd>/<kbd class="pad-cap">LB·RB</kbd> Holder · <kbd>Enter</kbd>/<kbd class="pad-cap">A</kbd> Slot · <kbd class="key-accent">X</kbd>/<kbd class="pad-cap">X</kbd> Reroll 1 Card (1 Shard)</span>
             </div>
           </div>
         </div>
@@ -208,7 +208,7 @@
                 <span class="curr curr-shard"><i class="icon-shard" aria-hidden="true"></i><strong id="kiln-shards">0</strong></span>
                 <button type="button" class="btn btn-lock" id="btn-kiln-lock" data-focus-item="kiln-lock" title="Lock remaining unsold cards for next Hot Kiln (L / Y)">Lock (L)</button>
                 <button type="button" class="btn" id="btn-kiln-roll" data-focus-item="kiln-roll" title="Reroll all 5 guardian cards (X)">Roll 2g (X)</button>
-                <button type="button" class="btn btn-primary" id="btn-kiln-close" data-focus-item="kiln-close" title="Close Hot Kiln and return to terrace (Esc / B)">Leave (Esc)</button>
+                <button type="button" class="btn btn-leave" id="btn-kiln-close" data-focus-item="kiln-close" title="Close Hot Kiln and return to terrace (Esc / B)">Leave (Esc)</button>
               </div>
             </div>
 
@@ -226,7 +226,7 @@
             </div>
 
             <div class="tray-section kiln-sb-section">
-              <div class="section-label">Sideboard <small>(3 reserve slots)</small></div>
+              <div class="section-label">Reserve Shelf <small>(3 bench slots)</small></div>
               <div class="sideboard-row" id="kiln-sideboard" data-focus-zone="sideboard" data-focus-axis="x"></div>
             </div>
 

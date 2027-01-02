@@ -25,6 +25,8 @@ export interface AtlasManifest {
     readonly atlas_actors: string;
     readonly sprite_boss: string;
     readonly atlas_payloads: string;
+    readonly atlas_courtyard: string;
+    readonly north_archway: string;
   };
   readonly frames: Record<string, AtlasFrameRect>;
 }
@@ -114,6 +116,8 @@ export function getImageForAtlasPath(
   if (atlasPath === textures.atlas_payloads) return assets.images.atlas_payloads;
   if (atlasPath === textures.terracotta_floor) return assets.images.terracotta_floor;
   if (atlasPath === textures.limestone_apron) return assets.images.limestone_apron;
+  if (atlasPath === textures.atlas_courtyard) return assets.images.atlas_courtyard;
+  if (atlasPath === textures.north_archway) return assets.images.north_archway;
   return null;
 }
 

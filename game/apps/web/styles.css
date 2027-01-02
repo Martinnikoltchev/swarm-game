@@ -144,41 +144,47 @@ body {
   position: absolute;
   left: 0;
   top: 0;
-  min-width: 56px;
-  height: 18px;
-  margin-left: -28px;
+  min-width: 58px;
+  height: 19px;
+  margin-left: -29px;
   margin-top: -9px;
   padding: 0 6px;
-  border-radius: 4px;
-  display: flex;
+  border-radius: 5px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   font: 800 9px/1 system-ui, sans-serif;
-  letter-spacing: 0.03em;
-  color: #fff0d4;
-  background: rgba(38, 18, 10, 0.92);
-  border: 1.4px solid #e8a856;
+  letter-spacing: 0.04em;
+  color: #fff2da;
+  background: rgba(34, 16, 9, 0.95);
+  border: 1.5px solid #e8a856;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
   white-space: nowrap;
   will-change: transform;
 }
 
 .d-kiln-dot {
-  position: absolute;
-  top: -11px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 12px;
+  padding: 0 3px;
+  border-radius: 3px;
+  font: 900 7.5px/1 system-ui, sans-serif;
+  letter-spacing: 0.02em;
   border: 1px solid #1a0d08;
 }
 
 .d-kiln-dot.repair {
-  left: 5px;
   background: #4ad1b4;
+  color: #0b2c25;
 }
 
 .d-kiln-dot.afford {
-  left: 16px;
-  background: #d4903e;
+  background: #e09e48;
+  color: #2b1506;
 }
 
 .d-callout {
@@ -199,20 +205,22 @@ body {
 .d-opening-banner {
   position: absolute;
   left: 50%;
-  top: 72px;
+  top: 56px;
   transform: translate(-50%, -50%);
-  width: 390px;
-  height: 30px;
+  min-width: 340px;
+  height: 24px;
+  padding: 0 20px;
+  border-radius: 5px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 800 11.5px/1 Georgia, serif;
+  font: 800 10.5px/1 Georgia, serif;
   letter-spacing: 0.09em;
-  color: #fff6e4;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
-  background: linear-gradient(90deg, rgba(22, 11, 7, 0) 0%, rgba(22, 11, 7, 0.92) 16%, rgba(22, 11, 7, 0.92) 84%, rgba(22, 11, 7, 0) 100%);
-  border-top: 1px solid rgba(200, 148, 86, 0.45);
-  border-bottom: 1px solid rgba(200, 148, 86, 0.45);
+  color: #fff8ea;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  background: linear-gradient(180deg, rgba(36, 18, 11, 0.94) 0%, rgba(20, 10, 6, 0.96) 100%);
+  border: 1.5px solid rgba(224, 174, 102, 0.78);
+  box-shadow: 0 4px 12px rgba(10, 4, 2, 0.58);
   white-space: nowrap;
 }
 
@@ -1239,9 +1247,20 @@ body {
   border: 2.5px solid #247864;
 }
 
+.draft-tile.upgrade2.focused {
+  background: linear-gradient(180deg, #f9fdfb 0%, #dff2ea 100%);
+  border: 2.5px solid #2b82d6;
+  box-shadow: 0 0 0 3px rgba(102, 184, 255, 0.58), 0 6px 14px rgba(12, 5, 2, 0.48);
+}
+
 .draft-tile.bundle2 {
   background: linear-gradient(180deg, #fff8eb 0%, #ecd2a4 100%);
   border: 2.5px solid #b86622;
+}
+
+.draft-tile.bundle2.focused {
+  border: 2.5px solid #2b82d6;
+  box-shadow: 0 0 0 3px rgba(102, 184, 255, 0.58), 0 6px 14px rgba(12, 5, 2, 0.48);
 }
 
 .draft-tile.gild3 {
@@ -1519,6 +1538,25 @@ body {
   cursor: not-allowed;
 }
 
+.btn-mini.shard:disabled {
+  opacity: 0.62;
+  background: linear-gradient(180deg, #dde4e5 0%, #c9d5d7 100%);
+  border-color: #889ca1;
+  color: #3a5258;
+}
+
+.btn.btn-leave {
+  background: linear-gradient(180deg, #593522 0%, #3d2214 100%);
+  border-color: #c79a62;
+  color: #fff3df;
+  box-shadow: inset 0 1px 0 rgba(255, 224, 176, 0.24), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.btn.btn-leave:hover:not(:disabled) {
+  background: linear-gradient(180deg, #6e422b 0%, #4e2b19 100%);
+  border-color: #ecc388;
+}
+
 /* Hot Kiln Sections: Clean 4-column Active Line & 3-column Sideboard (ZERO wrapping/overlap!) */
 .tray-section {
   margin-bottom: 8px;
@@ -1672,6 +1710,23 @@ body {
   flex-wrap: nowrap;
   gap: 4px;
   align-items: center;
+}
+
+.btn-mini.reorder-btn {
+  background: linear-gradient(180deg, #5c3a22 0%, #382113 100%);
+  border: 1.5px solid var(--bronze-mid);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 180, 0.28),
+    inset 0 -1.5px 0 rgba(16, 8, 4, 0.6);
+  color: #f8e4be;
+  font-size: 0.72rem;
+  line-height: 1;
+  min-width: 24px;
+  padding: 3px 6px;
+}
+
+.btn-mini.reorder-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #734a2d 0%, #4b2d1b 100%);
 }
 
 .line-ctrls .btn-mini {
@@ -1868,6 +1923,12 @@ kbd {
   border-radius: 3px;
   padding: 1px 4px;
   margin-right: 2px;
+}
+
+kbd.key-accent {
+  background: #1a4b5c;
+  border-color: #6fe2e8;
+  color: #e6fcff;
 }
 
 kbd.pad-cap {
