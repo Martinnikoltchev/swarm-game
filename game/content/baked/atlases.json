@@ -1,0 +1,607 @@
+{
+  "schema_version": 1,
+  "textures": {
+    "terracotta_floor": "assets/terracotta_floor.webp",
+    "limestone_apron": "assets/limestone_apron.webp",
+    "atlas_guardians": "assets/atlas_guardians.webp",
+    "atlas_actors": "assets/atlas_actors.webp",
+    "sprite_boss": "assets/sprite_boss.webp",
+    "atlas_payloads": "assets/atlas_payloads.webp"
+  },
+  "frames": {
+    "lion": {
+      "atlas": "assets/atlas_guardians.webp",
+      "u0": 0.0,
+      "v0": 0.0,
+      "u1": 0.25,
+      "v1": 0.333333,
+      "px": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8894,
+      "contentW": 0.9219,
+      "contentH": 0.8945,
+      "aspect": 1.0306
+    },
+    "crane": {
+      "atlas": "assets/atlas_guardians.webp",
+      "u0": 0.25,
+      "v0": 0.0,
+      "u1": 0.5,
+      "v1": 0.333333,
+      "px": [
+        256,
+        0,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8875,
+      "contentW": 0.9219,
+      "contentH": 0.918,
+      "aspect": 1.0043
+    },
+    "boar": {
+      "atlas": "assets/atlas_guardians.webp",
+      "u0": 0.5,
+      "v0": 0.0,
+      "u1": 0.75,
+      "v1": 0.333333,
+      "px": [
+        512,
+        0,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.9038,
+      "contentW": 0.9219,
+      "contentH": 0.7148,
+      "aspect": 1.2896
+    },
+    "owl": {
+      "atlas": "assets/atlas_guardians.webp",
+      "u0": 0.75,
+      "v0": 0.0,
+      "u1": 1.0,
+      "v1": 0.333333,
+      "px": [
+        768,
+        0,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8909,
+      "contentW": 0.9219,
+      "contentH": 0.875,
+      "aspect": 1.0536
+    },
+    "ibis": {
+      "atlas": "assets/atlas_guardians.webp",
+      "u0": 0.0,
+      "v0": 0.333333,
+      "u1": 0.25,
+      "v1": 0.666667,
+      "px": [
+        0,
+        256,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8872,
+      "contentW": 0.8555,
+      "contentH": 0.9219,
+      "aspect": 0.928
+    },
+    "tortoise": {
+      "atlas": "assets/atlas_guardians.webp",
+      "u0": 0.25,
+      "v0": 0.333333,
+      "u1": 0.5,
+      "v1": 0.666667,
+      "px": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.9047,
+      "contentW": 0.9219,
+      "contentH": 0.7031,
+      "aspect": 1.3111
+    },
+    "ram": {
+      "atlas": "assets/atlas_guardians.webp",
+      "u0": 0.5,
+      "v0": 0.333333,
+      "u1": 0.75,
+      "v1": 0.666667,
+      "px": [
+        512,
+        256,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8872,
+      "contentW": 0.8281,
+      "contentH": 0.9219,
+      "aspect": 0.8983
+    },
+    "falcon": {
+      "atlas": "assets/atlas_guardians.webp",
+      "u0": 0.75,
+      "v0": 0.333333,
+      "u1": 1.0,
+      "v1": 0.666667,
+      "px": [
+        768,
+        256,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.89,
+      "contentW": 0.9219,
+      "contentH": 0.8867,
+      "aspect": 1.0396
+    },
+    "cobra": {
+      "atlas": "assets/atlas_guardians.webp",
+      "u0": 0.0,
+      "v0": 0.666667,
+      "u1": 0.25,
+      "v1": 1.0,
+      "px": [
+        0,
+        512,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8872,
+      "contentW": 0.7812,
+      "contentH": 0.9219,
+      "aspect": 0.8475
+    },
+    "stag": {
+      "atlas": "assets/atlas_guardians.webp",
+      "u0": 0.25,
+      "v0": 0.666667,
+      "u1": 0.5,
+      "v1": 1.0,
+      "px": [
+        256,
+        512,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8872,
+      "contentW": 0.6094,
+      "contentH": 0.9219,
+      "aspect": 0.661
+    },
+    "bull": {
+      "atlas": "assets/atlas_guardians.webp",
+      "u0": 0.5,
+      "v0": 0.666667,
+      "u1": 0.75,
+      "v1": 1.0,
+      "px": [
+        512,
+        512,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.9003,
+      "contentW": 0.9219,
+      "contentH": 0.7578,
+      "aspect": 1.2165
+    },
+    "griffin": {
+      "atlas": "assets/atlas_guardians.webp",
+      "u0": 0.75,
+      "v0": 0.666667,
+      "u1": 1.0,
+      "v1": 1.0,
+      "px": [
+        768,
+        512,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8875,
+      "contentW": 0.9219,
+      "contentH": 0.918,
+      "aspect": 1.0043
+    },
+    "hero": {
+      "atlas": "assets/atlas_actors.webp",
+      "u0": 0.0,
+      "v0": 0.0,
+      "u1": 0.25,
+      "v1": 0.333333,
+      "px": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.9031,
+      "contentW": 0.9375,
+      "contentH": 0.8203,
+      "aspect": 1.1429
+    },
+    "swarmer": {
+      "atlas": "assets/atlas_actors.webp",
+      "u0": 0.25,
+      "v0": 0.0,
+      "u1": 0.5,
+      "v1": 0.333333,
+      "px": [
+        256,
+        0,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.9059,
+      "contentW": 0.9375,
+      "contentH": 0.7852,
+      "aspect": 1.194
+    },
+    "thrower": {
+      "atlas": "assets/atlas_actors.webp",
+      "u0": 0.5,
+      "v0": 0.0,
+      "u1": 0.75,
+      "v1": 0.333333,
+      "px": [
+        512,
+        0,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8938,
+      "contentW": 0.9219,
+      "contentH": 0.9375,
+      "aspect": 0.9833
+    },
+    "heavy": {
+      "atlas": "assets/atlas_actors.webp",
+      "u0": 0.75,
+      "v0": 0.0,
+      "u1": 1.0,
+      "v1": 0.333333,
+      "px": [
+        768,
+        0,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.9103,
+      "contentW": 0.9375,
+      "contentH": 0.7305,
+      "aspect": 1.2834
+    },
+    "kiln_cold": {
+      "atlas": "assets/atlas_actors.webp",
+      "u0": 0.0,
+      "v0": 0.333333,
+      "u1": 0.25,
+      "v1": 0.666667,
+      "px": [
+        0,
+        256,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8938,
+      "contentW": 0.8867,
+      "contentH": 0.9375,
+      "aspect": 0.9458
+    },
+    "kiln_hot": {
+      "atlas": "assets/atlas_actors.webp",
+      "u0": 0.25,
+      "v0": 0.333333,
+      "u1": 0.5,
+      "v1": 0.666667,
+      "px": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8938,
+      "contentW": 0.8867,
+      "contentH": 0.9375,
+      "aspect": 0.9458
+    },
+    "pillar": {
+      "atlas": "assets/atlas_actors.webp",
+      "u0": 0.5,
+      "v0": 0.333333,
+      "u1": 0.75,
+      "v1": 0.666667,
+      "px": [
+        512,
+        256,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8938,
+      "contentW": 0.6523,
+      "contentH": 0.9375,
+      "aspect": 0.6958
+    },
+    "cypress": {
+      "atlas": "assets/atlas_actors.webp",
+      "u0": 0.75,
+      "v0": 0.333333,
+      "u1": 1.0,
+      "v1": 0.666667,
+      "px": [
+        768,
+        256,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.8938,
+      "contentW": 0.6914,
+      "contentH": 0.9375,
+      "aspect": 0.7375
+    },
+    "drop_xp": {
+      "atlas": "assets/atlas_actors.webp",
+      "u0": 0.0,
+      "v0": 0.666667,
+      "u1": 0.25,
+      "v1": 1.0,
+      "px": [
+        0,
+        512,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "contentW": 0.9062,
+      "contentH": 0.9219,
+      "aspect": 0.9831
+    },
+    "drop_gold": {
+      "atlas": "assets/atlas_actors.webp",
+      "u0": 0.25,
+      "v0": 0.666667,
+      "u1": 0.5,
+      "v1": 1.0,
+      "px": [
+        256,
+        512,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "contentW": 0.9219,
+      "contentH": 0.918,
+      "aspect": 1.0043
+    },
+    "drop_shard": {
+      "atlas": "assets/atlas_actors.webp",
+      "u0": 0.5,
+      "v0": 0.666667,
+      "u1": 0.75,
+      "v1": 1.0,
+      "px": [
+        512,
+        512,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "contentW": 0.6562,
+      "contentH": 0.9219,
+      "aspect": 0.7119
+    },
+    "plaza_mosaic": {
+      "atlas": "assets/atlas_actors.webp",
+      "u0": 0.75,
+      "v0": 0.666667,
+      "u1": 1.0,
+      "v1": 1.0,
+      "px": [
+        768,
+        512,
+        256,
+        256
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "contentW": 0.9219,
+      "contentH": 0.9219,
+      "aspect": 1.0
+    },
+    "boss": {
+      "atlas": "assets/sprite_boss.webp",
+      "u0": 0.0,
+      "v0": 0.0,
+      "u1": 1.0,
+      "v1": 1.0,
+      "px": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.9041,
+      "contentW": 0.9531,
+      "contentH": 0.9062,
+      "aspect": 1.0517
+    },
+    "crescendo_echo": {
+      "atlas": "assets/atlas_payloads.webp",
+      "u0": 0.0,
+      "v0": 0.0,
+      "u1": 0.25,
+      "v1": 0.5,
+      "px": [
+        0,
+        0,
+        192,
+        192
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "contentW": 0.901,
+      "contentH": 0.9583,
+      "aspect": 0.9402
+    },
+    "breaker_wedge": {
+      "atlas": "assets/atlas_payloads.webp",
+      "u0": 0.25,
+      "v0": 0.0,
+      "u1": 0.5,
+      "v1": 0.5,
+      "px": [
+        192,
+        0,
+        192,
+        192
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "contentW": 0.9583,
+      "contentH": 0.7969,
+      "aspect": 1.2026
+    },
+    "seeded_burst": {
+      "atlas": "assets/atlas_payloads.webp",
+      "u0": 0.5,
+      "v0": 0.0,
+      "u1": 0.75,
+      "v1": 0.5,
+      "px": [
+        384,
+        0,
+        192,
+        192
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "contentW": 0.9583,
+      "contentH": 0.7969,
+      "aspect": 1.2026
+    },
+    "tempo_spark": {
+      "atlas": "assets/atlas_payloads.webp",
+      "u0": 0.75,
+      "v0": 0.0,
+      "u1": 1.0,
+      "v1": 0.5,
+      "px": [
+        576,
+        0,
+        192,
+        192
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "contentW": 0.901,
+      "contentH": 0.9583,
+      "aspect": 0.9402
+    },
+    "twin_arc": {
+      "atlas": "assets/atlas_payloads.webp",
+      "u0": 0.0,
+      "v0": 0.5,
+      "u1": 0.25,
+      "v1": 1.0,
+      "px": [
+        0,
+        192,
+        192,
+        192
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "contentW": 0.901,
+      "contentH": 0.9583,
+      "aspect": 0.9402
+    },
+    "resin_coat": {
+      "atlas": "assets/atlas_payloads.webp",
+      "u0": 0.25,
+      "v0": 0.5,
+      "u1": 0.5,
+      "v1": 1.0,
+      "px": [
+        192,
+        192,
+        192,
+        192
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "contentW": 0.9583,
+      "contentH": 0.7969,
+      "aspect": 1.2026
+    },
+    "kiln_ember": {
+      "atlas": "assets/atlas_payloads.webp",
+      "u0": 0.5,
+      "v0": 0.5,
+      "u1": 0.75,
+      "v1": 1.0,
+      "px": [
+        384,
+        192,
+        192,
+        192
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "contentW": 0.9583,
+      "contentH": 0.7969,
+      "aspect": 1.2026
+    },
+    "tide_surge": {
+      "atlas": "assets/atlas_payloads.webp",
+      "u0": 0.75,
+      "v0": 0.5,
+      "u1": 1.0,
+      "v1": 1.0,
+      "px": [
+        576,
+        192,
+        192,
+        192
+      ],
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "contentW": 0.8958,
+      "contentH": 0.9583,
+      "aspect": 0.9348
+    }
+  }
+}

@@ -107,6 +107,7 @@ export interface RunnerApi {
   renderNow: () => void;
   setPreviewTick: (t: number) => void;
   setLevelUpFocus: (cardIndex: number, targetIndex?: number) => void;
+  whenReady: () => Promise<void>;
 }
 
 declare global {
@@ -365,13 +366,13 @@ function updateAudioUi(): void {
   const volPct = Math.round(audio.getMasterVolume() * 100);
   btnMute.classList.toggle('muted', muted);
   btnMute.textContent = muted ? 'SFX OFF' : 'SFX ON';
-  btnTitleAudio.textContent = muted ? 'Sound: MUTED (M)' : `Sound: ON ${volPct}% (M)`;
+  btnTitleAudio.textContent = muted ? 'SFX OFF (M)' : `SFX ON · ${volPct}% (M)`;
   elTitleAudioHint.textContent = muted
-    ? 'Audio is muted — press M or toggle in Pause menu to enable.'
+    ? 'SFX muted · press M to unmute.'
     : audio.isUnlocked()
-      ? 'Ceramic audio ready.'
-      : 'Audio unlocks automatically on your first click or key press.';
-  btnPauseMute.textContent = muted ? 'Sound: MUTED' : 'Sound: ON';
+      ? 'Audio ready.'
+      : 'Audio unlocks on first press or click.';
+  btnPauseMute.textContent = muted ? 'SFX OFF' : 'SFX ON';
   inputMasterVolume.value = String(volPct);
   elPauseVolumeVal.textContent = `${volPct}%`;
 }
@@ -705,7 +706,7 @@ function rebuildLevelUpDom(rs: RenderState): void {
     btnPick.dataset['focusItem'] = `lvl-card-${idx}`;
     btnPick.dataset['lvlCard'] = String(idx);
     const shortTarget = activeTarget ? activeTarget.shortLabel : 'Hero';
-    btnPick.textContent = idx === lvlFocusCard ? `Slot → ${shortTarget}` : `Slot ${def.label}`;
+    btnPick.textContent = `Slot → ${shortTarget}`;
     btnPick.addEventListener('click', (ev) => {
       ev.stopPropagation();
       dispatchPick(idx);
@@ -761,13 +762,13 @@ function rebuildKilnDom(rs: RenderState): void {
     kilnFocusCard = 0;
   }
 
-  // Non-contradictory Stipend & Interest display
+  // Non-contradictory concise Stipend & Interest display
   elKilnHeading.textContent = `Hot Kiln · Tier ${tray.tier}`;
   const isSurgeInterest = rs.economyMode === 'surge_interest';
   elKilnStipendNote.textContent =
     isSurgeInterest && tray.interestBonus > 0
-      ? `Granted: +${tray.stipendBase}g Stipend +${tray.interestBonus}g Interest`
-      : `Granted: +${tray.stipendBase}g Stipend`;
+      ? `+${tray.stipendBase}g Stipend · +${tray.interestBonus}g Interest`
+      : `+${tray.stipendBase}g Stipend`;
 
   const remBoss = Math.max(0, Math.ceil(rs.boss.arrivalSec - rs.elapsedSec));
   const nextTier = Math.min(4, tray.tier + 1);
@@ -777,14 +778,14 @@ function rebuildKilnDom(rs: RenderState): void {
   const nextBase = nextStipendArr[Math.min(3, nextTier - 1)] ?? 4;
   const tierPerk =
     tray.tier >= 3
-      ? '1g Rolls · 2-pc Bundles'
+      ? '1g Rolls'
       : tray.tier === 2
-        ? '2-pc Bundles (10g)'
-        : 'T2: 10g Bundles';
+        ? '10g 2-pc Bundles'
+        : '10g Bundles';
   elKilnTierCue.textContent =
     tray.tier < 4
-      ? `Next T${nextTier} (+${nextBase}g) · ${tierPerk} · Boss ${rs.boss.spawned ? 'ACTIVE' : formatTime(remBoss)}`
-      : `Max Tier · ${tierPerk} · Boss ${rs.boss.spawned ? 'ACTIVE' : formatTime(remBoss)}`;
+      ? `Next T${nextTier}: +${nextBase}g stipend · ${tierPerk} · Boss ${rs.boss.spawned ? 'NOW' : formatTime(remBoss)}`
+      : `${tierPerk} · Boss ${rs.boss.spawned ? 'NOW' : formatTime(remBoss)}`;
 
   elKilnGold.textContent = String(rs.economy.gold);
   elKilnInterestWrap.hidden = !isSurgeInterest;
@@ -1936,12 +1937,15 @@ window.__SUNGLAZE_RUNNER__ = {
   },
   stepTicks: (count: number, input?: Partial<PlayerSlotInput> | SimInputFrame) => {
     const n = Math.max(0, Math.floor(count));
+    const prevPhase = state.phase;
     const frame = buildStepFrame(input);
     for (let i = 0; i < n; i += 1) {
       state = stepSim(state, frame);
       consumeStepEvents(state);
     }
-    renderFrame();
+    if (!loopFrozen || state.phase !== prevPhase) {
+      renderFrame();
+    }
     return {
       tick: state.tick,
       stateHash: computeStateHash(state),
@@ -2048,7 +2052,22 @@ window.__SUNGLAZE_RUNNER__ = {
     lastDraftSignature = '';
     renderFrame();
   },
+  whenReady: async () => {
+    const r = renderer as { ready?: Promise<void> };
+    const p = portraits as { ready?: Promise<void> };
+    await Promise.all([r.ready ?? Promise.resolve(), p.ready ?? Promise.resolve()]);
+    lastDraftSignature = '';
+    renderFrame();
+  },
 };
 
+const initReady = (renderer as { ready?: Promise<void> }).ready;
+const initPortReady = (portraits as { ready?: Promise<void> }).ready;
+if (initReady || initPortReady) {
+  void Promise.all([initReady ?? Promise.resolve(), initPortReady ?? Promise.resolve()]).then(() => {
+    lastDraftSignature = '';
+    renderFrame();
+  });
+}
 renderFrame();
 requestAnimationFrame(loop);
