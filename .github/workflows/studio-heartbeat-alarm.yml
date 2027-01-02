@@ -41,7 +41,7 @@ jobs:
           git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
           git fetch --no-tags origin '+refs/heads/round/*:refs/remotes/origin/round/*' 2>/dev/null || true
 
-          REFS=$(git for-each-ref --format='%(refname)' refs/remotes/origin/main refs/remotes/origin/round/)
+          REFS=$(git for-each-ref --format='%(refname)' refs/remotes/origin/main refs/remotes/origin/round/ | grep -vx 'refs/remotes/origin/round/_lock' || true)
           if [ -z "$REFS" ]; then
             echo "::error::No main or round/* branches found."
             exit 1
@@ -51,6 +51,9 @@ jobs:
           LATEST_EPOCH=0
           LATEST_INFO=""
           for REF in $REFS; do
+            if [ "$REF" = "refs/remotes/origin/round/_lock" ]; then
+              continue
+            fi
             if [ "$REF" = "refs/remotes/origin/main" ]; then
               LOG_ARGS=(--first-parent -n 20)
             else
@@ -95,7 +98,10 @@ jobs:
           echo "Newest real commit: $LATEST_INFO"
           echo "Commit age: ${AGE_HOURS}h (${AGE_SECONDS}s) | Threshold: ${MAX_SILENCE_HOURS}h"
 
-          if [ -f "project/state/LOG.md" ]; then
+          if [ -f "project/state/rounds.jsonl" ] && [ -s "project/state/rounds.jsonl" ]; then
+            echo "--- Recent project/state/rounds.jsonl ---"
+            tail -n 10 project/state/rounds.jsonl
+          elif [ -f "project/state/LOG.md" ]; then
             echo "--- Recent project/state/LOG.md ---"
             tail -n 10 project/state/LOG.md
           fi
