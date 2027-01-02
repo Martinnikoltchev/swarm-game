@@ -782,6 +782,239 @@ try {
     );
   }
 
+  // =========================================================================
+  // 11. Studio v4.0 Truthful Sensors (HF4a cohorts, pre-limiter audio overload,
+  //     eval-bots >=20% floor & --judge-summary, verify-browser OfflineAudio &
+  //     GameContract, playtest-cold purity/smoke, calibrate-judges non-nested CSS)
+  // =========================================================================
+  {
+    const simDist = path.join(cleanBuild, 'sim-core/dist');
+    const makeBakedClone = (name) => {
+      const dst = path.join(tmpBase, name);
+      fs.mkdirSync(path.join(dst, 'game/content/baked'), { recursive: true });
+      fs.cpSync(path.join(repoRoot, 'game/content/baked'), path.join(dst, 'game/content/baked'), { recursive: true });
+      return dst;
+    };
+
+    const missingFrameRepo = makeBakedClone('hf4a-missing-frame');
+    const mfPath = path.join(missingFrameRepo, 'game/content/baked/atlases.json');
+    const mfJson = JSON.parse(fs.readFileSync(mfPath, 'utf8'));
+    delete mfJson.frames.lion;
+    fs.writeFileSync(mfPath, JSON.stringify(mfJson));
+    expectFail(
+      'check-asset-cohorts.mjs catches missing guardian frame (HF4a)',
+      'node',
+      [path.join(checksDir, 'check-asset-cohorts.mjs'), missingFrameRepo, simDist],
+      /HF4a: missing guardian frame 'lion'/,
+    );
+
+    const mixedFmtRepo = makeBakedClone('hf4a-mixed-format');
+    const mxPath = path.join(mixedFmtRepo, 'game/content/baked/atlases.json');
+    const mxJson = JSON.parse(fs.readFileSync(mxPath, 'utf8'));
+    fs.writeFileSync(path.join(mixedFmtRepo, 'game/content/baked/alt.png'), Buffer.from('fake-png-bytes'));
+    mxJson.textures.extra_png = 'assets/alt.png';
+    fs.writeFileSync(mxPath, JSON.stringify(mxJson));
+    expectFail(
+      'check-asset-cohorts.mjs catches mixed texture formats (HF4a)',
+      'node',
+      [path.join(checksDir, 'check-asset-cohorts.mjs'), mixedFmtRepo, simDist],
+      /HF4a: mixed image formats/,
+    );
+
+    const missingFileRepo = makeBakedClone('hf4a-missing-tex');
+    fs.unlinkSync(path.join(missingFileRepo, 'game/content/baked/sprite_boss.webp'));
+    expectFail(
+      'check-asset-cohorts.mjs catches missing baked texture file (HF4a)',
+      'node',
+      [path.join(checksDir, 'check-asset-cohorts.mjs'), missingFileRepo, simDist],
+      /HF4a:.*missing file.*sprite_boss\.webp/,
+    );
+  }
+  {
+    const overloadAudioDir = path.join(tmpBase, 'overload-audio');
+    fs.mkdirSync(overloadAudioDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(overloadAudioDir, 'audio-synth.js'),
+      `export const DEFAULT_SAMPLE_RATE = 22050;
+       export function mapSimEventsToAudioEvents(evs, t) {
+         return evs.map((e, i) => ({ timeSec: t, kind: 'pickup', priority: 1, intensity: 0.5, variationSeed: i }));
+       }
+       export function analyzeTimelineAudio(evs, dur, sr = 22050) {
+         return { peakAbs: 0.5, rawPeakAbs: 1.9, clippingRatio: 0, rawOverloadRatio: 0.05, rmsDb: -18, lufsApprox: -19, sampleCount: Math.ceil(dur * sr), totalEvents: evs.length, renderedEvents: evs.length, droppedTotal: 0, droppedHighPriority: 0, droppedByType: {} };
+       }
+       export function renderTimelineToWavBytes(evs, dur, sr = 22050) {
+         const n = Math.ceil(dur * sr);
+         const b = new Uint8Array(44 + n * 2);
+         const v = new DataView(b.buffer);
+         const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+         w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+         v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+         v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true);
+         v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+         for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(Math.sin(i * 0.1) * 0.5 * 32767), true);
+         return b;
+       }\n`,
+    );
+    expectFail(
+      'verify-audio.mjs catches pre-limiter rawOverloadRatio >= 1% even with 0% post-limiter clipping',
+      'node',
+      [path.join(checksDir, 'verify-audio.mjs'), overloadAudioDir, path.join(cleanBuild, 'sim-core/dist')],
+      /Pre-limiter overload ratio >= 1%/,
+    );
+  }
+  {
+    // 10% skilled win rate (1/10) must fail the new >= 20% positive_winnability_canary floor!
+    // Also test exploit_canary catches a zero-strike border-hugger defeating the Boss.
+    const makeTargetedSim = (dirName, winExpr) => {
+      const dir = path.join(tmpBase, dirName);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, 'index.js'),
+        `export const SIM_PROTOCOL_VERSION = 6;
+         export const SIM_PROTOCOL_HASH = 'deadbeef';
+         export const SIM_TICK_RATE = 60;
+         export const SIM_ARENA_HALF_WIDTH = 520;
+         export const SIM_ARENA_HALF_HEIGHT = 320;
+         export const ECONOMY_RULES = { defaultBossArrivalSec: 20, maxActiveBandSize: 4, pieceCost: 6 };
+         export const COMBAT_CONSTANTS = { kilnInteractRadius: 64, heavyInterruptRange: 290 };
+         export const GUARDIAN_ORDER = ['lion'];
+         export const PAYLOAD_ORDER = ['resin_coat'];
+         export const detHypot = Math.hypot;
+         export const detCos = Math.cos;
+         export const detSin = Math.sin;
+         export const createInitialState = (seed, opts = {}) => ({
+           seed, tick: 0, elapsedTicks: 0, phase: 'playing', chorusMode: 'chorus',
+           lossCause: null, bossSpawned: false, bossDefeated: false, totalDefeated: 0,
+           totalCrisisKilns: 0, kilnTier: 0, kilnHot: false, bossPreHeatTriggered: false,
+           players: [{ hero: { x: 0, y: 0, crackCount: 0, strikeCooldownTicks: 0, payloads: [] },
+             guardians: opts.startingGuardians === 0 ? [] : [{ kind: 'lion', pieces: 1, gilded: false, shattered: false, maxPayloadSlots: 1, payloads: [] }],
+             chorusLitCount: 1, gold: 6, shards: 0, level: 1, pendingLevelUp: null, pendingKiln: null,
+             totalGildFused: 0, totalHeavyInterrupts: 0, totalCombos: 0 }],
+           enemies: [], hazards: [], drops: [], kilns: [], pillars: [],
+         });
+         export const stepSim = (s, inp) => {
+           const t = s.tick + 1;
+           const p = inp?.players?.[0];
+           const moved = Boolean(s._moved || (p && (p.moveX !== 0 || p.moveY !== 0)));
+           const struck = Boolean(s._struck || (p && p.strike === true));
+           const isNoBand = s.players[0].guardians.length === 0;
+           const isFirstSeed = s.seed === 710001;
+           if (t >= 40) {
+             const won = ${winExpr};
+             return { ...s, tick: t, elapsedTicks: t, _moved: moved, _struck: struck, phase: won ? 'victory' : 'lost', bossSpawned: won, bossDefeated: won, lossCause: won ? null : 'swarmer' };
+           }
+           return { ...s, tick: t, elapsedTicks: t, _moved: moved, _struck: struck };
+         };\n`,
+      );
+      return dir;
+    };
+
+    const exploitSim = makeTargetedSim('fake-exploit-sim', '!isNoBand && isFirstSeed && moved && !struck');
+    expectFail(
+      'eval-bots.mjs exploit_canary catches passive zero-strike border-hugger win',
+      'node',
+      [path.join(checksDir, 'eval-bots.mjs'), exploitSim, '--seeds=4'],
+      /gameplay\.exploit_canary.*border-hugger defeated the Boss/,
+    );
+
+    const lowWinSim = makeTargetedSim('fake-low-win-sim', '!isNoBand && isFirstSeed && struck');
+    expectFail(
+      'eval-bots.mjs rejects 10% skilled win rate under new >= 20% floor',
+      'node',
+      [path.join(checksDir, 'eval-bots.mjs'), lowWinSim, '--seeds=10', '--full'],
+      /positive_winnability_canary.*defeated the Boss on 1\/10/,
+    );
+
+    const judgeRes = spawnSync(
+      'node',
+      [path.join(checksDir, 'eval-bots.mjs'), path.join(cleanBuild, 'sim-core/dist'), '--holdout-seeds', '--judge-summary', '--seeds=4'],
+      { encoding: 'utf8' },
+    );
+    assert.equal(judgeRes.status, 0, `[self-test] eval-bots --holdout-seeds --judge-summary failed: ${judgeRes.stderr}`);
+    assert.match(judgeRes.stdout, /Build Pick Entropy/i, '[self-test] --judge-summary missing Build Pick Entropy');
+    assert.match(judgeRes.stdout, /Dead-Content Fraction/i, '[self-test] --judge-summary missing Dead-Content Fraction');
+    assert.match(judgeRes.stdout, /Pacing EKG/i, '[self-test] --judge-summary missing Per-Minute Pacing EKG');
+    passedCount += 1;
+    console.log('[self-test] Verified eval-bots.mjs --holdout-seeds --judge-summary emits sanitized EKG & entropy metrics.');
+  }
+  {
+    const badAudioWeb = path.join(tmpBase, 'web-bad-offline-audio');
+    fs.cpSync(path.join(cleanBuild, 'web/dist'), badAudioWeb, { recursive: true });
+    const mainJs = path.join(badAudioWeb, 'js/main.js');
+    const orig = fs.readFileSync(mainJs, 'utf8');
+    const patched = orig.replace(
+      'return renderOfflineTestMix(list, dur);',
+      'return Promise.resolve({ sampleRate: 22050, sampleCount: 1000, peakAbs: 0, clippingRatio: 0.25, rmsDb: -120, nonFiniteCount: 0, renderedEvents: 5, droppedTotal: 0, droppedHighPriority: 0, usedCompressor: false });',
+    );
+    assert.notEqual(patched, orig, '[self-test] failed to patch renderOfflineAudioMix');
+    fs.writeFileSync(mainJs, patched);
+    expectFail(
+      'verify-browser.py catches broken live OfflineAudioContext render',
+      'python3',
+      [path.join(checksDir, 'verify-browser.py'), badAudioWeb, lockPath],
+      /OfflineAudioContext usedCompressor expected True/,
+    );
+  }
+  {
+    const badContractWeb = path.join(tmpBase, 'web-bad-contract');
+    fs.cpSync(path.join(cleanBuild, 'web/dist'), badContractWeb, { recursive: true });
+    const mainJs = path.join(badContractWeb, 'js/main.js');
+    const orig = fs.readFileSync(mainJs, 'utf8');
+    const patched = orig.replace('guardianOrder: [...GUARDIAN_ORDER],', 'guardianOrder: [],');
+    assert.notEqual(patched, orig, '[self-test] failed to patch getGameContract');
+    fs.writeFileSync(mainJs, patched);
+    expectFail(
+      'verify-browser.py catches broken getGameContract() guardianOrder',
+      'python3',
+      [path.join(checksDir, 'verify-browser.py'), badContractWeb, lockPath],
+      /getGameContract|guardianOrder/i,
+    );
+  }
+  {
+    // Cold-eyes playtester purity (zero __SUNGLAZE_RUNNER__ in executable code) + live smoke test
+    const coldSrc = fs.readFileSync(path.join(checksDir, 'playtest-cold.py'), 'utf8');
+    const strippedCold = coldSrc
+      .replace(/^#![^\n]*\n/, '')
+      .replace(/^\s*"""[\s\S]*?"""/m, '')
+      .split('\n')
+      .filter((l) => !l.trim().startsWith('#'))
+      .join('\n');
+    assert.ok(
+      !strippedCold.includes('__SUNGLAZE_RUNNER__'),
+      '[self-test] playtest-cold.py must NOT reference window.__SUNGLAZE_RUNNER__ in executable code!',
+    );
+    const coldOut = path.join(tmpBase, 'cold-out');
+    const coldRes = spawnSync(
+      'python3',
+      [path.join(checksDir, 'playtest-cold.py'), path.join(cleanBuild, 'web/dist'), '--out', coldOut, '--duration-sec', '4'],
+      { encoding: 'utf8' },
+    );
+    assert.equal(coldRes.status, 0, `[self-test] playtest-cold.py smoke failed: ${coldRes.stderr}\n${coldRes.stdout}`);
+    assert.ok(fs.existsSync(path.join(coldOut, 'cold_playtest_transcript.json')), '[self-test] missing cold_playtest_transcript.json');
+    passedCount += 1;
+    console.log('[self-test] Verified playtest-cold.py purity (zero runner hooks) and live DOM/input smoke run.');
+  }
+  {
+    // calibrate-judges.py non-nested CSS check + audio modality smoke (all 3 modes: sensitivity, placebo, jitter)
+    const calSrc = fs.readFileSync(path.join(checksDir, 'calibration/calibrate-judges.py'), 'utf8');
+    const tagMatch = calSrc.match(/DEGRADED_STYLE_TAG\s*=\s*\(([\s\S]*?)\)/);
+    assert.ok(tagMatch, '[self-test] missing DEGRADED_STYLE_TAG in calibrate-judges.py');
+    assert.ok(
+      !/html\s*,|body\s*,/.test(tagMatch[1]),
+      '[self-test] calibrate-judges.py DEGRADED_STYLE_TAG must NOT compound filter on html/body!',
+    );
+    const calRes = spawnSync(
+      'python3',
+      [path.join(checksDir, 'calibration/calibrate-judges.py'), path.join(cleanBuild, 'web/dist'), '--mode', 'all', '--modality', 'audio'],
+      { encoding: 'utf8' },
+    );
+    assert.equal(calRes.status, 0, `[self-test] calibrate-judges.py --mode all --modality audio failed: ${calRes.stderr}`);
+    const parsed = JSON.parse(calRes.stdout);
+    assert.ok(parsed.pairs?.sensitivity && parsed.pairs?.placebo && parsed.pairs?.jitter, '[self-test] calibrate-judges missing sensitivity/placebo/jitter pairs');
+    passedCount += 1;
+    console.log('[self-test] Verified calibrate-judges.py non-nested CSS & audio modality (sensitivity + placebo + jitter).');
+  }
+
   console.log(
     `[self-test] ALL ${passedCount} planted-fault game checks PASSED (every gate caught its exact intended fault).`,
   );

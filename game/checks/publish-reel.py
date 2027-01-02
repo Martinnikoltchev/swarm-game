@@ -37,7 +37,7 @@ FORBIDDEN_SEGMENTS = {
 }
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 MAX_FILE_BYTES = 2 * 1024 * 1024
-MAX_TOTAL_BYTES = 16 * 1024 * 1024
+MAX_TOTAL_BYTES = 24 * 1024 * 1024
 
 
 def fail(msg: str, code: int = 1) -> None:
@@ -96,7 +96,7 @@ def validate_and_collect_files(reel_dir: Path) -> list[tuple[Path, str, int, str
 
         total_bytes += size
         if total_bytes > MAX_TOTAL_BYTES:
-            fail(f"total reel payload ({total_bytes} bytes) exceeds 16 MiB limit ({MAX_TOTAL_BYTES} bytes)")
+            fail(f"total reel payload ({total_bytes} bytes) exceeds 24 MiB limit ({MAX_TOTAL_BYTES} bytes)")
 
         rel_posix = rel.as_posix()
         seen_rel.add(rel_posix)

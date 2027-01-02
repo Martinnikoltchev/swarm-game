@@ -360,33 +360,23 @@ assert.equal(
   `[verify:audio] Tier-3 critical audio cue was dropped (${analysis.droppedHighPriority})!`,
 );
 
-// Optional pre-limiter / soft-clip saturation telemetry (validated & logged cleanly if exposed)
-const preLimiterPeak =
-  typeof analysis.preLimiterPeakAbs === 'number'
-    ? analysis.preLimiterPeakAbs
-    : typeof analysis.rawPeakAbs === 'number'
-      ? analysis.rawPeakAbs
-      : null;
-const exposedSoftClipRatio =
-  typeof analysis.softClipRatio === 'number'
-    ? analysis.softClipRatio
-    : typeof analysis.saturationRatio === 'number'
-      ? analysis.saturationRatio
-      : typeof analysis.preLimiterClipRatio === 'number'
-        ? analysis.preLimiterClipRatio
-        : null;
-if (preLimiterPeak !== null) {
-  assert.ok(
-    Number.isFinite(preLimiterPeak) && preLimiterPeak >= 0,
-    `[verify:audio] Invalid preLimiterPeakAbs: ${preLimiterPeak}`,
-  );
-}
-if (exposedSoftClipRatio !== null) {
-  assert.ok(
-    Number.isFinite(exposedSoftClipRatio) && exposedSoftClipRatio >= 0 && exposedSoftClipRatio <= 1,
-    `[verify:audio] Invalid softClipRatio/saturationRatio: ${exposedSoftClipRatio}`,
-  );
-}
+// Mandatory falsifiable pre-limiter overload telemetry (prevents silent tanh-masked clipping)
+assert.ok(
+  typeof analysis.rawPeakAbs === 'number' && Number.isFinite(analysis.rawPeakAbs),
+  `[verify:audio] Missing or non-finite pre-limiter rawPeakAbs: ${analysis.rawPeakAbs}`,
+);
+assert.ok(
+  typeof analysis.rawOverloadRatio === 'number' && Number.isFinite(analysis.rawOverloadRatio),
+  `[verify:audio] Missing or non-finite pre-limiter rawOverloadRatio: ${analysis.rawOverloadRatio}`,
+);
+assert.ok(
+  analysis.rawPeakAbs > 0.02 && analysis.rawPeakAbs <= 2.5,
+  `[verify:audio] Pre-limiter rawPeakAbs out of bounds (0.02, 2.5]: ${analysis.rawPeakAbs}`,
+);
+assert.ok(
+  analysis.rawOverloadRatio >= 0 && analysis.rawOverloadRatio < 0.01,
+  `[verify:audio] Pre-limiter overload ratio >= 1% on 22s timeline: ${(analysis.rawOverloadRatio * 100).toFixed(3)}%`,
+);
 
 // 2. Priority Voice-Cap Starvation Stress Test (24 simultaneous Tier-1 spam + 4 Tier-3 critical cues)
 const stressEvents = [];
@@ -419,25 +409,31 @@ assert.ok(
   '[verify:audio] Voice cap did not engage under 28 simultaneous cues (expected Tier-1 shedding)',
 );
 assert.ok(stressAnalysis.clippingRatio < 0.01, '[verify:audio] Stress burst clipped >= 1%');
+assert.ok(
+  typeof stressAnalysis.rawPeakAbs === 'number' &&
+    Number.isFinite(stressAnalysis.rawPeakAbs) &&
+    stressAnalysis.rawPeakAbs <= 3.0,
+  `[verify:audio] Stress burst pre-limiter rawPeakAbs missing, non-finite, or > 3.0: ${stressAnalysis.rawPeakAbs}`,
+);
+assert.ok(
+  typeof stressAnalysis.rawOverloadRatio === 'number' &&
+    Number.isFinite(stressAnalysis.rawOverloadRatio) &&
+    stressAnalysis.rawOverloadRatio >= 0 &&
+    stressAnalysis.rawOverloadRatio < 0.05,
+  `[verify:audio] Stress burst pre-limiter rawOverloadRatio missing or >= 5%: ${stressAnalysis.rawOverloadRatio}`,
+);
 
 const tierCounts = { 1: 0, 2: 0, 3: 0 };
 for (const ev of timeline) {
   tierCounts[ev.priority] = (tierCounts[ev.priority] || 0) + 1;
 }
 
-const satParts = [];
-if (preLimiterPeak !== null) satParts.push(`preLimPeak=${preLimiterPeak.toFixed(3)}`);
-if (exposedSoftClipRatio !== null) {
-  satParts.push(`softClip=${(exposedSoftClipRatio * 100).toFixed(3)}%`);
-} else {
-  satParts.push(`softSat>=0.80=${(decoded.softClipRatio * 100).toFixed(3)}%`);
-}
-const satSummary = satParts.length > 0 ? `, ${satParts.join(', ')}` : '';
-
 console.log(
   `[verify:audio] OK — ${analysis.renderedEvents}/${analysis.totalEvents} cues rendered ` +
     `(T1=${tierCounts[1]}, T2=${tierCounts[2]}, T3=${tierCounts[3]}, dropped=${analysis.droppedTotal}, droppedT3=${analysis.droppedHighPriority}), ` +
-    `peak=${decoded.peakAbs.toFixed(3)}, clip=${(decoded.clippingRatio * 100).toFixed(3)}%${satSummary}, ` +
+    `peak=${decoded.peakAbs.toFixed(3)}, clip=${(decoded.clippingRatio * 100).toFixed(3)}%, ` +
+    `rawPeak=${analysis.rawPeakAbs.toFixed(3)} (stress=${stressAnalysis.rawPeakAbs.toFixed(3)}), ` +
+    `rawOverload=${(analysis.rawOverloadRatio * 100).toFixed(3)}% (stress=${(stressAnalysis.rawOverloadRatio * 100).toFixed(3)}%), ` +
     `rms=${decoded.rmsDb.toFixed(1)} dB, lufs≈${analysis.lufsApprox.toFixed(1)}, wav=${(wavBytes.byteLength / 1024).toFixed(1)} KB ` +
     '(objective DSP sanity only; subjective audio craft = "unjudged").',
 );

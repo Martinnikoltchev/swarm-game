@@ -277,8 +277,9 @@ LAYOUT_AUDIT_JS = """
   const describe = (el) => {
     const id = el.id ? '#' + el.id : '';
     const fi = el.dataset && el.dataset.focusItem ? '[focus=' + el.dataset.focusItem + ']' : '';
+    const hb = el.dataset && el.dataset.hudBox ? '[hud=' + el.dataset.hudBox + ']' : '';
     const txt = (el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 32);
-    return `${el.tagName.toLowerCase()}${id}${fi}("${txt}")`;
+    return `${el.tagName.toLowerCase()}${id}${fi}${hb}("${txt}")`;
   };
 
   const boxes = els.map((el) => ({ el, desc: describe(el), r: el.getBoundingClientRect() }));
@@ -318,19 +319,60 @@ LAYOUT_AUDIT_JS = """
     }
   }
 
+  // Also audit visible non-interactive [data-hud-box] plaques across the entire viewport
+  const hudEls = Array.from(document.querySelectorAll('[data-hud-box]')).filter(isVisible);
+  const hudBoxes = hudEls.map((el) => ({ el, desc: describe(el), r: el.getBoundingClientRect() }));
+  const hudClipped = [];
+  const hudOverlaps = [];
+
+  for (const b of hudBoxes) {
+    if (b.r.left < -tol || b.r.top < -tol || b.r.right > vw + tol || b.r.bottom > vh + tol) {
+      hudClipped.push({
+        el: b.desc,
+        rect: {
+          left: Math.round(b.r.left),
+          top: Math.round(b.r.top),
+          right: Math.round(b.r.right),
+          bottom: Math.round(b.r.bottom),
+        },
+        viewport: { vw, vh },
+      });
+    }
+  }
+
+  for (let i = 0; i < hudBoxes.length; i += 1) {
+    for (let j = i + 1; j < hudBoxes.length; j += 1) {
+      const a = hudBoxes[i];
+      const b = hudBoxes[j];
+      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      const ix = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+      const iy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      if (ix > 2 && iy > 2) {
+        hudOverlaps.push({
+          a: a.desc,
+          b: b.desc,
+          overlapPx: { w: Math.round(ix), h: Math.round(iy) },
+        });
+      }
+    }
+  }
+
   return {
     scope: scope.id || scope.className || 'body',
     viewport: { vw, vh },
     checkedCount: boxes.length,
     clipped,
     overlaps,
+    hudBoxCount: hudBoxes.length,
+    hudClipped,
+    hudOverlaps,
   };
 }
 """
 
 
 def audit_visible_layout(page: Any) -> dict[str, Any]:
-    """Audits visible interactive controls for off-viewport clipping and bounding-box overlaps."""
+    """Audits visible interactive controls and [data-hud-box] plaques for clipping and overlaps."""
     return page.evaluate(LAYOUT_AUDIT_JS)
 
 
