@@ -26,6 +26,7 @@
           tabindex="0"
           aria-label="SUNGLAZE arena. Move with WASD, Arrow keys, or left stick. Press Space or A to strike, E or X to ring a hot Kiln, M to mute, Esc or Start to pause."
         ></canvas>
+        <div id="hud-diegetic-layer" aria-hidden="true"></div>
 
         <!-- Diegetic bronze & glazed-ceramic HUD plaques floating cleanly over full-bleed courtyard -->
         <header class="hud-row hud-overlay-top" id="top-hud" aria-label="Game status">
@@ -77,74 +78,76 @@
               <span class="stat-v" id="stat-defeated">0</span>
             </div>
             <span class="band-pill" id="hud-band-badge" title="Active Band (change on Title or Run End)">Vanguard</span>
-            <button type="button" class="btn-icon" id="btn-mute" title="Toggle sound (M)" aria-label="Toggle sound">SFX ON</button>
+            <button type="button" class="btn-icon" id="btn-mute" title="Toggle SFX (M)" aria-label="Toggle SFX">SFX ON</button>
           </section>
         </header>
 
-        <!-- TITLE OVERLAY: Inviting cold-launch lobby preventing Frame-0 AFK death -->
+        <!-- TITLE OVERLAY: Open sunlit courtyard showcase (zero opaque center box blocking Hero & Band!) -->
         <div class="overlay title-overlay" id="title-overlay">
-          <div class="overlay-card title-card" role="dialog" aria-modal="true" aria-labelledby="title-heading">
-            <div class="title-crest">
+          <div class="title-showcase-shell" role="dialog" aria-modal="true" aria-labelledby="title-heading">
+            <div class="title-floating-header">
               <span class="title-kicker">SUNLIT CERAMIC TERRACE ARENA</span>
               <h1 id="title-heading">SUNGLAZE</h1>
-              <p class="title-tagline">Conduct your glazed-ceramic Band. Charge the Chorus, interrupt Heavy slams, and shatter the Kiln-Warden.</p>
+              <p class="title-tagline">Lead your ceramic Band · Charge the Chorus · Break the Warden</p>
             </div>
 
-            <div class="title-section">
-              <div class="section-label">Choose Starting Band</div>
-              <div class="band-picker" role="group" aria-label="Choose starting band" data-focus-zone="band" data-focus-axis="x">
-                <button
-                  type="button"
-                  class="band-opt active"
-                  data-band="vanguard"
-                  id="title-band-vanguard"
-                  data-focus-item="band-vanguard"
-                >
-                  <strong>Vanguard</strong>
-                  <span>Lion (Wide Cleave) · Crane (Pierce Lance)</span>
-                </button>
-                <button
-                  type="button"
-                  class="band-opt"
-                  data-band="bastion"
-                  id="title-band-bastion"
-                  data-focus-item="band-bastion"
-                >
-                  <strong>Bastion</strong>
-                  <span>Boar (Heavy Ram) · Owl (Spread Volley)</span>
-                </button>
+            <div class="title-dock">
+              <div class="title-dock-top">
+                <div class="band-picker title-band-picker" role="group" aria-label="Choose starting band" data-focus-zone="band" data-focus-axis="x">
+                  <button
+                    type="button"
+                    class="band-opt active"
+                    data-band="vanguard"
+                    id="title-band-vanguard"
+                    data-focus-item="band-vanguard"
+                  >
+                    <strong>Vanguard</strong>
+                    <span>Lion · Crane</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="band-opt"
+                    data-band="bastion"
+                    id="title-band-bastion"
+                    data-focus-item="band-bastion"
+                  >
+                    <strong>Bastion</strong>
+                    <span>Boar · Owl</span>
+                  </button>
+                </div>
+
+                <div class="overlay-actions title-actions" data-focus-zone="actions" data-focus-axis="x">
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-hero-start"
+                    id="btn-start-run"
+                    data-focus-item="start-run"
+                  >
+                    Start Run (Enter / A)
+                  </button>
+                  <button
+                    type="button"
+                    class="btn"
+                    id="btn-title-audio"
+                    data-focus-item="title-audio"
+                  >
+                    SFX ON · 75% (M)
+                  </button>
+                </div>
+              </div>
+
+              <div class="title-dock-meta">
+                <div class="title-record" id="title-save-record">Runs: 0 · Wins: 0 · Best: 0:00</div>
+                <div class="title-legend">
+                  <span><kbd>WASD</kbd>/<kbd class="pad-cap">Stick</kbd> Move</span>
+                  <span><kbd>Space</kbd>/<kbd class="pad-cap">A</kbd> Strike</span>
+                  <span><kbd>E</kbd>/<kbd class="pad-cap">X</kbd> Kiln</span>
+                  <span><kbd>Esc</kbd>/<kbd class="pad-cap">Start</kbd> Pause</span>
+                  <span><kbd>M</kbd> SFX</span>
+                </div>
+                <span class="title-audio-hint" id="title-audio-hint">Audio unlocks on first press or click.</span>
               </div>
             </div>
-
-            <div class="overlay-actions title-actions" data-focus-zone="actions" data-focus-axis="x">
-              <button
-                type="button"
-                class="btn btn-primary btn-hero-start"
-                id="btn-start-run"
-                data-focus-item="start-run"
-              >
-                Start Run (Enter / A)
-              </button>
-              <button
-                type="button"
-                class="btn"
-                id="btn-title-audio"
-                data-focus-item="title-audio"
-              >
-                Sound: ON (M)
-              </button>
-            </div>
-
-            <div class="title-record" id="title-save-record">Runs: 0 · Wins: 0 · Best: 0:00</div>
-
-            <div class="title-legend">
-              <span><kbd>WASD</kbd>/<kbd class="pad-cap">Stick</kbd> Move</span>
-              <span><kbd>Space</kbd>/<kbd class="pad-cap">A</kbd> Chorus Strike</span>
-              <span><kbd>E</kbd>/<kbd class="pad-cap">X</kbd> Hot Kiln</span>
-              <span><kbd>Esc</kbd>/<kbd class="pad-cap">Start</kbd> Pause</span>
-              <span><kbd>M</kbd> Audio</span>
-            </div>
-            <p class="title-audio-hint" id="title-audio-hint">Audio unlocks automatically on your first click or key press.</p>
           </div>
         </div>
 
@@ -153,27 +156,27 @@
           <div class="overlay-card draft-card" role="dialog" aria-modal="true" aria-labelledby="levelup-heading">
             <div class="draft-head">
               <div>
-                <h2 id="levelup-heading">Level 2 · Pick 1 Payload</h2>
-                <span class="sub-chip">Preview updates live · Combos: Resin+Ember→Flash-Kiln · Ember+Tide→Steam · Resin+Tide→Brittle</span>
+                <h2 id="levelup-heading">Level 2 · Pick 1 Upgrade</h2>
+                <span class="sub-chip">Slot into a guardian · Elemental cards pair across your band: Resin+Ember→Flash-Kiln · Ember+Tide→Steam · Resin+Tide→Brittle</span>
               </div>
               <div class="draft-wallet">
-                <span class="curr curr-shard" title="Shards available for single-card rerolls">
+                <span class="curr curr-shard" title="Shards earned from Elites/Boss reroll 1 card slot">
                   <i class="icon-shard" aria-hidden="true"></i><strong id="lvl-shards">0</strong>
                 </span>
               </div>
             </div>
 
             <div class="preview-strip">
-              <canvas id="preview-canvas" width="560" height="168" aria-label="Live Chorus Strike preview"></canvas>
+              <canvas id="preview-canvas" width="820" height="152" aria-label="Live Chorus Strike preview"></canvas>
               <div class="target-strip" id="lvl-targets" role="group" aria-label="Choose holder" data-focus-zone="targets" data-focus-axis="y"></div>
             </div>
 
             <div class="replace-bar" id="lvl-replace-bar" hidden data-focus-zone="replace" data-focus-axis="x"></div>
 
-            <div class="cards-row" id="lvl-cards" role="group" aria-label="Payload choices" data-focus-zone="cards" data-focus-axis="x"></div>
+            <div class="cards-row" id="lvl-cards" role="group" aria-label="Upgrade choices" data-focus-zone="cards" data-focus-axis="x"></div>
 
             <div class="draft-foot">
-              <span><kbd>←/→</kbd> Card · <kbd>↑/↓</kbd>/<kbd class="pad-cap">LB·RB</kbd> Zone/Holder · <kbd>Enter</kbd>/<kbd class="pad-cap">A</kbd> Slot · <kbd>X</kbd>/<kbd class="pad-cap">X</kbd> Reroll 1 Slot (1 Shard)</span>
+              <span><kbd>←/→</kbd> Card · <kbd>↑/↓</kbd>/<kbd class="pad-cap">LB·RB</kbd> Holder · <kbd>Enter</kbd>/<kbd class="pad-cap">A</kbd> Slot · <kbd class="key-accent">X</kbd>/<kbd class="pad-cap">X</kbd> Reroll 1 Card (1 Shard)</span>
             </div>
           </div>
         </div>
@@ -205,30 +208,30 @@
                 <span class="curr curr-shard"><i class="icon-shard" aria-hidden="true"></i><strong id="kiln-shards">0</strong></span>
                 <button type="button" class="btn btn-lock" id="btn-kiln-lock" data-focus-item="kiln-lock" title="Lock remaining unsold cards for next Hot Kiln (L / Y)">Lock (L)</button>
                 <button type="button" class="btn" id="btn-kiln-roll" data-focus-item="kiln-roll" title="Reroll all 5 guardian cards (X)">Roll 2g (X)</button>
-                <button type="button" class="btn btn-primary" id="btn-kiln-close" data-focus-item="kiln-close" title="Close Hot Kiln and return to terrace (Esc / B)">Leave (Esc)</button>
+                <button type="button" class="btn btn-leave" id="btn-kiln-close" data-focus-item="kiln-close" title="Close Hot Kiln and return to terrace (Esc / B)">Leave (Esc)</button>
               </div>
             </div>
 
             <div class="tray-section">
               <div class="section-label-row">
-                <div class="section-label">Active Chorus Line <small>(1 = Opener → End = Finisher · ←/→ swaps · Sell refunds full Gold)</small></div>
+                <div class="section-label">Chorus Line <small>(1 Opener → End Finisher · ←/→ swap)</small></div>
                 <span class="pivot-cue" id="kiln-pivot-cue" hidden></span>
               </div>
               <div class="line-row" id="kiln-line" data-focus-zone="line" data-focus-axis="x"></div>
             </div>
 
             <div class="tray-section">
-              <div class="section-label">Guardian Pieces <small>(2nd = +Slot · 3rd = Gild-Fused · Tier 2+ offers 10g 2-pc Forged Bundles · ↻ 1 Shard rerolls 1 slot)</small></div>
+              <div class="section-label">Guardian Pieces <small>(2nd +Slot · 3rd Gild-Fused · Shard rerolls 1 card)</small></div>
               <div class="cards-row" id="kiln-cards" data-focus-zone="cards" data-focus-axis="x"></div>
             </div>
 
             <div class="tray-section kiln-sb-section">
-              <div class="section-label">Sideboard Shelf <small>(3 reserve slots — Buy to Shelf, Mount/Swap onto active band, or Sell reserve guardians)</small></div>
+              <div class="section-label">Reserve Shelf <small>(3 bench slots)</small></div>
               <div class="sideboard-row" id="kiln-sideboard" data-focus-zone="sideboard" data-focus-axis="x"></div>
             </div>
 
             <div class="draft-foot">
-              <span><kbd>Arrows</kbd>/<kbd class="pad-cap">Stick</kbd> Navigate · <kbd class="pad-cap">LB/RB</kbd> Zone · <kbd>Enter</kbd>/<kbd class="pad-cap">A</kbd> Confirm · <kbd>X</kbd> Roll · <kbd>L</kbd>/<kbd class="pad-cap">Y</kbd> Lock · <kbd>Esc</kbd>/<kbd class="pad-cap">B</kbd> Leave</span>
+              <span><kbd>Arrows</kbd>/<kbd class="pad-cap">Stick</kbd> Move · <kbd class="pad-cap">LB/RB</kbd> Zone · <kbd>Enter</kbd>/<kbd class="pad-cap">A</kbd> Pick · <kbd>X</kbd> Roll · <kbd>L</kbd>/<kbd class="pad-cap">Y</kbd> Lock · <kbd>Esc</kbd>/<kbd class="pad-cap">B</kbd> Leave</span>
             </div>
           </div>
         </div>
@@ -245,9 +248,9 @@
             </div>
 
             <div class="pause-panel" data-focus-zone="audio" data-focus-axis="x">
-              <div class="pause-panel-title">Audio</div>
+              <div class="pause-panel-title">SFX</div>
               <div class="audio-controls-row">
-                <button type="button" class="btn" id="btn-pause-mute" data-focus-item="pause-mute">Sound: ON</button>
+                <button type="button" class="btn" id="btn-pause-mute" data-focus-item="pause-mute">SFX ON</button>
                 <label class="volume-wrap" for="input-master-volume">
                   <span>Master Volume</span>
                   <input
@@ -366,7 +369,7 @@
             <span><kbd>Space</kbd> / <kbd class="pad-cap">A</kbd> Strike</span>
             <span><kbd>E</kbd> / <kbd class="pad-cap">X</kbd> Hot Kiln</span>
             <span><kbd>Esc</kbd> / <kbd class="pad-cap">Start</kbd> Pause</span>
-            <span><kbd>M</kbd> Sound</span>
+            <span><kbd>M</kbd> SFX</span>
           </div>
 
           <div class="plaque diag-bar" id="dev-bar" hidden aria-label="Replay diagnostics">

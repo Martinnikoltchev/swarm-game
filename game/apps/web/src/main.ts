@@ -107,6 +107,7 @@ export interface RunnerApi {
   renderNow: () => void;
   setPreviewTick: (t: number) => void;
   setLevelUpFocus: (cardIndex: number, targetIndex?: number) => void;
+  whenReady: () => Promise<void>;
 }
 
 declare global {
@@ -365,13 +366,13 @@ function updateAudioUi(): void {
   const volPct = Math.round(audio.getMasterVolume() * 100);
   btnMute.classList.toggle('muted', muted);
   btnMute.textContent = muted ? 'SFX OFF' : 'SFX ON';
-  btnTitleAudio.textContent = muted ? 'Sound: MUTED (M)' : `Sound: ON ${volPct}% (M)`;
+  btnTitleAudio.textContent = muted ? 'SFX OFF (M)' : `SFX ON · ${volPct}% (M)`;
   elTitleAudioHint.textContent = muted
-    ? 'Audio is muted — press M or toggle in Pause menu to enable.'
+    ? 'SFX muted · press M to unmute.'
     : audio.isUnlocked()
-      ? 'Ceramic audio ready.'
-      : 'Audio unlocks automatically on your first click or key press.';
-  btnPauseMute.textContent = muted ? 'Sound: MUTED' : 'Sound: ON';
+      ? 'Audio ready.'
+      : 'Audio unlocks on first press or click.';
+  btnPauseMute.textContent = muted ? 'SFX OFF' : 'SFX ON';
   inputMasterVolume.value = String(volPct);
   elPauseVolumeVal.textContent = `${volPct}%`;
 }
@@ -586,7 +587,7 @@ function rebuildLevelUpDom(rs: RenderState): void {
     lvlReplacePayloadIdx = 0;
   }
 
-  elLevelUpHeading.textContent = `Level ${tray.level} · Pick 1 Payload`;
+  elLevelUpHeading.textContent = `Level ${tray.level} · Pick 1 Upgrade`;
   elLvlShards.textContent = String(rs.economy.shards);
 
   // Target Picker
@@ -694,7 +695,16 @@ function rebuildLevelUpDom(rs: RenderState): void {
     tag.textContent = def.tag;
     const comboHintEl = document.createElement('div');
     comboHintEl.className = 'tile-combo-hint';
-    comboHintEl.textContent = def.comboHint;
+    comboHintEl.textContent =
+      pid === 'crescendo_echo'
+        ? "Repeats the previous guardian's attack (or Hero pulse)"
+        : pid === 'tempo_spark'
+          ? 'Faster Chorus recharge on Hero or Guardian (stacks)'
+          : pid === 'kiln_ember'
+            ? 'Ignites enemies · Pairs w/ Resin or Tide'
+            : pid === 'tide_surge'
+              ? 'Surges AoE · Pairs w/ Ember or Resin'
+              : def.comboHint;
 
     const actions = document.createElement('div');
     actions.className = 'tile-actions';
@@ -705,7 +715,7 @@ function rebuildLevelUpDom(rs: RenderState): void {
     btnPick.dataset['focusItem'] = `lvl-card-${idx}`;
     btnPick.dataset['lvlCard'] = String(idx);
     const shortTarget = activeTarget ? activeTarget.shortLabel : 'Hero';
-    btnPick.textContent = idx === lvlFocusCard ? `Slot → ${shortTarget}` : `Slot ${def.label}`;
+    btnPick.textContent = `Slot → ${shortTarget}`;
     btnPick.addEventListener('click', (ev) => {
       ev.stopPropagation();
       dispatchPick(idx);
@@ -713,23 +723,27 @@ function rebuildLevelUpDom(rs: RenderState): void {
     bindFocusHover(btnPick);
     actions.appendChild(btnPick);
 
-    if (rs.economy.shards >= ECONOMY_RULES.shardRerollCost) {
-      const btnRe = document.createElement('button');
-      btnRe.type = 'button';
-      btnRe.className = 'btn-mini shard';
+    const hasShard = rs.economy.shards >= ECONOMY_RULES.shardRerollCost;
+    const btnRe = document.createElement('button');
+    btnRe.type = 'button';
+    btnRe.className = 'btn-mini shard';
+    btnRe.disabled = !hasShard;
+    btnRe.innerHTML = '↻ <i class="icon-shard icon-shard-sm" aria-hidden="true"></i>1';
+    btnRe.title = hasShard
+      ? 'Reroll this card only (1 Shard)'
+      : 'Reroll this card only (needs 1 Shard from Elites/Boss)';
+    btnRe.setAttribute('aria-label', `Reroll ${def.label} for 1 Shard`);
+    if (hasShard) {
       btnRe.dataset['focusItem'] = `lvl-reroll-${idx}`;
       btnRe.dataset['focusZone'] = 'rerolls';
       btnRe.dataset['lvlCard'] = String(idx);
-      btnRe.innerHTML = '↻ <i class="icon-shard icon-shard-sm" aria-hidden="true"></i>1';
-      btnRe.title = 'Reroll this card only (1 Shard)';
-      btnRe.setAttribute('aria-label', `Reroll ${def.label} for 1 Shard`);
       btnRe.addEventListener('click', (ev) => {
         ev.stopPropagation();
         sendDraftCmdNow({ type: 'shard_reroll', cardIndex: idx });
       });
       bindFocusHover(btnRe);
-      actions.appendChild(btnRe);
     }
+    actions.appendChild(btnRe);
 
     card.addEventListener('click', () => dispatchPick(idx));
     card.appendChild(title);
@@ -761,13 +775,13 @@ function rebuildKilnDom(rs: RenderState): void {
     kilnFocusCard = 0;
   }
 
-  // Non-contradictory Stipend & Interest display
+  // Non-contradictory concise Stipend & Interest display
   elKilnHeading.textContent = `Hot Kiln · Tier ${tray.tier}`;
   const isSurgeInterest = rs.economyMode === 'surge_interest';
   elKilnStipendNote.textContent =
     isSurgeInterest && tray.interestBonus > 0
-      ? `Granted: +${tray.stipendBase}g Stipend +${tray.interestBonus}g Interest`
-      : `Granted: +${tray.stipendBase}g Stipend`;
+      ? `+${tray.stipendBase}g Stipend · +${tray.interestBonus}g Interest`
+      : `+${tray.stipendBase}g Stipend`;
 
   const remBoss = Math.max(0, Math.ceil(rs.boss.arrivalSec - rs.elapsedSec));
   const nextTier = Math.min(4, tray.tier + 1);
@@ -777,14 +791,14 @@ function rebuildKilnDom(rs: RenderState): void {
   const nextBase = nextStipendArr[Math.min(3, nextTier - 1)] ?? 4;
   const tierPerk =
     tray.tier >= 3
-      ? '1g Rolls · 2-pc Bundles'
+      ? '1g Rolls'
       : tray.tier === 2
-        ? '2-pc Bundles (10g)'
-        : 'T2: 10g Bundles';
+        ? '10g 2-pc Bundles'
+        : '10g Bundles';
   elKilnTierCue.textContent =
     tray.tier < 4
-      ? `Next T${nextTier} (+${nextBase}g) · ${tierPerk} · Boss ${rs.boss.spawned ? 'ACTIVE' : formatTime(remBoss)}`
-      : `Max Tier · ${tierPerk} · Boss ${rs.boss.spawned ? 'ACTIVE' : formatTime(remBoss)}`;
+      ? `Next T${nextTier}: +${nextBase}g stipend · ${tierPerk} · Boss ${rs.boss.spawned ? 'NOW' : formatTime(remBoss)}`
+      : `${tierPerk} · Boss ${rs.boss.spawned ? 'NOW' : formatTime(remBoss)}`;
 
   elKilnGold.textContent = String(rs.economy.gold);
   elKilnInterestWrap.hidden = !isSurgeInterest;
@@ -844,7 +858,7 @@ function rebuildKilnDom(rs: RenderState): void {
     const payloadLine = document.createElement('span');
     payloadLine.className = 'line-pips';
     payloadLine.textContent =
-      g.payloads.map((p) => PAYLOAD_CATALOG[p].label).join(' · ') || 'Empty core';
+      g.payloads.map((p) => PAYLOAD_CATALOG[p].label).join(' · ') || 'Empty slot';
     info.appendChild(nameRow);
     info.appendChild(payloadLine);
     top.appendChild(info);
@@ -855,7 +869,7 @@ function rebuildKilnDom(rs: RenderState): void {
     if (idx > 0) {
       const bL = document.createElement('button');
       bL.type = 'button';
-      bL.className = 'btn-mini';
+      bL.className = 'btn-mini reorder-btn';
       bL.dataset['focusItem'] = `line-left-${idx}`;
       bL.textContent = '←';
       bL.title = `Move ${g.label} earlier in Chorus Line`;
@@ -869,7 +883,7 @@ function rebuildKilnDom(rs: RenderState): void {
     if (idx < rs.guardians.length - 1) {
       const bR = document.createElement('button');
       bR.type = 'button';
-      bR.className = 'btn-mini';
+      bR.className = 'btn-mini reorder-btn';
       bR.dataset['focusItem'] = `line-right-${idx}`;
       bR.textContent = '→';
       bR.title = `Move ${g.label} later in Chorus Line`;
@@ -1078,20 +1092,24 @@ function rebuildKilnDom(rs: RenderState): void {
       actions.appendChild(btnShelf);
     }
 
-    if (rs.economy.shards >= ECONOMY_RULES.shardRerollCost) {
-      const btnRe = document.createElement('button');
-      btnRe.type = 'button';
-      btnRe.className = 'btn-mini shard';
+    const hasKilnShard = rs.economy.shards >= ECONOMY_RULES.shardRerollCost;
+    const btnRe = document.createElement('button');
+    btnRe.type = 'button';
+    btnRe.className = 'btn-mini shard';
+    btnRe.disabled = !hasKilnShard;
+    btnRe.innerHTML = '↻ <i class="icon-shard icon-shard-sm" aria-hidden="true"></i>1';
+    btnRe.title = hasKilnShard
+      ? 'Reroll this card only (1 Shard)'
+      : 'Reroll this card only (needs 1 Shard from Elites/Boss)';
+    btnRe.setAttribute('aria-label', `Reroll ${def.label} for 1 Shard`);
+    if (hasKilnShard) {
       btnRe.dataset['focusItem'] = `kiln-reroll-${idx}`;
       btnRe.dataset['focusZone'] = 'rerolls';
       btnRe.dataset['kilnCard'] = String(idx);
-      btnRe.innerHTML = '↻ <i class="icon-shard icon-shard-sm" aria-hidden="true"></i>1';
-      btnRe.title = 'Reroll this card only (1 Shard)';
-      btnRe.setAttribute('aria-label', `Reroll ${def.label} for 1 Shard`);
       btnRe.addEventListener('click', () => sendDraftCmdNow({ type: 'shard_reroll', cardIndex: idx }));
       bindFocusHover(btnRe);
-      actions.appendChild(btnRe);
     }
+    actions.appendChild(btnRe);
 
     card.appendChild(title);
     card.appendChild(pipsRow);
@@ -1936,12 +1954,15 @@ window.__SUNGLAZE_RUNNER__ = {
   },
   stepTicks: (count: number, input?: Partial<PlayerSlotInput> | SimInputFrame) => {
     const n = Math.max(0, Math.floor(count));
+    const prevPhase = state.phase;
     const frame = buildStepFrame(input);
     for (let i = 0; i < n; i += 1) {
       state = stepSim(state, frame);
       consumeStepEvents(state);
     }
-    renderFrame();
+    if (!loopFrozen || state.phase !== prevPhase) {
+      renderFrame();
+    }
     return {
       tick: state.tick,
       stateHash: computeStateHash(state),
@@ -2048,7 +2069,22 @@ window.__SUNGLAZE_RUNNER__ = {
     lastDraftSignature = '';
     renderFrame();
   },
+  whenReady: async () => {
+    const r = renderer as { ready?: Promise<void> };
+    const p = portraits as { ready?: Promise<void> };
+    await Promise.all([r.ready ?? Promise.resolve(), p.ready ?? Promise.resolve()]);
+    lastDraftSignature = '';
+    renderFrame();
+  },
 };
 
+const initReady = (renderer as { ready?: Promise<void> }).ready;
+const initPortReady = (portraits as { ready?: Promise<void> }).ready;
+if (initReady || initPortReady) {
+  void Promise.all([initReady ?? Promise.resolve(), initPortReady ?? Promise.resolve()]).then(() => {
+    lastDraftSignature = '';
+    renderFrame();
+  });
+}
 renderFrame();
 requestAnimationFrame(loop);
