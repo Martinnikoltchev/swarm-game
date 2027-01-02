@@ -1816,6 +1816,32 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       }
     }
 
+    // Ground-plane Crimson Enemy Danger Rings (strictly above floor/decals, strictly beneath Pass 3 actors!)
+    for (const hz of state.hazards) {
+      const prog = Math.max(0, Math.min(1, hz.progress01));
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(hz.x, hz.y, hz.radius, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(242, 31, 64, 0.17)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(242, 31, 64, 0.45)';
+      ctx.lineWidth = hz.fromBoss ? 4.2 : 3.2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(hz.x, hz.y, hz.radius * prog, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(242, 31, 64, ${(0.24 + prog * 0.34).toFixed(2)})`;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 236, 240, 0.90)';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(hz.x, hz.y, hz.radius, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 56, 92, 0.96)';
+      ctx.lineWidth = hz.fromBoss ? 5.0 : 4.0;
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Hero Tier-1 Ground Locator Ring
     const readyPulse = state.chorus.readyFull ? 1 + Math.sin(state.tick * 0.24) * 0.07 : 1;
     ctx.save();
@@ -2364,7 +2390,7 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
     }
     ctx.restore();
 
-    // Top-priority Crimson Enemy Danger Rings (ZERO puddles ever cover them!)
+    // Airborne Thrower Projectile Arcs (ground danger rings already rendered cleanly in Pass 2 beneath actors)
     for (const hz of state.hazards) {
       if (hz.sourceX !== null && hz.sourceY !== null && !hz.fromBoss) {
         const mx = (hz.sourceX + hz.x) * 0.5;
@@ -2378,28 +2404,6 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
         ctx.stroke();
         ctx.restore();
       }
-      const prog = Math.max(0, Math.min(1, hz.progress01));
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(hz.x, hz.y, hz.radius, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(242, 31, 64, 0.17)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(242, 31, 64, 0.45)';
-      ctx.lineWidth = hz.fromBoss ? 4.2 : 3.2;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(hz.x, hz.y, hz.radius * prog, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(242, 31, 64, ${(0.24 + prog * 0.34).toFixed(2)})`;
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 236, 240, 0.90)';
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(hz.x, hz.y, hz.radius, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255, 56, 92, 0.96)';
-      ctx.lineWidth = hz.fromBoss ? 5.0 : 4.0;
-      ctx.stroke();
-      ctx.restore();
     }
 
     ctx.restore();

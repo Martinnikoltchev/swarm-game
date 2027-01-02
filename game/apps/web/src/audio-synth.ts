@@ -67,7 +67,9 @@ export interface VoiceScheduleResult {
 
 export interface AudioMixAnalysis {
   peakAbs: number;
+  rawPeakAbs: number;
   clippingRatio: number;
+  rawOverloadRatio: number;
   rmsDb: number;
   lufsApprox: number;
   sampleCount: number;
@@ -692,7 +694,12 @@ function renderMixBuffer(
   events: readonly TimelineAudioEvent[],
   durationSec: number,
   sampleRate: number,
-): { mix: Float32Array; schedule: VoiceScheduleResult } {
+): {
+  mix: Float32Array;
+  schedule: VoiceScheduleResult;
+  rawPeakAbs: number;
+  rawOverloadRatio: number;
+} {
   const safeDur = Math.max(0.1, Number.isFinite(durationSec) ? durationSec : 1);
   const totalSamples = Math.max(1, Math.ceil(safeDur * sampleRate));
   const mix = new Float32Array(totalSamples);
@@ -740,14 +747,28 @@ function renderMixBuffer(
     }
   }
 
-  // Smooth master soft-limiter keeping headroom crisp (< 0.88 peak -> 0% hard clipping)
+  // Measure true pre-limiter peak & overload ratio BEFORE soft-limiting so DSP overload is falsifiable
   const ceiling = 0.86;
+  let rawPeakAbs = 0;
+  let rawOverloadCount = 0;
   for (let i = 0; i < totalSamples; i += 1) {
     const raw = mix[i] ?? 0;
-    mix[i] = Number.isFinite(raw) ? ceiling * Math.tanh(raw / ceiling) : 0;
+    if (Number.isFinite(raw)) {
+      const absRaw = Math.abs(raw);
+      if (absRaw > rawPeakAbs) rawPeakAbs = absRaw;
+      if (absRaw >= 0.985) rawOverloadCount += 1;
+      mix[i] = ceiling * Math.tanh(raw / ceiling);
+    } else {
+      mix[i] = 0;
+    }
   }
 
-  return { mix, schedule };
+  return {
+    mix,
+    schedule,
+    rawPeakAbs,
+    rawOverloadRatio: rawOverloadCount / Math.max(1, totalSamples),
+  };
 }
 
 export function analyzeTimelineAudio(
@@ -755,7 +776,11 @@ export function analyzeTimelineAudio(
   durationSec: number,
   sampleRate = DEFAULT_SAMPLE_RATE,
 ): AudioMixAnalysis {
-  const { mix, schedule } = renderMixBuffer(events, durationSec, sampleRate);
+  const { mix, schedule, rawPeakAbs, rawOverloadRatio } = renderMixBuffer(
+    events,
+    durationSec,
+    sampleRate,
+  );
   let peakAbs = 0;
   let clippedCount = 0;
   let sumSq = 0;
@@ -775,7 +800,9 @@ export function analyzeTimelineAudio(
 
   return {
     peakAbs,
+    rawPeakAbs,
     clippingRatio: clippedCount / Math.max(1, mix.length),
+    rawOverloadRatio,
     rmsDb,
     lufsApprox,
     sampleCount: mix.length,

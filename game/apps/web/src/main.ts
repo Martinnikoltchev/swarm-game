@@ -1,8 +1,14 @@
 import {
+  ARENA_KILNS,
+  ARENA_PILLARS,
   ECONOMY_RULES,
   ELEMENTAL_COMBO_TABLE,
   GUARDIAN_CATALOG,
+  GUARDIAN_ORDER,
   PAYLOAD_CATALOG,
+  PAYLOAD_ORDER,
+  SIM_ARENA_HALF_HEIGHT,
+  SIM_ARENA_HALF_WIDTH,
   SIM_FIXED_DT,
   SIM_PROTOCOL_HASH,
   buildChorusPreviewState,
@@ -24,6 +30,8 @@ import type {
   DraftCommand,
   DraftTargetRef,
   EconomyMode,
+  ElementalComboSpec,
+  GuardianKind,
   LossCause,
   PayloadId,
   PlayerSlotInput,
@@ -35,7 +43,8 @@ import type {
   SimPhase,
   SimState,
 } from '@game/sim-core';
-import { CeramicAudioEngine } from './audio.js';
+import { CeramicAudioEngine, renderOfflineTestMix } from './audio.js';
+import type { OfflineAudioMixResult } from './audio.js';
 import { mapSimEventsToAudioEvents, renderTimelineToWavBytes } from './audio-synth.js';
 import type { TimelineAudioEvent } from './audio-synth.js';
 import { FocusNavManager } from './focus-nav.js';
@@ -66,8 +75,35 @@ export interface FrameMetricsSnapshot {
   samples: number[];
 }
 
+export interface GameContractSnapshot {
+  contractVersion: number;
+  protocolHash: string;
+  guardianOrder: GuardianKind[];
+  payloadOrder: PayloadId[];
+  elementalCombos: Array<{
+    id: ElementalComboSpec['id'];
+    label: string;
+    pair: [PayloadId, PayloadId];
+    effectTag: string;
+  }>;
+  arenaHalfWidth: number;
+  arenaHalfHeight: number;
+  arenaKilns: Array<{ id: number; x: number; y: number; radius: number }>;
+  arenaPillars: Array<{ id: number; x: number; y: number; radius: number }>;
+  arenaProps: Array<{ id: number; x: number; y: number; radius: number }>;
+  screens: SimPhase[];
+  controls: {
+    move: string[];
+    strike: string[];
+    interact: string[];
+    pause: string[];
+    mute: string[];
+  };
+}
+
 export interface RunnerApi {
   getProtocolHash: () => string;
+  getGameContract: () => GameContractSnapshot;
   getTick: () => number;
   getStateHash: () => string;
   getPhase: () => SimPhase;
@@ -86,6 +122,10 @@ export interface RunnerApi {
   getAudioTimeline: () => TimelineAudioEvent[];
   clearAudioTimeline: () => void;
   renderWavBytesBase64: (durationSec?: number) => string;
+  renderOfflineAudioMix: (
+    events?: readonly TimelineAudioEvent[],
+    durationSec?: number,
+  ) => Promise<OfflineAudioMixResult>;
   runReplayLog: (replay: ReplayLog) => {
     ok: boolean;
     error?: string;
@@ -1931,6 +1971,31 @@ function buildStepFrame(
 
 window.__SUNGLAZE_RUNNER__ = {
   getProtocolHash: () => SIM_PROTOCOL_HASH,
+  getGameContract: () => ({
+    contractVersion: 1,
+    protocolHash: SIM_PROTOCOL_HASH,
+    guardianOrder: [...GUARDIAN_ORDER],
+    payloadOrder: [...PAYLOAD_ORDER],
+    elementalCombos: ELEMENTAL_COMBO_TABLE.map((c) => ({
+      id: c.id,
+      label: c.label,
+      pair: [c.pair[0], c.pair[1]] as [PayloadId, PayloadId],
+      effectTag: c.effectTag,
+    })),
+    arenaHalfWidth: SIM_ARENA_HALF_WIDTH,
+    arenaHalfHeight: SIM_ARENA_HALF_HEIGHT,
+    arenaKilns: ARENA_KILNS.map((k) => ({ id: k.id, x: k.x, y: k.y, radius: k.radius })),
+    arenaPillars: ARENA_PILLARS.map((p) => ({ id: p.id, x: p.x, y: p.y, radius: p.radius })),
+    arenaProps: [],
+    screens: ['title', 'playing', 'level_up', 'kiln', 'paused', 'lost', 'victory'],
+    controls: {
+      move: ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'],
+      strike: ['Space'],
+      interact: ['KeyE'],
+      pause: ['Escape', 'KeyP'],
+      mute: ['KeyM'],
+    },
+  }),
   getTick: () => state.tick,
   getStateHash: () => computeStateHash(state),
   getPhase: () => state.phase,
@@ -1996,6 +2061,12 @@ window.__SUNGLAZE_RUNNER__ = {
     let binary = '';
     for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i] ?? 0);
     return btoa(binary);
+  },
+  renderOfflineAudioMix: (events?: readonly TimelineAudioEvent[], durationSec?: number) => {
+    const list = events ?? audioTimeline;
+    const maxEvTime = list.reduce((m, e) => (e.timeSec > m ? e.timeSec : m), 0);
+    const dur = durationSec ?? Math.max(1.5, maxEvTime + 0.7);
+    return renderOfflineTestMix(list, dur);
   },
   runReplayLog: (replay: ReplayLog) => {
     const res = runReplay(replay);
