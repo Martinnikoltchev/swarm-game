@@ -31,7 +31,7 @@
         <div class="top-hud-scrim" aria-hidden="true"></div>
         <!-- Diegetic bronze & glazed-ceramic HUD plaques floating cleanly over full-bleed courtyard -->
         <header class="hud-row hud-overlay-top" id="top-hud" aria-label="Game status">
-          <section class="plaque brand-plaque">
+          <section class="plaque brand-plaque" data-hud-box="brand">
             <span class="title-mark">SUNGLAZE</span>
             <span class="brand-sep" aria-hidden="true"></span>
             <div class="integrity-row" aria-label="Hero ceramic integrity">
@@ -49,7 +49,7 @@
             </div>
           </section>
 
-          <section class="plaque strike-plaque" aria-label="Strike charge">
+          <section class="plaque strike-plaque" data-hud-box="chorus" aria-label="Strike charge">
             <span class="meter-title" id="strike-title">Chorus</span>
             <div class="chorus-slots" id="chorus-slots">
               <span class="slot-pip" data-slot="0" title="Slot 1">1</span>
@@ -64,7 +64,7 @@
             <span class="chorus-label" id="chorus-label">READY</span>
           </section>
 
-          <section class="plaque stats-plaque" aria-label="Run progress and resources">
+          <section class="plaque stats-plaque" data-hud-box="stats" aria-label="Run progress and resources">
             <span class="curr curr-gold" title="Gold for Hot Kilns">
               <i class="icon-coin" aria-hidden="true"></i>
               <strong id="stat-gold">6</strong>
@@ -366,7 +366,7 @@
         </div>
 
         <footer class="hud-row hud-overlay-bottom footer-row" aria-label="Controls">
-          <div class="plaque controls-hint">
+          <div class="plaque controls-hint" data-hud-box="controls">
             <span><kbd>WASD</kbd> / <kbd class="pad-cap">Stick</kbd> Move</span>
             <span><kbd>Space</kbd> / <kbd class="pad-cap">A</kbd> Strike</span>
             <span><kbd>E</kbd> / <kbd class="pad-cap">X</kbd> Hot Kiln</span>
