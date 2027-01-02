@@ -1017,11 +1017,99 @@ function verifyBossLossVictoryAndCoop() {
   roundTripAndAssertExact(coop, '2p_coop_state');
 }
 
+function makeSaveFuzzRng(seed) {
+  let s = (seed | 0) >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function assertNoNegZeroDeep(value, label) {
+  if (typeof value === 'number') {
+    assert.ok(!Object.is(value, -0), `${label}: found -0`);
+    assert.ok(Number.isFinite(value), `${label}: found non-finite number ${String(value)}`);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) {
+      assertNoNegZeroDeep(value[i], `${label}[${i}]`);
+    }
+    return;
+  }
+  if (value !== null && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) {
+      assertNoNegZeroDeep(v, `${label}.${k}`);
+    }
+  }
+}
+
+function assertValidSaveEnvelope(env, label) {
+  assert.ok(env !== null && typeof env === 'object' && !Array.isArray(env), `${label}: expected object`);
+  assert.equal(env.save_version, sim.SAVE_VERSION, `${label}: save_version mismatch`);
+  assert.ok(
+    typeof env.local_profile_id === 'string' && env.local_profile_id.trim().length > 0,
+    `${label}: empty local_profile_id`,
+  );
+  assert.ok(
+    typeof env.metaCurrency === 'number' && Number.isFinite(env.metaCurrency) && env.metaCurrency >= 0 && Math.floor(env.metaCurrency) === env.metaCurrency,
+    `${label}: invalid metaCurrency ${String(env.metaCurrency)}`,
+  );
+  assert.ok(
+    typeof env.highestTier === 'number' && Number.isFinite(env.highestTier) && env.highestTier >= 0 && Math.floor(env.highestTier) === env.highestTier,
+    `${label}: invalid highestTier ${String(env.highestTier)}`,
+  );
+  assert.ok(Array.isArray(env.unlocks), `${label}: unlocks not array`);
+  const seenUnlocks = new Set();
+  for (const item of env.unlocks) {
+    assert.ok(typeof item === 'string' && item.length > 0 && item === item.trim(), `${label}: bad unlock entry`);
+    assert.ok(!seenUnlocks.has(item), `${label}: duplicate unlock '${item}'`);
+    seenUnlocks.add(item);
+  }
+  assert.ok(env.stats !== null && typeof env.stats === 'object', `${label}: missing stats`);
+  for (const intKey of ['runsPlayed', 'runsWon', 'totalDefeated', 'totalHeavyInterrupts', 'totalGildFused']) {
+    const v = env.stats[intKey];
+    assert.ok(
+      typeof v === 'number' && Number.isFinite(v) && v >= 0 && Math.floor(v) === v,
+      `${label}: invalid stats.${intKey} = ${String(v)}`,
+    );
+  }
+  assert.ok(
+    typeof env.stats.bestSurvivalSec === 'number' && Number.isFinite(env.stats.bestSurvivalSec) && env.stats.bestSurvivalSec >= 0,
+    `${label}: invalid stats.bestSurvivalSec = ${String(env.stats.bestSurvivalSec)}`,
+  );
+  assert.ok(
+    typeof env.stats.highestLevel === 'number' && Number.isFinite(env.stats.highestLevel) && env.stats.highestLevel >= 1 && Math.floor(env.stats.highestLevel) === env.stats.highestLevel,
+    `${label}: invalid stats.highestLevel = ${String(env.stats.highestLevel)}`,
+  );
+  assert.ok(env.settings !== null && typeof env.settings === 'object', `${label}: missing settings`);
+  assert.equal(typeof env.settings.muted, 'boolean', `${label}: settings.muted not boolean`);
+  assert.ok(
+    typeof env.settings.masterVolume === 'number' && Number.isFinite(env.settings.masterVolume) && env.settings.masterVolume >= 0 && env.settings.masterVolume <= 1,
+    `${label}: invalid settings.masterVolume = ${String(env.settings.masterVolume)}`,
+  );
+  assertNoNegZeroDeep(env, label);
+}
+
 function verifySaveEnvelope() {
   const def = sim.createDefaultSave(20270101);
-  assert.equal(def.save_version, sim.SAVE_VERSION);
+  assertValidSaveEnvelope(def, '[semantic:save] default');
   assert.ok(def.local_profile_id.startsWith('profile-'));
   assert.ok(def.unlocks.includes('band:vanguard') && def.unlocks.includes('band:bastion'));
+
+  // Seed determinism
+  assert.deepStrictEqual(
+    sim.createDefaultSave(123),
+    sim.createDefaultSave(123),
+    '[semantic:save:fuzz] createDefaultSave(123) not deterministic',
+  );
+  assert.notDeepStrictEqual(
+    sim.createDefaultSave(123),
+    sim.createDefaultSave(124),
+    '[semantic:save:fuzz] createDefaultSave ignored seed',
+  );
 
   const migrated = sim.migrateSave({
     profileId: 'legacy-artisan',
@@ -1032,7 +1120,7 @@ function verifySaveEnvelope() {
     unlocks: ['band:vanguard', 'band:bastion', 'band:vanguard', '  ', 123],
     stats: { runsPlayed: 9, runsWon: 3, bestSurvivalSec: 184.5, highestLevel: 6 },
   });
-  assert.equal(migrated.save_version, sim.SAVE_VERSION);
+  assertValidSaveEnvelope(migrated, '[semantic:save] migrated_legacy');
   assert.equal(migrated.local_profile_id, 'legacy-artisan');
   assert.equal(migrated.metaCurrency, 120);
   assert.equal(migrated.highestTier, 4);
@@ -1048,7 +1136,110 @@ function verifySaveEnvelope() {
 
   const badTry = sim.tryImportSaveJson('{not-valid-json');
   assert.equal(badTry.ok, false, '[semantic:save] tryImportSaveJson did not reject corrupt JSON');
-  assert.equal(badTry.save.save_version, sim.SAVE_VERSION);
+  assertValidSaveEnvelope(badTry.save, '[semantic:save] corrupt_fallback');
+  assert.throws(() => sim.importSaveJson('{not-valid-json'), '[semantic:save:fuzz] importSaveJson did not throw on corrupt JSON');
+
+  // Non-object & corrupt scalar inputs (must never throw & must stay valid)
+  const scalarInputs = [null, undefined, true, false, 0, -0, 42, -1, NaN, Infinity, -Infinity, '', 'hello', [], [1, 2, 3]];
+  for (let i = 0; i < scalarInputs.length; i += 1) {
+    const out = sim.migrateSave(scalarInputs[i]);
+    assertValidSaveEnvelope(out, `[semantic:save:fuzz] scalar[${i}]`);
+    const twice = sim.migrateSave(out);
+    assert.deepStrictEqual(twice, out, `[semantic:save:idempotence] scalar[${i}] migrateSave not idempotent`);
+  }
+
+  // Numeric boundaries & masterVolume edge cases
+  const zeroVol = sim.migrateSave({ settings: { masterVolume: 0, muted: false } });
+  assert.equal(zeroVol.settings.masterVolume, 0, '[semantic:save:fuzz] masterVolume 0 wrongly replaced by fallback');
+  assert.equal(sim.migrateSave({ settings: { masterVolume: -0.5 } }).settings.masterVolume, 0);
+  assert.equal(sim.migrateSave({ settings: { masterVolume: 1.5 } }).settings.masterVolume, 1);
+  assert.equal(sim.migrateSave({ metaCurrency: -5 }).metaCurrency, 0);
+  assert.equal(sim.migrateSave({ metaCurrency: 3.9 }).metaCurrency, 3);
+  assert.equal(sim.migrateSave({ metaCurrency: -0 }).metaCurrency, 0);
+  assert.ok(!Object.is(sim.migrateSave({ metaCurrency: -0 }).metaCurrency, -0));
+
+  const numericBoundaries = [
+    NaN, Infinity, -Infinity, -0, -5, 0, 3.9, 1e12, Number.MAX_SAFE_INTEGER + 100, 1e308, '99', true, null, {},
+  ];
+  for (let i = 0; i < numericBoundaries.length; i += 1) {
+    const v = numericBoundaries[i];
+    const candidate = {
+      profileId: '   ',
+      metaCurrency: v,
+      highestTier: v,
+      unlocks: i % 2 === 0 ? 'band:vanguard' : ['band:vanguard', '  band:vanguard  ', '', 123, null],
+      stats: i % 3 === 0 ? [] : i % 3 === 1 ? 'bad' : {
+        runsPlayed: v, runsWon: v, totalDefeated: v, totalHeavyInterrupts: v,
+        totalGildFused: v, bestSurvivalSec: v, highestLevel: v,
+      },
+      settings: i % 3 === 0 ? [] : i % 3 === 1 ? 42 : { muted: v, masterVolume: v },
+    };
+    const once = sim.migrateSave(candidate);
+    assertValidSaveEnvelope(once, `[semantic:save:fuzz] boundary[${i}]`);
+    const twice = sim.migrateSave(once);
+    assert.deepStrictEqual(twice, once, `[semantic:save:idempotence] boundary[${i}] migrateSave not idempotent`);
+    const rt = sim.importSaveJson(sim.exportSaveJson(once));
+    assert.deepStrictEqual(rt, once, `[semantic:save:fuzz] boundary[${i}] JSON round-trip mismatch`);
+  }
+
+  // Prototype pollution JSON resilience
+  const hostilePayloads = [
+    '{"__proto__":{"polluted":"yes"},"metaCurrency":7}',
+    '{"constructor":{"prototype":{"polluted":"yes"}},"highestTier":2}',
+    '{"toString":123,"valueOf":null,"settings":{"__proto__":{"polluted":"yes"},"masterVolume":0.3}}',
+  ];
+  for (let i = 0; i < hostilePayloads.length; i += 1) {
+    const res = sim.tryImportSaveJson(hostilePayloads[i]);
+    assert.equal(res.ok, true, `[semantic:save:fuzz] hostile[${i}] failed JSON parse unexpectedly`);
+    assertValidSaveEnvelope(res.save, `[semantic:save:fuzz] hostile[${i}]`);
+    assert.equal(({}).polluted, undefined, `[semantic:save:fuzz] Object.prototype polluted by hostile[${i}]`);
+  }
+
+  // 200 seeded pseudo-random mutated SaveEnvelopes (idempotence + JSON round-trip)
+  const rng = makeSaveFuzzRng(0x5a7e2027);
+  const poolValues = () => {
+    const r = rng();
+    if (r < 0.12) return null;
+    if (r < 0.24) return undefined;
+    if (r < 0.36) return NaN;
+    if (r < 0.44) return r < 0.4 ? Infinity : -Infinity;
+    if (r < 0.54) return (rng() - 0.5) * 1e6;
+    if (r < 0.64) return Math.floor(rng() * 50) - 10;
+    if (r < 0.72) return rng() < 0.5 ? -0 : 0;
+    if (r < 0.82) return rng() < 0.5 ? '  band:x  ' : '';
+    if (r < 0.91) return rng() < 0.5;
+    return rng() < 0.5 ? [] : { junk: 1 };
+  };
+  for (let i = 0; i < 200; i += 1) {
+    const raw = {
+      save_version: rng() < 0.2 ? 99 : poolValues(),
+      local_profile_id: rng() < 0.5 ? poolValues() : `fuzz-${i}`,
+      profileId: poolValues(),
+      metaCurrency: poolValues(),
+      currency: poolValues(),
+      highestTier: poolValues(),
+      bestTier: poolValues(),
+      unlocks: rng() < 0.6 ? [poolValues(), 'band:vanguard', '  band:bastion ', 'band:vanguard'] : poolValues(),
+      stats: rng() < 0.75 ? {
+        runsPlayed: poolValues(),
+        runsWon: poolValues(),
+        totalDefeated: poolValues(),
+        totalHeavyInterrupts: poolValues(),
+        totalGildFused: poolValues(),
+        bestSurvivalSec: poolValues(),
+        highestLevel: poolValues(),
+      } : poolValues(),
+      settings: rng() < 0.75 ? { muted: poolValues(), masterVolume: poolValues() } : poolValues(),
+      muted: poolValues(),
+      volume: poolValues(),
+    };
+    const once = sim.migrateSave(raw, 1000 + i);
+    assertValidSaveEnvelope(once, `[semantic:save:fuzz] rand[${i}]`);
+    const twice = sim.migrateSave(once, 9999 + i);
+    assert.deepStrictEqual(twice, once, `[semantic:save:idempotence] rand[${i}] migrateSave not idempotent`);
+    const roundTripped = sim.importSaveJson(sim.exportSaveJson(once), 8888 + i);
+    assert.deepStrictEqual(roundTripped, once, `[semantic:save:fuzz] rand[${i}] JSON round-trip mismatch`);
+  }
 }
 
 function verifyFuzzAndDeserializationRejections() {
