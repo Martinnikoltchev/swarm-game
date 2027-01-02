@@ -532,7 +532,7 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly diegeticLayer: HTMLDivElement;
   private readonly dPips: HTMLDivElement[] = [];
-  private readonly dReforms: Array<{ root: HTMLDivElement; arc: SVGCircleElement }> = [];
+  private readonly dReforms: Array<{ root: HTMLDivElement; arc: SVGCircleElement; num: HTMLSpanElement }> = [];
   private readonly dKilnBadges: Array<{
     root: HTMLDivElement;
     dotRepair: HTMLSpanElement;
@@ -620,32 +620,36 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       ref.className = 'd-reform';
       ref.hidden = true;
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('viewBox', '0 0 30 30');
-      svg.setAttribute('width', '30');
-      svg.setAttribute('height', '30');
+      svg.setAttribute('viewBox', '0 0 34 34');
+      svg.setAttribute('width', '34');
+      svg.setAttribute('height', '34');
       const bgRing = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      bgRing.setAttribute('cx', '15');
-      bgRing.setAttribute('cy', '15');
-      bgRing.setAttribute('r', '12.5');
+      bgRing.setAttribute('cx', '17');
+      bgRing.setAttribute('cy', '17');
+      bgRing.setAttribute('r', '14');
       bgRing.setAttribute('fill', 'none');
-      bgRing.setAttribute('stroke', 'rgba(20,12,8,0.72)');
-      bgRing.setAttribute('stroke-width', '3.8');
+      bgRing.setAttribute('stroke', 'rgba(20,12,8,0.78)');
+      bgRing.setAttribute('stroke-width', '4.2');
       const fgArc = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      fgArc.setAttribute('cx', '15');
-      fgArc.setAttribute('cy', '15');
-      fgArc.setAttribute('r', '12.5');
+      fgArc.setAttribute('cx', '17');
+      fgArc.setAttribute('cy', '17');
+      fgArc.setAttribute('r', '14');
       fgArc.setAttribute('fill', 'none');
       fgArc.setAttribute('stroke', '#82e8d4');
-      fgArc.setAttribute('stroke-width', '2.5');
-      fgArc.setAttribute('transform', 'rotate(-90 15 15)');
-      const circ = 2 * Math.PI * 12.5;
+      fgArc.setAttribute('stroke-width', '2.8');
+      fgArc.setAttribute('transform', 'rotate(-90 17 17)');
+      const circ = 2 * Math.PI * 14;
       fgArc.setAttribute('stroke-dasharray', String(circ));
       fgArc.setAttribute('stroke-dashoffset', String(circ));
       svg.appendChild(bgRing);
       svg.appendChild(fgArc);
       ref.appendChild(svg);
+      const refNum = document.createElement('span');
+      refNum.className = 'd-reform-num';
+      refNum.textContent = String(i + 1);
+      ref.appendChild(refNum);
       this.diegeticLayer.appendChild(ref);
-      this.dReforms.push({ root: ref, arc: fgArc });
+      this.dReforms.push({ root: ref, arc: fgArc, num: refNum });
 
       const kb = document.createElement('div');
       kb.className = 'd-kiln-badge';
@@ -653,13 +657,13 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       kb.textContent = 'KILN · E';
       const dotR = document.createElement('span');
       dotR.className = 'd-kiln-dot repair';
-      dotR.textContent = '+';
-      dotR.title = 'Mends Cracks / Shattered';
+      dotR.textContent = 'MEND';
+      dotR.title = 'Mends cracked Hero & shattered band';
       dotR.hidden = true;
       const dotA = document.createElement('span');
       dotA.className = 'd-kiln-dot afford';
-      dotA.textContent = 'g';
-      dotA.title = 'Can Afford Piece';
+      dotA.textContent = 'BUY';
+      dotA.title = 'Can afford a Guardian piece';
       dotA.hidden = true;
       kb.appendChild(dotR);
       kb.appendChild(dotA);
@@ -1162,20 +1166,38 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       for (const f of PERIMETER_FOLIAGE) {
         stampStatic('cypress', f.x, f.y, 128 * f.s, f.flip);
       }
-      // Stamp orthographic northern Mediterranean archway wall facade cleanly along north parapet
+      // Stamp orthographic northern Mediterranean archway wall facade — center gate ONCE,
+      // flanks extended cleanly with zero-bougainvillea stone niche bays (edge-matched 0↔0 and u1↔u1, zero repeated gates!)
       const wallFrame = loaded.manifest.frames['north_archway'];
       if (wallFrame && loaded.images.north_archway) {
+        const wallImg = loaded.images.north_archway;
         const sxPerW = fboW / (this.bakeHalfW * 2);
         const syPerH = fboH / (this.bakeHalfH * 2);
-        const wallW = 740 * sxPerW;
-        const wallH = (740 / Math.max(0.5, wallFrame.aspect)) * syPerH;
+        const mainWorldW = 640;
+        const mainWorldH = mainWorldW / Math.max(0.5, wallFrame.aspect);
+        const wallW = mainWorldW * sxPerW;
+        const wallH = mainWorldH * syPerH;
         const pyBase = ((-halfH + 18) / this.bakeHalfH * 0.5 + 0.5) * fboH;
-        for (const seg of [{ cx: -736, flip: true }, { cx: 0, flip: false }, { cx: 736, flip: true }]) {
-          const pxCenter = (seg.cx / this.bakeHalfW * 0.5 + 0.5) * fboW;
+        const px0 = (0 / this.bakeHalfW * 0.5 + 0.5) * fboW;
+        offCtx.drawImage(wallImg, px0 - wallW * 0.5, pyBase - wallH, wallW, wallH);
+
+        const [wsx, wsy, wsw, wsh] = wallFrame.px;
+        const baySw = Math.round(wsw * 0.2);
+        const bayWorldW = mainWorldW * (baySw / wsw);
+        const bayDrawW = bayWorldW * sxPerW;
+        for (let k = 0; k < 8; k += 1) {
+          const offsetW = mainWorldW * 0.5 + bayWorldW * 0.5 - 1 + k * (bayWorldW - 1);
+          const lx = (-offsetW / this.bakeHalfW * 0.5 + 0.5) * fboW;
+          const rx = (offsetW / this.bakeHalfW * 0.5 + 0.5) * fboW;
           offCtx.save();
-          offCtx.translate(pxCenter, pyBase);
-          if (seg.flip) offCtx.scale(-1, 1);
-          drawAtlasSprite2D(offCtx, loaded, 'north_archway', -wallW * 0.5, -wallH, wallW, wallH);
+          offCtx.translate(lx, pyBase);
+          if (k % 2 === 0) offCtx.scale(-1, 1);
+          offCtx.drawImage(wallImg, wsx, wsy, baySw, wsh, -bayDrawW * 0.5, -wallH, bayDrawW, wallH);
+          offCtx.restore();
+          offCtx.save();
+          offCtx.translate(rx, pyBase);
+          if (k % 2 === 1) offCtx.scale(-1, 1);
+          offCtx.drawImage(wallImg, wsx, wsy, baySw, wsh, -bayDrawW * 0.5, -wallH, bayDrawW, wallH);
           offCtx.restore();
         }
       }
@@ -1510,7 +1532,7 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
     const halfViewH = (h * 0.5) / scale;
 
     const marginX = 115;
-    const marginTop = 165;
+    const marginTop = 235;
     const marginBottom = 115;
     const minCamX = Math.min(0, -(halfW + marginX - halfViewW));
     const maxCamX = Math.max(0, halfW + marginX - halfViewW);
@@ -2102,12 +2124,12 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       const a = Math.max(0, Math.min(1, ev.alpha01));
       if (ev.kind === 'guardian_cleave' || ev.kind === 'hero_strike') {
         const isHero = ev.kind === 'hero_strike';
-        const rad = ev.radius * (isHero ? 1.04 : 1.10);
+        const rad = ev.radius * (isHero ? 1.10 : 1.12);
         const halfA = isHero ? Math.max(0.86, ev.halfArc) : Math.max(0.76, ev.halfArc);
-        const slashCol = isHero ? '#e4f2ff' : colHex;
+        const slashCol = isHero ? '#a8d6ff' : colHex;
         const sx = ev.x + Math.cos(ev.angle) * rad * 0.24;
         const sy = ev.y - 5 + Math.sin(ev.angle) * rad * 0.24;
-        if (!this.drawPaintedVfx(ctx, 'vfx_slash', sx, sy, rad * 1.38, rad * 1.80, ev.angle, slashCol, a)) {
+        if (!this.drawPaintedVfx(ctx, 'vfx_slash', sx, sy, rad * 1.44, rad * 1.88, ev.angle, slashCol, a)) {
           this.drawInkedCrescent(ctx, ev.x, ev.y - 6, rad, ev.angle, halfA, isHero ? 0.24 : 0.29, slashCol, a);
         }
         for (let k = -1; k <= 1; k += 2) {
@@ -2116,10 +2138,10 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
             ctx,
             ev.x + Math.cos(sa) * rad * 0.84,
             ev.y - 5 + Math.sin(sa) * rad * 0.84,
-            8.0,
-            4.8,
+            8.5,
+            5.0,
             sa + k * 0.25,
-            '#fff8ea',
+            isHero ? '#e6f3ff' : '#fff8ea',
             a * 0.94,
           );
         }
@@ -2129,9 +2151,9 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
         const dy = ev.targetY - sy;
         const dist = Math.max(40, Math.hypot(dx, dy));
         const ang = Math.atan2(dy, dx);
-        const lh = ev.kind === 'guardian_lance' ? 52 : 36;
-        deferredFlares.push({ x: ev.x, y: sy, color: colHex, a, sz: 14 });
-        if (!this.drawPaintedVfx(ctx, 'vfx_lance', (ev.x + ev.targetX) * 0.5, (sy + ev.targetY) * 0.5, dist * 1.06, lh, ang, colHex, a)) {
+        const lh = ev.kind === 'guardian_lance' ? 112 : 84;
+        deferredFlares.push({ x: ev.x, y: sy, color: colHex, a, sz: 16 });
+        if (!this.drawPaintedVfx(ctx, 'vfx_lance', (ev.x + ev.targetX) * 0.5, (sy + ev.targetY) * 0.5, dist * 1.08, lh, ang, colHex, a)) {
           ctx.save();
           ctx.translate(ev.x, sy);
           ctx.rotate(ang);
@@ -2143,7 +2165,7 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
           ctx.stroke();
           ctx.restore();
         }
-        this.drawPaintedVfx(ctx, 'vfx_burst', ev.x, sy, 38, 38, ang, '#fff9eb', a * 0.88);
+        this.drawPaintedVfx(ctx, 'vfx_burst', ev.x, sy, 54, 54, ang, '#fff9eb', a * 0.92);
       } else if (ev.kind === 'shard_shatter' || ev.kind === 'swarmer_pop') {
         const count = ev.kind === 'shard_shatter' ? 7 : 4;
         for (let k = 0; k < count; k += 1) {
@@ -2295,7 +2317,7 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
     let pipUsed = 0;
     let refUsed = 0;
     if (state.chorus.mode === 'chorus') {
-      const circ = 2 * Math.PI * 12.5;
+      const circ = 2 * Math.PI * 14;
       for (const g of state.guardians) {
         if (g.shattered) {
           const refEl = this.dReforms[refUsed++];
@@ -2306,6 +2328,8 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
           refEl.root.hidden = false;
           refEl.root.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
           refEl.arc.setAttribute('stroke-dashoffset', (circ * (1 - frac)).toFixed(2));
+          const rLabel = String(g.slotIndex + 1);
+          if (refEl.num.textContent !== rLabel) refEl.num.textContent = rLabel;
           continue;
         }
         const pip = this.dPips[pipUsed++];
@@ -2337,20 +2361,20 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       if (el && !el.root.hidden) el.root.hidden = true;
     }
 
-    // 2. Hot Kiln crisp prompt badge when Hot & on-screen
+    // 2. Hot Kiln crisp prompt badge when Hot & on-screen (centered & clamped cleanly inside viewport)
     let kilnUsed = 0;
     if (state.economy.kilnHot && state.phase === 'playing') {
       for (const k of state.kilns) {
         const sx = toScreenX(k.x);
         const sy = toScreenY(k.y + 34);
-        if (sx < 24 || sx > w - 24 || sy < 52 || sy > h - 24) continue;
+        if (sx < 12 || sx > w - 12 || sy < 52 || sy > h - 24) continue;
+        const clampedSx = Math.max(78, Math.min(w - 78, sx));
         const kb = this.dKilnBadges[kilnUsed++];
         if (!kb) continue;
         kb.root.hidden = false;
-        kb.root.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
+        kb.root.style.transform = `translate3d(${clampedSx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
         kb.dotRepair.hidden = !state.economy.needsRepair;
         kb.dotAfford.hidden = !state.economy.canAffordPiece;
-        kb.dotAfford.style.left = state.economy.needsRepair ? '19px' : '4px';
       }
     }
     for (let i = kilnUsed; i < this.dKilnBadges.length; i += 1) {
@@ -2653,11 +2677,11 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
           'vfx_slash',
           cx,
           cy,
-          rad * 1.38,
-          rad * 1.76,
+          rad * 1.44,
+          rad * 1.88,
           b.angle,
-          b.kind === 'hero_strike' ? '#e4f2ff' : baseColor,
-          alpha * 0.96,
+          b.kind === 'hero_strike' ? '#a8d6ff' : baseColor,
+          alpha * 0.98,
         );
       } else if (b.kind === 'guardian_lance' || b.kind === 'guardian_volley') {
         const sy = b.y - 10;
@@ -2671,7 +2695,7 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
           (b.x + b.targetX) * 0.5,
           (sy + b.targetY) * 0.5,
           dist * 1.08,
-          b.kind === 'guardian_lance' ? 46 : 32,
+          b.kind === 'guardian_lance' ? 86 : 64,
           ang,
           baseColor,
           alpha * 0.98,
