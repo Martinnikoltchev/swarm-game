@@ -28,6 +28,7 @@
         ></canvas>
         <div id="hud-diegetic-layer" aria-hidden="true"></div>
 
+        <div class="top-hud-scrim" aria-hidden="true"></div>
         <!-- Diegetic bronze & glazed-ceramic HUD plaques floating cleanly over full-bleed courtyard -->
         <header class="hud-row hud-overlay-top" id="top-hud" aria-label="Game status">
           <section class="plaque brand-plaque">
@@ -176,7 +177,7 @@
             <div class="cards-row" id="lvl-cards" role="group" aria-label="Upgrade choices" data-focus-zone="cards" data-focus-axis="x"></div>
 
             <div class="draft-foot">
-              <span><kbd>←/→</kbd> Card · <kbd>↑/↓</kbd>/<kbd class="pad-cap">LB·RB</kbd> Holder · <kbd>Enter</kbd>/<kbd class="pad-cap">A</kbd> Slot · <kbd class="key-accent">Q</kbd>/<kbd class="pad-cap">X</kbd> Reroll 1 Card (1 Shard)</span>
+              <span><kbd>←/→</kbd> Card · <kbd>↑/↓</kbd>/<kbd class="pad-cap">LB·RB</kbd> Holder · <kbd>Enter</kbd>/<kbd class="pad-cap">A</kbd> Slot · <kbd class="key-accent">Q</kbd> Reroll 1 Card (1 Shard)</span>
             </div>
           </div>
         </div>
@@ -202,11 +203,12 @@
                       <span class="ipip" title="15g (+3g next Kiln)"></span>
                       <span class="ipip" title="20g (+4g max next Kiln)"></span>
                     </div>
-                    <span class="interest-next" id="kiln-next-interest" title="+1g next Hot Kiln per 5g held (max +4g)">Interest +0g</span>
+                    <span class="interest-next" id="kiln-next-interest" title="+1g next Hot Kiln per 5g held (max +4g)">Interest +0g (max +4g)</span>
                   </div>
                 </div>
-                <span class="curr curr-shard"><i class="icon-shard" aria-hidden="true"></i><strong id="kiln-shards">0</strong></span>
-                <button type="button" class="btn btn-lock" id="btn-kiln-lock" data-focus-item="kiln-lock" title="Lock remaining unsold cards for next Hot Kiln (L / Y)">Lock (L)</button>
+                <span class="wallet-sep" aria-hidden="true"></span>
+                <span class="curr curr-shard" title="Shards earned from Elites/Boss reroll 1 card slot"><i class="icon-shard" aria-hidden="true"></i><strong id="kiln-shards">0</strong></span>
+                <button type="button" class="btn btn-lock" id="btn-kiln-lock" data-focus-item="kiln-lock" title="Lock remaining unsold cards for next Hot Kiln (L / Y)">Lock (L / Y)</button>
                 <button type="button" class="btn" id="btn-kiln-roll" data-focus-item="kiln-roll" title="Reroll all 5 guardian cards (X)">Roll 2g (X)</button>
                 <button type="button" class="btn btn-leave" id="btn-kiln-close" data-focus-item="kiln-close" title="Close Hot Kiln and return to terrace (Esc / B)">Leave (Esc)</button>
               </div>
@@ -275,7 +277,7 @@
                 <span><kbd>Space</kbd>/<kbd class="pad-cap">A</kbd> Chorus Strike</span>
                 <span><kbd>E</kbd>/<kbd class="pad-cap">X</kbd> Ring Hot Kiln</span>
                 <span><kbd>Esc</kbd>/<kbd>P</kbd>/<kbd class="pad-cap">Start</kbd> Pause</span>
-                <span><kbd>X</kbd> Roll / Reroll</span>
+                <span><kbd>X</kbd> Roll (Kiln) · <kbd class="key-accent">Q</kbd> Reroll 1</span>
                 <span><kbd>L</kbd>/<kbd class="pad-cap">Y</kbd> Lock Kiln · <kbd>M</kbd> Mute</span>
               </div>
             </div>

@@ -256,11 +256,89 @@ export class BakedPortraitProvider implements PortraitProvider {
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
+    const r = Math.min(w, h) * 0.45;
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const corner = Math.max(8, r * 0.28);
+
+    // Bright sunlit ceramic glaze backdrop matching guardian portraits (warm palette per payload family!)
+    const palette: Record<PayloadId, readonly [string, string, string]> = {
+      crescendo_echo: ['#f5efff', '#8e73cc', '#3b2c63'],
+      breaker_wedge: ['#fff4e4', '#c9935a', '#593b21'],
+      seeded_burst: ['#f2ffe8', '#74b55b', '#2b5222'],
+      tempo_spark: ['#fffbe6', '#d4aa55', '#614616'],
+      twin_arc: ['#ebfffb', '#4eb09d', '#1c4d45'],
+      resin_coat: ['#fff7dc', '#d49a3a', '#694312'],
+      kiln_ember: ['#fff0e6', '#d9693b', '#632612'],
+      tide_surge: ['#e8fbff', '#459ec2', '#17485c'],
+    };
+    const [hi, mid, rim] = palette[payloadId];
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(cx - r, cy - r, r * 2, r * 2, corner);
+    ctx.clip();
+
+    const bg = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.28, r * 0.08, cx, cy, r * 1.4);
+    bg.addColorStop(0, hi);
+    bg.addColorStop(0.55, mid);
+    bg.addColorStop(1, rim);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
     const assets = getLoadedBakedAssets();
     if (assets) {
-      drawAtlasSprite2D(ctx, assets, payloadId, 0, 0, w, h);
+      const frame = assets.manifest.frames[payloadId];
+      const img = frame ? getImageForAtlasPath(assets, frame.atlas) : null;
+      if (frame && img) {
+        // Inset crop cleanly removes the legacy dark/clipped brown cell border
+        const [sx, sy, sw, sh] = frame.px;
+        const insetX = sw * 0.125;
+        const insetY = sh * 0.125;
+        const pad = w * 0.08;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(pad, pad, w - pad * 2, h - pad * 2, Math.max(6, corner * 0.72));
+        ctx.clip();
+        ctx.drawImage(
+          img,
+          sx + insetX,
+          sy + insetY,
+          sw - insetX * 2,
+          sh - insetY * 2,
+          pad,
+          pad,
+          w - pad * 2,
+          h - pad * 2,
+        );
+        ctx.restore();
+      }
     } else {
       this.pendingPayloads.push({ canvas, payloadId });
     }
+
+    // Subtle sunlit diagonal glaze sheen
+    const sheen = ctx.createLinearGradient(0, 0, w * 0.74, h * 0.74);
+    sheen.addColorStop(0, 'rgba(255, 252, 238, 0.30)');
+    sheen.addColorStop(0.45, 'rgba(255, 245, 214, 0.03)');
+    sheen.addColorStop(1, 'rgba(18, 10, 6, 0.16)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+
+    // Beveled sunlit ceramic-bronze medallion rim
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(cx - r, cy - r, r * 2, r * 2, corner);
+    ctx.lineWidth = Math.max(2.0, w * 0.032);
+    ctx.strokeStyle = '#7d5634';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.roundRect(cx - r + 2, cy - r + 2, (r - 2) * 2, (r - 2) * 2, Math.max(6, corner * 0.8));
+    ctx.lineWidth = Math.max(1, w * 0.016);
+    ctx.strokeStyle = 'rgba(255, 240, 210, 0.52)';
+    ctx.stroke();
+    ctx.restore();
   }
 }

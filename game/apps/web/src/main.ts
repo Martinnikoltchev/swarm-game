@@ -228,6 +228,7 @@ const vicBandBastion = document.getElementById('vic-band-bastion') as HTMLButton
 
 // Dev diagnostics bar
 const elDevBar = document.getElementById('dev-bar') as HTMLElement;
+const elControlsHint = document.querySelector<HTMLElement>('.controls-hint');
 const elStatus = document.getElementById('runner-status') as HTMLElement;
 const elDiagProto = document.getElementById('diag-proto') as HTMLElement;
 const elDiagTick = document.getElementById('diag-tick') as HTMLElement;
@@ -700,11 +701,13 @@ function rebuildLevelUpDom(rs: RenderState): void {
         ? "Repeats the previous guardian's attack (or Hero pulse)"
         : pid === 'tempo_spark'
           ? 'Faster Chorus recharge on Hero or Guardian (stacks)'
-          : pid === 'kiln_ember'
-            ? 'Ignites enemies · Pairs w/ Resin or Tide'
-            : pid === 'tide_surge'
-              ? 'Surges AoE · Pairs w/ Ember or Resin'
-              : def.comboHint;
+          : pid === 'resin_coat'
+            ? '+ Ember → Flash-Kiln · + Tide → Brittle'
+            : pid === 'kiln_ember'
+              ? 'Ignites foes · + Resin → Flash-Kiln · + Tide → Steam'
+              : pid === 'tide_surge'
+                ? 'Surges AoE · + Ember → Steam · + Resin → Brittle'
+                : def.comboHint;
 
     const actions = document.createElement('div');
     actions.className = 'tile-actions';
@@ -811,10 +814,10 @@ function rebuildKilnDom(rs: RenderState): void {
   elKilnInterestPips.forEach((pip, i) => {
     pip.classList.toggle('lit', isSurgeInterest && i < nextInterest);
   });
-  elKilnNextInterest.textContent = `Interest +${nextInterest}g`;
+  elKilnNextInterest.textContent = `Interest +${nextInterest}g (max +4g)`;
 
   elKilnShards.textContent = String(rs.economy.shards);
-  btnKilnLock.textContent = tray.locked ? 'Locked Next (L)' : 'Lock (L)';
+  btnKilnLock.textContent = tray.locked ? 'Locked (L / Y)' : 'Lock (L / Y)';
   btnKilnLock.classList.toggle('locked', tray.locked);
   btnKilnRoll.textContent = `Roll ${tray.rollCost}g (X)`;
   btnKilnRoll.disabled = rs.economy.gold < tray.rollCost;
@@ -1062,9 +1065,11 @@ function rebuildKilnDom(rs: RenderState): void {
       ? `Fuse ${offer.cost}g`
       : isFullPivot
         ? `Swap #${kilnReplaceSlotIdx + 1} · ${offer.cost}g`
-        : isBundle
-          ? `Bundle ${offer.cost}g`
-          : `Buy ${offer.cost}g`;
+        : isUpgrade2
+          ? `Upgrade ${offer.cost}g`
+          : isBundle
+            ? `Bundle ${offer.cost}g`
+            : `Buy ${offer.cost}g`;
     btnBuy.addEventListener('click', () => {
       if (isFullPivot) {
         sendDraftCmdNow({ type: 'kiln_buy', cardIndex: idx, replaceSlotIndex: kilnReplaceSlotIdx });
@@ -1278,6 +1283,9 @@ function updateHud(rs: RenderState): void {
   sampler.setPhase(rs.phase);
   elShell.classList.toggle('title-open', rs.phase === 'title');
   elShell.classList.toggle('modal-open', rs.phase !== 'playing');
+  if (elControlsHint) {
+    elControlsHint.classList.toggle('controls-faded', rs.phase === 'playing' && rs.elapsedSec > 4.0);
+  }
 
   recordRunOutcomeIfNeeded(rs);
 
@@ -1625,10 +1633,6 @@ sampler.setCallbacks({
       return false;
     }
     if (action === 'action_x') {
-      if (phase === 'level_up') {
-        sendDraftCmdNow({ type: 'shard_reroll', cardIndex: lvlFocusCard });
-        return true;
-      }
       if (phase === 'kiln') {
         sendDraftCmdNow({ type: 'kiln_roll' });
         return true;

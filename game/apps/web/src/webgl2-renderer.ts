@@ -161,11 +161,11 @@ void main() {
     vec3 darkBasalt = mix(limeBlock, limeMacro, macroA * 0.5) * vec3(0.46, 0.42, 0.40);
 
     // Rich sunlit variation, terracotta kiln-dust drifts & subtle dark mortar patches
-    terraCol *= mix(vec3(0.86, 0.76, 0.70), vec3(1.16, 1.00, 0.85), macroA * 0.62 + macroB * 0.38);
-    float dust = smoothstep(0.58, 0.86, macroC) * 0.16;
-    terraCol = mix(terraCol, vec3(0.75, 0.60, 0.46), dust);
-    float patina = smoothstep(0.68, 0.90, macroD * macroA) * 0.14;
-    terraCol = mix(terraCol, vec3(0.42, 0.25, 0.19), patina);
+    terraCol *= mix(vec3(0.92, 0.84, 0.78), vec3(1.20, 1.07, 0.92), macroA * 0.62 + macroB * 0.38);
+    float dust = smoothstep(0.56, 0.84, macroC) * 0.18;
+    terraCol = mix(terraCol, vec3(0.80, 0.68, 0.56), dust);
+    float patina = smoothstep(0.72, 0.92, macroD * macroA) * 0.10;
+    terraCol = mix(terraCol, vec3(0.46, 0.30, 0.24), patina);
 
     // 2. Courtyard walkways, central plaza apron & outer terrace band
     float outerTerrace = smoothstep(565.0, 645.0, max(ax.x, ax.y * 1.48));
@@ -176,28 +176,52 @@ void main() {
     float groove = smoothstep(0.44, 0.52, walkwayMask) * (1.0 - smoothstep(0.52, 0.62, walkwayMask));
     terraCol = mix(terraCol, warmStone, walkwayMask * 0.62);
     terraCol *= (1.0 - groove * 0.20);
-    // Turquoise ceramic inlaid border stripes running down the N-S ceremonial runner edges
-    float runnerTileX = smoothstep(8.0, 2.0, abs(ax.x - 86.0)) * smoothstep(160.0, 200.0, ax.y) * (1.0 - smoothstep(670.0, 690.0, ax.y));
-    float runnerDiamond = smoothstep(0.28, 0.48, abs(fract(world.y / 38.0) - 0.5));
-    terraCol = mix(terraCol, mix(vec3(0.14, 0.42, 0.46), vec3(0.22, 0.58, 0.60), runnerDiamond), runnerTileX * 0.72);
+    // Crisp stone-coped, brick-segmented inlaid turquoise border down the N-S ceremonial runner (matches aqueduct rill craft!)
+    float runnerEdgeDist = abs(ax.x - 86.0);
+    float runnerSpanY = step(208.0, ax.y) * (1.0 - smoothstep(682.0, 696.0, ax.y));
+    if (runnerEdgeDist < 17.0 && runnerSpanY > 0.001) {
+      float copMask = smoothstep(16.5, 14.2, runnerEdgeDist) * runnerSpanY;
+      vec3 rCope = warmStone * vec3(1.07, 1.01, 0.90);
+      float outerLip = smoothstep(13.5, 16.0, runnerEdgeDist);
+      float innerLip = smoothstep(11.0, 8.6, runnerEdgeDist);
+      rCope *= mix(1.0, 0.56, max(outerLip * 0.82, innerLip * 0.72));
+      terraCol = mix(terraCol, rCope, copMask);
+      float inlayMask = smoothstep(9.2, 7.6, runnerEdgeDist) * runnerSpanY;
+      if (inlayMask > 0.001) {
+        float brickY = step(0.11, fract(world.y / 22.0));
+        float brickX = step(0.11, fract((ax.x - 77.0) / 10.0));
+        float tileSeg = brickY * (0.45 + 0.55 * brickX);
+        float centerSplit = smoothstep(1.1, 0.3, abs(runnerEdgeDist));
+        vec3 inlayCol = mix(vec3(0.08, 0.30, 0.35), vec3(0.19, 0.56, 0.59), tileSeg);
+        inlayCol = mix(inlayCol, vec3(0.09, 0.27, 0.31), centerSplit * 0.55);
+        float rBevel = smoothstep(7.2, 8.6, runnerEdgeDist);
+        inlayCol *= mix(1.0, 0.60, rBevel);
+        terraCol = mix(terraCol, inlayCol, inlayMask);
+      }
+    }
 
-    // 3. Monumental Northern Boss Furnace Court (y < -275 — rich framing behind Kiln-Warden!)
-    vec2 bossCenter = vec2(0.0, -490.0);
+    // 3. Monumental Northern Boss Furnace Court (shifted clear north of inner rill coping!)
+    vec2 bossCenter = vec2(0.0, -512.0);
     vec2 bp = world - bossCenter;
-    float bossR = length(bp * vec2(0.76, 1.06));
-    float bossCourt = smoothstep(295.0, 260.0, bossR) * smoothstep(-265.0, -295.0, world.y);
+    float bossR = length(bp * vec2(0.75, 1.18));
+    float bossCourt = smoothstep(285.0, 250.0, bossR) * smoothstep(-292.0, -318.0, world.y);
     if (bossCourt > 0.001) {
-      vec3 courtStone = mix(warmStone * vec3(0.92, 0.84, 0.76), darkBasalt * 1.12, smoothstep(245.0, 225.0, bossR) * 0.55);
+      vec3 courtStone = mix(warmStone * vec3(0.95, 0.88, 0.80), darkBasalt * 1.14, smoothstep(245.0, 224.0, bossR) * 0.50);
       // Radiating hammered-bronze & terracotta sun-ray mosaic spokes
       float bang = atan(bp.y, bp.x);
       float spoke = smoothstep(0.84, 0.96, cos(bang * 12.0));
-      float spokeBand = smoothstep(125.0, 148.0, length(bp)) * (1.0 - smoothstep(225.0, 245.0, length(bp)));
-      courtStone = mix(courtStone, vec3(0.62, 0.36, 0.22), spoke * spokeBand * 0.52);
-      // Outer crisp dark-basalt + turquoise ceramic frame ring
-      float outerRing = smoothstep(256.0, 248.0, bossR) * (1.0 - smoothstep(240.0, 232.0, bossR));
-      float turqRing = smoothstep(242.0, 238.0, bossR) * (1.0 - smoothstep(230.0, 226.0, bossR));
-      courtStone = mix(courtStone, darkBasalt * 0.78, outerRing * 0.88);
-      courtStone = mix(courtStone, vec3(0.14, 0.46, 0.48), turqRing * 0.76);
+      float spokeBand = smoothstep(126.0, 148.0, length(bp)) * (1.0 - smoothstep(218.0, 238.0, length(bp)));
+      courtStone = mix(courtStone, vec3(0.62, 0.38, 0.25), spoke * spokeBand * 0.48);
+      // Beveled stone coping + segmented turquoise ceramic mosaic ring
+      float outerCope = smoothstep(256.0, 251.0, bossR) * (1.0 - smoothstep(245.0, 240.0, bossR));
+      float innerCope = smoothstep(229.0, 224.0, bossR) * (1.0 - smoothstep(218.0, 213.0, bossR));
+      float turqBand = smoothstep(246.0, 242.0, bossR) * (1.0 - smoothstep(230.0, 226.0, bossR));
+      float segJoint = step(0.11, fract(bang * 36.0 / 6.2831853));
+      float ringDepth = smoothstep(244.0, 234.0, bossR);
+      vec3 turqTile = mix(vec3(0.08, 0.29, 0.34), vec3(0.19, 0.56, 0.59), segJoint * (0.65 + 0.35 * (1.0 - ringDepth)));
+      vec3 copingCol = mix(darkBasalt * 0.78, warmStone * 0.92, 0.50);
+      courtStone = mix(courtStone, copingCol, max(outerCope, innerCope) * 0.90);
+      courtStone = mix(courtStone, turqTile, turqBand * 0.92);
       terraCol = mix(terraCol, courtStone, bossCourt * 0.94);
     }
     // Painted circular Boss Sun-Forge basalt & bronze seal mosaic directly in Boss arena center
@@ -206,13 +230,13 @@ void main() {
       vec4 seal = texture(u_bossSeal, (bp / 308.0) + 0.5);
       float sealFade = smoothstep(162.0, 144.0, dSeal);
       float sealBevel = smoothstep(154.0, 158.0, dSeal) * (1.0 - smoothstep(158.0, 163.0, dSeal));
-      vec3 litSeal = seal.rgb * mix(vec3(0.88, 0.80, 0.74), vec3(1.06, 0.98, 0.88), macroB);
+      vec3 litSeal = seal.rgb * mix(vec3(0.90, 0.84, 0.78), vec3(1.08, 1.00, 0.92), macroB);
       terraCol = mix(terraCol, litSeal, seal.a * 0.94 * sealFade);
       terraCol *= (1.0 - sealBevel * 0.28);
     }
     // Twin horizontal bronze-trimmed runner bands flanking northern wall court
     float northWingFloor = smoothstep(-575.0, -610.0, world.y) * smoothstep(250.0, 290.0, ax.x) * (1.0 - smoothstep(920.0, 960.0, ax.x));
-    terraCol = mix(terraCol, darkBasalt * 1.15, northWingFloor * 0.45);
+    terraCol = mix(terraCol, darkBasalt * 1.15, northWingFloor * 0.40);
 
     // 4. Central rosette mosaic inlaid into sunlit sanctuary apron
     float rCenter = length(world);
@@ -220,9 +244,9 @@ void main() {
       vec4 mos = texture(u_mosaic, (world / 258.0) + 0.5);
       float edgeFade = smoothstep(138.0, 120.0, rCenter);
       float ringTrim = smoothstep(126.0, 130.0, rCenter) * (1.0 - smoothstep(132.0, 136.0, rCenter));
-      vec3 blendedMos = mos.rgb * mix(vec3(0.86, 0.79, 0.72), vec3(1.06, 0.99, 0.89), macroA);
+      vec3 blendedMos = mos.rgb * mix(vec3(0.88, 0.82, 0.76), vec3(1.08, 1.02, 0.93), macroA);
       terraCol = mix(terraCol, blendedMos, mos.a * 0.92 * edgeFade);
-      terraCol = mix(terraCol, warmStone * 0.68, ringTrim * 0.82);
+      terraCol = mix(terraCol, warmStone * 0.72, ringTrim * 0.82);
     }
 
     // 5. Recessed shallow mosaic-lined aqueduct rills (pulled STRICTLY clear of kilns at (±520, ±310)!)
@@ -233,7 +257,7 @@ void main() {
     float onSideCanal = max(ax.y, -(ax.x - innerX));
     float rawCanalDist = max(min(dLoopBox, onSideCanal), dArena + 28.0);
 
-    // Carve explicit dry octagonal stone bastion terraces under all 4 kilns!
+    // Carve explicit dry stone bastion zones under all 4 kilns!
     float minKilnDist = 9999.0;
     for (int i = 0; i < 4; i++) {
       minKilnDist = min(minKilnDist, length(world - u_kilns[i].xy));
@@ -295,46 +319,44 @@ void main() {
       terraCol = mix(terraCol, bStone, bMask);
     }
 
-    // 6. Hard-edged weathered warm ash-stone octagonal kiln plinths (snug to kiln base, ZERO glowing cream/yellow halo when COLD!)
+    // 6. Natural recessed mortar-jointed circular soot apron under kilns (no pasted flat tan octagons!)
     for (int i = 0; i < 4; i++) {
       vec2 kp = u_kilns[i].xy;
-      vec2 dp = world - kp - vec2(0.0, 2.0);
-      float dOct = sdOctagon(dp * vec2(0.96, 1.14), 56.0);
-      if (dOct < 12.0) {
-        float soot = smoothstep(12.0, -3.0, dOct);
-        float rim = smoothstep(1.5, -1.0, dOct) * (1.0 - smoothstep(-5.0, -7.5, dOct));
-        float pad = smoothstep(-0.5, -3.5, dOct);
-        vec3 ashPad = mix(darkBasalt * 1.18, warmStone * 0.78, 0.48);
-        float bevel = dot(normalize(dp + 1e-4), sunDir.xy) * 0.5 + 0.5;
-        terraCol *= (1.0 - soot * 0.18); // crisp subtle contact shadow, ZERO pale glow!
-        terraCol = mix(terraCol, ashPad, pad * 0.80);
-        terraCol = mix(terraCol, mix(vec3(0.30, 0.22, 0.18), vec3(0.68, 0.56, 0.45), bevel), rim * 0.78);
+      vec2 dp = world - kp - vec2(0.0, 6.0);
+      float dRing = length(dp * vec2(0.92, 1.24));
+      if (dRing < 66.0) {
+        float angK = atan(dp.y, dp.x);
+        float stoneSeg = step(0.10, fract((angK + 3.14159) * 14.0 / 6.2831853));
+        float softSoot = smoothstep(64.0, 24.0, dRing) * 0.22;
+        float collar = smoothstep(50.0, 44.0, dRing) * (1.0 - smoothstep(41.0, 36.0, dRing));
+        terraCol *= (1.0 - softSoot);
+        terraCol = mix(terraCol, mix(darkBasalt * 0.90, terraCol * 0.82, stoneSeg), collar * 0.56);
       }
     }
 
-    // 7. Signature SUNGLAZE diagonal Mediterranean sunlight vs cool blue-violet architectural shadows
+    // 7. Signature SUNGLAZE diagonal Mediterranean sunlight vs cool luminous slate shadows
     float diagSun = dot(world, normalize(vec2(0.76, -0.65)));
     float sunBandA = smoothstep(-190.0, 140.0, diagSun + macroA * 180.0);
-    float shadowBand = smoothstep(490.0, 820.0, length(world * vec2(0.76, 1.04)));
+    float shadowBand = smoothstep(510.0, 840.0, length(world * vec2(0.76, 1.04)));
     // Rhythmic arcade slat shadows along upper-left & northern wall buttresses
     float slat = smoothstep(0.18, 0.84, sin((world.x + world.y * 1.15) * 0.017) * 0.5 + 0.5);
     float nwCorner = smoothstep(140.0, -560.0, world.x + world.y * 1.25);
     float nButtressShadow = smoothstep(-u_halfArena.y + 115.0, -u_halfArena.y, world.y) *
-      smoothstep(0.15, 0.72, sin((world.x + world.y * 0.65 + 40.0) * 0.0285) * 0.5 + 0.5) * 0.32;
-    float coolShadow = clamp(shadowBand * 0.38 + nwCorner * slat * 0.28 + nButtressShadow, 0.0, 0.56);
+      smoothstep(0.15, 0.72, sin((world.x + world.y * 0.65 + 40.0) * 0.0285) * 0.5 + 0.5) * 0.28;
+    float coolShadow = clamp(shadowBand * 0.34 + nwCorner * slat * 0.24 + nButtressShadow, 0.0, 0.48);
     float innerWallShade = max(
-      smoothstep(-u_halfArena.y + 84.0, -u_halfArena.y, world.y) * 0.36,
-      smoothstep(-u_halfArena.x + 88.0, -u_halfArena.x, world.x) * 0.32
+      smoothstep(-u_halfArena.y + 84.0, -u_halfArena.y, world.y) * 0.32,
+      smoothstep(-u_halfArena.x + 88.0, -u_halfArena.x, world.x) * 0.28
     );
     coolShadow = max(coolShadow, innerWallShade);
-    vec3 warmGrade = vec3(1.24, 1.08, 0.85);
-    vec3 coolGrade = vec3(0.61, 0.66, 0.88);
-    terraCol *= mix(vec3(1.01, 0.97, 0.91), warmGrade, sunBandA * 0.56);
+    vec3 warmGrade = vec3(1.22, 1.10, 0.90);
+    vec3 coolGrade = vec3(0.69, 0.74, 0.91);
+    terraCol *= mix(vec3(1.03, 1.00, 0.95), warmGrade, sunBandA * 0.54);
     terraCol *= mix(vec3(1.0), coolGrade, coolShadow);
     // Warm sunlit bounce in central sanctuary plaza & boss seal center
     float plazaSun = smoothstep(370.0, 60.0, length(world - vec2(-40.0, -25.0)));
-    float bossSun = smoothstep(260.0, 40.0, length(world - vec2(-20.0, -475.0)));
-    terraCol += vec3(0.075, 0.055, 0.02) * max(plazaSun, bossSun * 0.85) * (1.0 - waterOut);
+    float bossSun = smoothstep(260.0, 40.0, length(world - vec2(-20.0, -495.0)));
+    terraCol += vec3(0.065, 0.055, 0.03) * max(plazaSun, bossSun * 0.85) * (1.0 - waterOut);
     color = terraCol;
   }
 
@@ -458,13 +480,13 @@ const COURTYARD_PROPS: ReadonlyArray<{
   readonly sz: number;
   readonly flip?: boolean;
 }> = [
-  // Northern Boss Court ceremonial framing (flanking Kiln-Warden's basalt seal!)
-  { frame: 'brazier_urn', x: -252, y: -498, sz: 70 },
-  { frame: 'brazier_urn', x: 252, y: -498, sz: 70, flip: true },
-  { frame: 'amphora_planter', x: -348, y: -626, sz: 82 },
-  { frame: 'amphora_planter', x: 348, y: -626, sz: 82, flip: true },
-  { frame: 'planter_trough', x: -195, y: -654, sz: 86 },
-  { frame: 'planter_trough', x: 195, y: -654, sz: 86, flip: true },
+  // Northern Boss Court ceremonial framing (asymmetric props framing Kiln-Warden's basalt seal!)
+  { frame: 'brazier_urn', x: -258, y: -504, sz: 72 },
+  { frame: 'brazier_urn', x: 254, y: -492, sz: 68, flip: true },
+  { frame: 'amphora_planter', x: -358, y: -620, sz: 84 },
+  { frame: 'planter_trough', x: 344, y: -626, sz: 86, flip: true },
+  { frame: 'planter_trough', x: -190, y: -656, sz: 76 },
+  { frame: 'amphora_planter', x: 206, y: -644, sz: 72, flip: true },
   // De-duplicated companion props framing each of the 4 Kiln stone bastions
   { frame: 'amphora_planter', x: -608, y: -274, sz: 64 },
   { frame: 'planter_trough', x: 616, y: -270, sz: 66, flip: true },
@@ -583,6 +605,9 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
   private camX = 0;
   private camY = 0;
   private camInitialized = false;
+  private prevHeroX = 0;
+  private prevHeroY = 0;
+  private hasPrevHero = false;
 
   public constructor(canvas: HTMLCanvasElement, _overlayEl?: HTMLElement) {
     this.canvas = canvas;
@@ -765,6 +790,9 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
     this.camX = 0;
     this.camY = 0;
     this.camInitialized = false;
+    this.prevHeroX = 0;
+    this.prevHeroY = 0;
+    this.hasPrevHero = false;
     this.lastRenderTick = -1;
   }
 
@@ -1287,24 +1315,60 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       octx.fillRect(0, 0, sw, sh);
     } else if (variant === 'rim') {
       octx.drawImage(atlasImg, sx, sy, sw, sh, 0, 0, sw, sh);
+      const isSwarmer = frameName === 'swarmer';
+      const isThrower = frameName === 'thrower';
+      const isHeavy = frameName === 'heavy';
       const imgData = octx.getImageData(0, 0, sw, sh);
       const data = imgData.data;
-      for (let y = 2; y < sh; y += 1) {
-        for (let x = 2; x < sw; x += 1) {
+      for (let y = 0; y < sh; y += 1) {
+        for (let x = 0; x < sw; x += 1) {
           const idx = (y * sw + x) * 4;
           const a = data[idx + 3] ?? 0;
-          if (a < 130) continue;
-          const nbA = data[((y - 2) * sw + (x - 2)) * 4 + 3] ?? 0;
-          if (nbA < 90) {
-            const r = data[idx] ?? 0;
-            const g = data[idx + 1] ?? 0;
-            const b = data[idx + 2] ?? 0;
-            const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-            const boost = lum < 0.30 ? 1.95 : 1.08;
-            data[idx] = Math.min(255, Math.round(r + 56 * boost));
-            data[idx + 1] = Math.min(255, Math.round(g + 46 * boost));
-            data[idx + 2] = Math.min(255, Math.round(b + 30 * boost));
+          if (a < 120) continue;
+          let r = data[idx] ?? 0;
+          let g = data[idx + 1] ?? 0;
+          let b = data[idx + 2] ?? 0;
+
+          // Tier-4 cool ash-slate / soot-iron shift for unmistakable figure-ground pop on warm terracotta
+          // and clear visual separation of minor `heavy` brutes from the bronze/teal Kiln-Warden Boss!
+          if (isSwarmer) {
+            r = Math.min(255, Math.round(r * 0.84 + 14));
+            g = Math.min(255, Math.round(g * 0.96 + 18));
+            b = Math.min(255, Math.round(b * 1.16 + 26));
+          } else if (isThrower) {
+            // Preserve bright glowing fiery censer embers (broad warm-orange mask) while cooling armor plate!
+            const isFire = r > 148 && g > 48 && r - b > 48;
+            if (!isFire) {
+              r = Math.min(255, Math.round(r * 0.78 + 12));
+              g = Math.min(255, Math.round(g * 0.96 + 16));
+              b = Math.min(255, Math.round(b * 1.16 + 22));
+            }
+          } else if (isHeavy) {
+            // Dark forged iron-slate plates + keep glowing amber furnace eye-slit & chest blazing warm
+            const isFurnaceGlow = r > 145 && g > 46 && r - b > 46;
+            if (!isFurnaceGlow) {
+              r = Math.min(255, Math.round(r * 0.62 + 12));
+              g = Math.min(255, Math.round(g * 0.70 + 18));
+              b = Math.min(255, Math.round(b * 0.88 + 28));
+            }
           }
+
+          if (y >= 2 && x >= 2) {
+            const nbA = data[((y - 2) * sw + (x - 2)) * 4 + 3] ?? 0;
+            if (nbA < 90) {
+              const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+              const boost = lum < 0.30 ? 1.95 : 1.08;
+              const rimR = isSwarmer || isHeavy || isThrower ? 68 : 56;
+              const rimG = isSwarmer || isHeavy || isThrower ? 74 : 46;
+              const rimB = isSwarmer || isHeavy || isThrower ? 82 : 30;
+              r = Math.min(255, Math.round(r + rimR * boost));
+              g = Math.min(255, Math.round(g + rimG * boost));
+              b = Math.min(255, Math.round(b + rimB * boost));
+            }
+          }
+          data[idx] = r;
+          data[idx + 1] = g;
+          data[idx + 2] = b;
         }
       }
       octx.putImageData(imgData, 0, 0);
@@ -1313,13 +1377,49 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
         octx.save();
         octx.globalCompositeOperation = 'source-atop';
         const wg = octx.createLinearGradient(0, 0, sw, sh);
-        wg.addColorStop(0, 'rgba(255, 206, 140, 0.20)');
-        wg.addColorStop(0.5, 'rgba(218, 128, 72, 0.08)');
-        wg.addColorStop(1, 'rgba(84, 52, 68, 0.08)');
+        wg.addColorStop(0, 'rgba(255, 206, 140, 0.22)');
+        wg.addColorStop(0.5, 'rgba(218, 128, 72, 0.10)');
+        wg.addColorStop(1, 'rgba(42, 92, 98, 0.10)');
         octx.fillStyle = wg;
         octx.fillRect(0, 0, sw, sh);
         octx.restore();
       }
+    } else if (frameName === 'drop_gold') {
+      // Smooth 2-step mip downsample + amber-bronze tint so small coins read crisp & minted (zero grain!)
+      const m1 = document.createElement('canvas');
+      m1.width = 96;
+      m1.height = 96;
+      const m1ctx = m1.getContext('2d');
+      if (m1ctx) {
+        m1ctx.imageSmoothingEnabled = true;
+        m1ctx.imageSmoothingQuality = 'high';
+        m1ctx.drawImage(atlasImg, sx, sy, sw, sh, 0, 0, 96, 96);
+        m1ctx.globalCompositeOperation = 'source-atop';
+        m1ctx.fillStyle = 'rgba(182, 118, 42, 0.24)';
+        m1ctx.fillRect(0, 0, 96, 96);
+      }
+      const coinOut = document.createElement('canvas');
+      coinOut.width = 48;
+      coinOut.height = 48;
+      const cctx = coinOut.getContext('2d');
+      if (cctx) {
+        cctx.imageSmoothingEnabled = true;
+        cctx.imageSmoothingQuality = 'high';
+        cctx.drawImage(m1, 0, 0, 96, 96, 0, 0, 48, 48);
+        // Subtle crisp bronze rim specular highlight dot (keeps bright molten gold strictly for Gild-Fused!)
+        cctx.save();
+        cctx.globalCompositeOperation = 'source-atop';
+        const cg = cctx.createRadialGradient(16, 14, 1, 20, 18, 16);
+        cg.addColorStop(0, 'rgba(255, 240, 204, 0.65)');
+        cg.addColorStop(0.5, 'rgba(255, 224, 152, 0.12)');
+        cg.addColorStop(1, 'rgba(92, 48, 16, 0.18)');
+        cctx.fillStyle = cg;
+        cctx.fillRect(0, 0, 48, 48);
+        cctx.restore();
+        this.spriteCache.set(cacheKey, coinOut);
+        return coinOut;
+      }
+      octx.drawImage(atlasImg, sx, sy, sw, sh, 0, 0, sw, sh);
     } else {
       octx.drawImage(atlasImg, sx, sy, sw, sh, 0, 0, sw, sh);
     }
@@ -1726,50 +1826,72 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
     ctx.stroke();
     ctx.restore();
 
-    // Charging Chorus Light braided curve ribbon connecting Hero -> 1 -> 2 -> ...
+    // Charging Chorus Light soft curved pulsing arcs connecting Hero -> 1 -> 2 -> ...
     if (state.chorus.mode === 'chorus') {
       const standing = state.guardians.filter((g) => !g.shattered);
       if (standing.length > 0) {
         const full = state.chorus.readyFull;
-        const drawSeg = (x0: number, y0: number, x1: number, y1: number, frac: number, lit: boolean): void => {
+        const drawSeg = (x0: number, y0: number, x1: number, y1: number, frac: number, lit: boolean, segIdx: number): void => {
+          const dx = x1 - x0;
+          const dy = y1 - y0;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 4) return;
+          const nx = -dy / dist;
+          const ny = dx / dist;
+          const bow = Math.min(24, Math.max(8, dist * 0.14)) * (segIdx % 2 === 0 ? 1 : -1);
+          const cx = (x0 + x1) * 0.5 + nx * bow;
+          const cy = (y0 + y1) * 0.5 + ny * bow;
+          const evalQ = (t: number): [number, number] => {
+            const mt = 1 - t;
+            return [
+              mt * mt * x0 + 2 * mt * t * cx + t * t * x1,
+              mt * mt * y0 + 2 * mt * t * cy + t * t * y1,
+            ];
+          };
+
           ctx.save();
           ctx.lineCap = 'round';
-          ctx.strokeStyle = 'rgba(250, 240, 214, 0.20)';
-          ctx.lineWidth = 3;
+          // Faint unlit guide arc (keeps 360° perimeter readable without leash clutter)
+          ctx.strokeStyle = 'rgba(250, 240, 214, 0.12)';
+          ctx.lineWidth = 2.0;
           ctx.beginPath();
           ctx.moveTo(x0, y0);
-          ctx.lineTo(x1, y1);
+          ctx.quadraticCurveTo(cx, cy, x1, y1);
           ctx.stroke();
+
           if (frac > 0.02) {
-            const ex = x0 + (x1 - x0) * frac;
-            const ey = y0 + (y1 - y0) * frac;
+            const steps = 12;
+            const pulseAlpha = full ? 0.52 + 0.16 * Math.sin(state.tick * 0.22 + segIdx) : lit ? 0.42 : 0.28;
             ctx.strokeStyle = full
-              ? 'rgba(255, 246, 209, 0.72)'
+              ? `rgba(255, 246, 209, ${pulseAlpha.toFixed(2)})`
               : lit
-                ? 'rgba(250, 230, 184, 0.58)'
-                : 'rgba(158, 214, 245, 0.45)';
-            ctx.lineWidth = full ? 8.5 : 5.5;
+                ? `rgba(250, 232, 188, ${pulseAlpha.toFixed(2)})`
+                : `rgba(158, 214, 245, ${pulseAlpha.toFixed(2)})`;
+            ctx.lineWidth = full ? 5.6 : 3.8;
             ctx.beginPath();
             ctx.moveTo(x0, y0);
-            ctx.lineTo(ex, ey);
+            for (let si = 1; si <= steps; si += 1) {
+              const [px, py] = evalQ((si / steps) * frac);
+              ctx.lineTo(px, py);
+            }
             ctx.stroke();
-            ctx.strokeStyle = 'rgba(255, 253, 240, 0.94)';
-            ctx.lineWidth = full ? 3.2 : 2.1;
-            ctx.beginPath();
-            ctx.moveTo(x0, y0);
-            ctx.lineTo(ex, ey);
+
+            ctx.strokeStyle = full ? 'rgba(255, 253, 240, 0.80)' : 'rgba(255, 250, 232, 0.65)';
+            ctx.lineWidth = full ? 2.2 : 1.5;
             ctx.stroke();
-            const beadT = ((state.tick * 0.032) % 1) * frac;
-            this.drawSoftGlow(ctx, x0 + (x1 - x0) * beadT, y0 + (y1 - y0) * beadT, full ? 9 : 6.5, full ? 9 : 6.5, '255, 250, 224', 0.92);
+
+            const beadT = ((state.tick * 0.028 + segIdx * 0.19) % 1) * frac;
+            const [bx, by] = evalQ(beadT);
+            this.drawSoftGlow(ctx, bx, by, full ? 8.5 : 5.8, full ? 8.5 : 5.8, '255, 250, 224', 0.86);
           }
           ctx.restore();
         };
         const g0 = standing[0];
-        if (g0) drawSeg(state.hero.x, state.hero.y + 4, g0.x, g0.y + 4, g0.chargeFraction, g0.lit);
+        if (g0) drawSeg(state.hero.x, state.hero.y + 4, g0.x, g0.y + 4, g0.chargeFraction, g0.lit, 0);
         for (let i = 1; i < standing.length; i += 1) {
           const prev = standing[i - 1];
           const cur = standing[i];
-          if (prev && cur) drawSeg(prev.x, prev.y + 4, cur.x, cur.y + 4, cur.chargeFraction, cur.lit);
+          if (prev && cur) drawSeg(prev.x, prev.y + 4, cur.x, cur.y + 4, cur.chargeFraction, cur.lit, i);
         }
       }
     }
@@ -1986,27 +2108,28 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
         }
       }
 
-      // Guardians
+      // Guardians (shattered guardians render as a faint reforming ghost so they never look vanished/bugged!)
       for (const g of state.guardians) {
-        if (g.shattered) continue;
         const gPulse = this.getFlash01(this.guardianPulseUntil.get(g.id), state.tick, 12);
         const gFlash = this.getFlash01(this.guardianFlashUntil.get(g.id), state.tick, 10);
         const flipX = g.facingX < -0.05;
-        const bob = Math.sin(timeSec * 4.5 + g.slotIndex * 1.4);
+        const bob = g.shattered ? 0 : Math.sin(timeSec * 4.5 + g.slotIndex * 1.4);
         const sz = (g.gilded ? 90 : 82) * (1 + gPulse * 0.14);
-        const crackFrac = g.maxCracks > 0 ? g.cracks / g.maxCracks : 0;
+        const crackFrac = g.shattered ? 0 : g.maxCracks > 0 ? g.cracks / g.maxCracks : 0;
 
         pushActor(g.kind, 'atlas_guardians', g.x, g.y + 22 + bob * 2.1, sz, {
           flipX,
           tiltRad: bob * 0.03,
           squashX: 1 + gPulse * 0.08,
           squashY: 1 - gPulse * 0.06,
-          flash01: gFlash,
-          gilded01: g.gilded ? 1.0 : 0.0,
+          a: g.shattered ? 0.28 + g.reformProgress01 * 0.24 : 1.0,
+          flash01: g.shattered ? 0 : gFlash,
+          gilded01: g.gilded && !g.shattered ? 1.0 : 0.0,
           crackFrac01: crackFrac,
-          mode: 0,
+          mode: g.shattered ? 4 : 0,
+          castShadow: !g.shattered,
           shadowAlpha: 0.35,
-          sortY: g.y + 8,
+          sortY: g.shattered ? g.y - 6 : g.y + 8,
         });
       }
 
@@ -2014,10 +2137,15 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       const heroFlash = this.getFlash01(this.heroHitFlashUntil, state.tick, 16);
       const strikeSwing = Math.max(0, 1 - (state.tick - state.chorus.lastStrikeTick) / 14);
       const heroFlipX = state.hero.facingX < -0.08;
-      const heroSpeed = Math.hypot(state.hero.vx, state.hero.vy);
+      const heroDx = this.hasPrevHero ? state.hero.x - this.prevHeroX : 0;
+      const heroDy = this.hasPrevHero ? state.hero.y - this.prevHeroY : 0;
+      const heroSpeed = Math.hypot(heroDx, heroDy) * (60 / Math.max(1, dtTicks));
+      this.prevHeroX = state.hero.x;
+      this.prevHeroY = state.hero.y;
+      this.hasPrevHero = true;
       const heroBob = heroSpeed > 25 ? Math.sin(timeSec * 13) * 3.0 : Math.sin(timeSec * 3.8) * 1.4;
       const heroCrackFrac = state.hero.maxCracks > 0 ? state.hero.crackCount / state.hero.maxCracks : 0;
-      const heroInvulnBlink = state.hero.invulnTicks > 0 && Math.floor(state.tick / 3) % 2 === 0 ? 0.68 : 1.0;
+      const heroInvulnBlink = state.hero.invuln01 > 0 && Math.floor(state.tick / 3) % 2 === 0 ? 0.68 : 1.0;
 
       pushActor('hero', 'atlas_actors', state.hero.x, state.hero.y + 26 + heroBob, 96, {
         flipX: heroFlipX,
@@ -2056,11 +2184,11 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
         if (c.a < 0.999) ctx.globalAlpha = c.a;
         ctx.drawImage(img, -c.drawW * 0.5, -anchorY, c.drawW, c.drawH);
 
-        // Hit flash overlay (ivory for enemies/guardians/pillars, crimson for Hero cracks)
+        // Hit flash overlay (crisp glaze rim for enemies/guardians/pillars, crimson for Hero cracks)
         if (c.flash01 > 0.05) {
           const flashImg = this.getSpriteVariant(fName, c.mode === 3 ? 'flash_crimson' : 'flash_ivory');
           if (flashImg) {
-            ctx.globalAlpha = c.a * Math.min(1, c.flash01 * 0.85);
+            ctx.globalAlpha = c.a * Math.min(0.62, c.flash01 * (c.mode === 3 ? 0.78 : 0.54));
             ctx.drawImage(flashImg, -c.drawW * 0.5, -anchorY, c.drawW, c.drawH);
           }
         }
@@ -2322,9 +2450,24 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
         if (g.shattered) {
           const refEl = this.dReforms[refUsed++];
           if (!refEl) continue;
-          const sx = toScreenX(g.x);
-          const sy = toScreenY(g.y + 8);
-          const frac = Math.max(0, Math.min(1, 1 - g.reformTicksRemaining / 660));
+          let rx = g.x;
+          let ry = g.y + 8;
+          // Push clear of Hero helmet plume so shattered reform medallion never masks Hero silhouette
+          const headDx = rx - state.hero.x;
+          const headDy = ry - (state.hero.y - 24);
+          const headDist = Math.hypot(headDx, headDy);
+          if (headDist < 62) {
+            if (headDist > 1) {
+              rx = state.hero.x + (headDx / headDist) * 64;
+              ry = state.hero.y - 24 + (headDy / headDist) * 58;
+            } else {
+              rx = state.hero.x + (g.slotIndex % 2 === 0 ? -52 : 52);
+              ry = state.hero.y - 8;
+            }
+          }
+          const sx = toScreenX(rx);
+          const sy = toScreenY(ry);
+          const frac = Math.max(0, Math.min(1, g.reformProgress01));
           refEl.root.hidden = false;
           refEl.root.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
           refEl.arc.setAttribute('stroke-dashoffset', (circ * (1 - frac)).toFixed(2));
@@ -2554,28 +2697,37 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
     ctx.clearRect(0, 0, w, h);
 
     const assets = getLoadedBakedAssets();
-    if (assets) {
+    if (this.bakedBgCanvas) {
+      // Sample live sunlit central courtyard slice (matching exact combat lighting & mosaic!)
+      const bw = this.bakedBgCanvas.width;
+      const bh = this.bakedBgCanvas.height;
+      const cropW = bw * 0.42;
+      const cropH = cropW * (h / Math.max(1, w));
+      const sx = (bw - cropW) * 0.5;
+      const sy = (bh - cropH) * 0.5 + bh * 0.012;
+      ctx.drawImage(this.bakedBgCanvas, sx, sy, cropW, cropH, 0, 0, w, h);
+    } else if (assets) {
       const tile = assets.images.terracotta_floor;
       const pat = ctx.createPattern(tile, 'repeat');
       if (pat) {
         ctx.save();
-        ctx.scale(0.32, 0.32);
+        ctx.scale(0.45, 0.45);
         ctx.fillStyle = pat;
-        ctx.fillRect(0, 0, w / 0.32, h / 0.32);
+        ctx.fillRect(0, 0, w / 0.45, h / 0.45);
         ctx.restore();
       } else {
-        ctx.fillStyle = '#6f422c';
+        ctx.fillStyle = '#80523c';
         ctx.fillRect(0, 0, w, h);
       }
     } else {
-      ctx.fillStyle = '#6f422c';
+      ctx.fillStyle = '#80523c';
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Warm Mediterranean top-left sunlit glaze gradient
+    // Subtle sunlit Mediterranean rim vignette framing the live cut-in
     const sun = ctx.createLinearGradient(0, 0, w, h);
-    sun.addColorStop(0, 'rgba(255, 232, 184, 0.16)');
-    sun.addColorStop(1, 'rgba(22, 12, 14, 0.24)');
+    sun.addColorStop(0, 'rgba(255, 236, 196, 0.14)');
+    sun.addColorStop(1, 'rgba(24, 14, 18, 0.24)');
     ctx.fillStyle = sun;
     ctx.fillRect(0, 0, w, h);
 
@@ -2603,15 +2755,32 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
     const scale = Math.min(w / 460, h / 185);
     ctx.scale(scale, scale);
 
-    // Subtle Chorus ribbon inside preview
+    // Soft curved Chorus arc inside preview
     const standing = previewState.guardians.filter((g) => !g.shattered);
     if (standing.length > 0) {
-      ctx.strokeStyle = 'rgba(255, 246, 214, 0.78)';
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.moveTo(previewState.hero.x, previewState.hero.y + 4);
-      for (const g of standing) ctx.lineTo(g.x, g.y + 4);
-      ctx.stroke();
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 246, 214, 0.56)';
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      let px0 = previewState.hero.x;
+      let py0 = previewState.hero.y + 4;
+      standing.forEach((g, idx) => {
+        const dx = g.x - px0;
+        const dy = g.y + 4 - py0;
+        const dist = Math.hypot(dx, dy);
+        if (dist >= 4) {
+          const bow = Math.min(18, Math.max(6, dist * 0.14)) * (idx % 2 === 0 ? 1 : -1);
+          const cx = (px0 + g.x) * 0.5 + (-dy / dist) * bow;
+          const cy = (py0 + g.y + 4) * 0.5 + (dx / dist) * bow;
+          ctx.beginPath();
+          ctx.moveTo(px0, py0);
+          ctx.quadraticCurveTo(cx, cy, g.x, g.y + 4);
+          ctx.stroke();
+        }
+        px0 = g.x;
+        py0 = g.y + 4;
+      });
+      ctx.restore();
     }
 
     // Heavy danger cone
@@ -2633,7 +2802,7 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       }
     }
 
-    const drawSpriteCentered = (key: string, x: number, y: number, sz: number, flipX = false, flash = 0): void => {
+    const drawSpriteCentered = (key: string, x: number, y: number, sz: number, flipX = false, flash = 0, gilded = false): void => {
       if (!assets) return;
       // Soft contact shadow
       ctx.fillStyle = 'rgba(22, 12, 18, 0.36)';
@@ -2643,8 +2812,14 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
       ctx.save();
       ctx.translate(x, y);
       if (flipX) ctx.scale(-1, 1);
-      if (flash > 0.1) ctx.filter = `brightness(${1 + flash * 0.8})`;
-      drawAtlasSprite2D(ctx, assets, key, -sz * 0.5, -sz * 0.62, sz, sz);
+      const cached = this.getSpriteVariant(key, gilded ? 'gilded' : 'rim');
+      if (cached) {
+        if (flash > 0.1) ctx.filter = `brightness(${1 + flash * 0.8})`;
+        ctx.drawImage(cached, -sz * 0.5, -sz * 0.62, sz, sz);
+      } else {
+        if (flash > 0.1) ctx.filter = `brightness(${1 + flash * 0.8})`;
+        drawAtlasSprite2D(ctx, assets, key, -sz * 0.5, -sz * 0.62, sz, sz);
+      }
       ctx.restore();
     };
 
@@ -2654,7 +2829,7 @@ export class SunlitWebGL2Renderer implements ArenaRenderer {
     }
     for (const g of previewState.guardians) {
       const pulse = guardianPulse.get(g.id) ?? 0;
-      drawSpriteCentered(g.kind, g.x, g.y, (g.gilded ? 68 : 62) * (1 + pulse * 0.1), g.facingX < 0);
+      drawSpriteCentered(g.kind, g.x, g.y, (g.gilded ? 68 : 62) * (1 + pulse * 0.1), g.facingX < 0, 0, g.gilded);
     }
     // Hero ground locator ring
     ctx.strokeStyle = 'rgba(232, 245, 255, 0.72)';
