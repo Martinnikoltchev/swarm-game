@@ -112,8 +112,24 @@ jobs:
       - name: Studio OS layer hygiene & self-test
         run: |
           set -euo pipefail
-          node studio-os/harness/check-layer-hygiene.mjs .
-          node studio-os/harness/self-test-os.mjs
+          if ! python3 -c "import PIL" 2>/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil >/dev/null
+          fi
+          run_annotated() {
+            local label="$1"; shift
+            local log; log="$(mktemp)"
+            if ! "$@" >"$log" 2>&1; then
+              cat "$log"
+              local summary; summary="$(tail -n 12 "$log" | tr '\n' ' ' | sed 's/[[:space:]]\+/ /g' | cut -c1-450)"
+              echo "::error::${label} failed: ${summary}"
+              rm -f "$log"
+              return 1
+            fi
+            cat "$log"
+            rm -f "$log"
+          }
+          run_annotated "check-layer-hygiene.mjs" node studio-os/harness/check-layer-hygiene.mjs .
+          run_annotated "self-test-os.mjs" node studio-os/harness/self-test-os.mjs
 
       - name: Game online CI suite (when scaffolded)
         run: |
