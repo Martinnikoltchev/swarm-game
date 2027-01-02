@@ -1,0 +1,408 @@
+{
+  "schema_version": 2,
+  "protocolHash": "d9ea4b9d",
+  "seedSet": "dev",
+  "seed": 20261231,
+  "tickOffset": 0,
+  "burnedInHeaders": false,
+  "captures": [
+    {
+      "file": "01_title.png",
+      "viewport": [
+        1280,
+        800
+      ],
+      "ok": true,
+      "scenario": "title",
+      "bandId": "vanguard",
+      "phase": "title",
+      "tick": 0,
+      "elapsedSec": 0,
+      "stateHash": "0581248a",
+      "enemyCount": 9,
+      "inViewEnemyCount": 9,
+      "roleCounts": {
+        "swarmer": 8,
+        "thrower": 1,
+        "heavy": 0,
+        "boss": 0
+      },
+      "hasGildedGuardian": false,
+      "bossIntent": null,
+      "bossWindupProgress01": 0,
+      "bossHazardCount": 0,
+      "bossHpRatio": 0
+    },
+    {
+      "file": "02_early_combat.png",
+      "viewport": [
+        1280,
+        800
+      ],
+      "ok": true,
+      "scenario": "early_combat",
+      "bandId": "vanguard",
+      "phase": "playing",
+      "tick": 241,
+      "elapsedSec": 3.9833333333333334,
+      "stateHash": "0ab28264",
+      "enemyCount": 7,
+      "inViewEnemyCount": 3,
+      "roleCounts": {
+        "swarmer": 6,
+        "thrower": 1,
+        "heavy": 0,
+        "boss": 0
+      },
+      "hasGildedGuardian": false,
+      "bossIntent": null,
+      "bossWindupProgress01": 0,
+      "bossHazardCount": 0,
+      "bossHpRatio": 0
+    },
+    {
+      "file": "03_chorus_strike.png",
+      "viewport": [
+        1280,
+        800
+      ],
+      "ok": true,
+      "scenario": "chorus_strike",
+      "bandId": "vanguard",
+      "phase": "playing",
+      "tick": 123,
+      "elapsedSec": 2.0166666666666666,
+      "stateHash": "bf3fa797",
+      "enemyCount": 8,
+      "inViewEnemyCount": 6,
+      "roleCounts": {
+        "swarmer": 7,
+        "thrower": 1,
+        "heavy": 0,
+        "boss": 0
+      },
+      "hasGildedGuardian": false,
+      "bossIntent": null,
+      "bossWindupProgress01": 0,
+      "bossHazardCount": 0,
+      "bossHpRatio": 0
+    },
+    {
+      "file": "04_levelup_draft.png",
+      "viewport": [
+        1280,
+        800
+      ],
+      "ok": true,
+      "scenario": "levelup_draft",
+      "bandId": "vanguard",
+      "phase": "level_up",
+      "tick": 850,
+      "elapsedSec": 13.9,
+      "stateHash": "e810dd37",
+      "enemyCount": 5,
+      "inViewEnemyCount": 2,
+      "roleCounts": {
+        "swarmer": 4,
+        "thrower": 1,
+        "heavy": 0,
+        "boss": 0
+      },
+      "hasGildedGuardian": false,
+      "bossIntent": null,
+      "bossWindupProgress01": 0,
+      "bossHazardCount": 0,
+      "bossHpRatio": 0
+    },
+    {
+      "file": "05_hot_kiln.png",
+      "viewport": [
+        1280,
+        800
+      ],
+      "ok": true,
+      "scenario": "hot_kiln",
+      "bandId": "vanguard",
+      "phase": "kiln",
+      "tick": 701,
+      "elapsedSec": 11.4,
+      "stateHash": "cf2b2f4d",
+      "enemyCount": 6,
+      "inViewEnemyCount": 6,
+      "roleCounts": {
+        "swarmer": 5,
+        "thrower": 1,
+        "heavy": 0,
+        "boss": 0
+      },
+      "hasGildedGuardian": false,
+      "bossIntent": null,
+      "bossWindupProgress01": 0,
+      "bossHazardCount": 0,
+      "bossHpRatio": 0
+    },
+    {
+      "file": "06_boss_fight.png",
+      "viewport": [
+        1280,
+        800
+      ],
+      "ok": true,
+      "scenario": "boss_fight",
+      "bandId": "vanguard",
+      "phase": "playing",
+      "tick": 1311,
+      "elapsedSec": 21.483333333333334,
+      "stateHash": "83a86d25",
+      "enemyCount": 11,
+      "inViewEnemyCount": 9,
+      "roleCounts": {
+        "swarmer": 8,
+        "thrower": 1,
+        "heavy": 1,
+        "boss": 1
+      },
+      "hasGildedGuardian": false,
+      "bossIntent": "move",
+      "bossWindupProgress01": 0,
+      "bossHazardCount": 0,
+      "bossHpRatio": 1
+    },
+    {
+      "file": "07_widescreen_16x9.png",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "ok": true,
+      "scenario": "widescreen_combat",
+      "bandId": "vanguard",
+      "phase": "playing",
+      "tick": 1128,
+      "elapsedSec": 18.416666666666668,
+      "stateHash": "cb782091",
+      "enemyCount": 5,
+      "inViewEnemyCount": 5,
+      "roleCounts": {
+        "swarmer": 5,
+        "thrower": 0,
+        "heavy": 0,
+        "boss": 0
+      },
+      "hasGildedGuardian": false,
+      "bossIntent": null,
+      "bossWindupProgress01": 0,
+      "bossHazardCount": 0,
+      "bossHpRatio": 0
+    },
+    {
+      "file": "08_motion_strip.png",
+      "scenario": "micro_feel_burst_strip",
+      "viewport": [
+        1280,
+        800
+      ],
+      "grid": [
+        3,
+        2
+      ],
+      "burstOffsets": [
+        -3,
+        0,
+        3,
+        6,
+        10,
+        15
+      ],
+      "triggerTick": 278,
+      "slices": [
+        {
+          "offset": -3,
+          "tick": 275,
+          "elapsedSec": 4.5,
+          "stateHash": "caf61471",
+          "chorusStrikeEvent": false
+        },
+        {
+          "offset": 0,
+          "tick": 278,
+          "elapsedSec": 4.55,
+          "stateHash": "267c86d1",
+          "chorusStrikeEvent": true
+        },
+        {
+          "offset": 3,
+          "tick": 281,
+          "elapsedSec": 4.566666666666666,
+          "stateHash": "7614f7c0",
+          "chorusStrikeEvent": false
+        },
+        {
+          "offset": 6,
+          "tick": 284,
+          "elapsedSec": 4.616666666666666,
+          "stateHash": "7cfe695c",
+          "chorusStrikeEvent": false
+        },
+        {
+          "offset": 10,
+          "tick": 288,
+          "elapsedSec": 4.683333333333334,
+          "stateHash": "31ca5f59",
+          "chorusStrikeEvent": false
+        },
+        {
+          "offset": 15,
+          "tick": 293,
+          "elapsedSec": 4.766666666666667,
+          "stateHash": "3c127a27",
+          "chorusStrikeEvent": false
+        }
+      ]
+    },
+    {
+      "file": "09_dense_midwave.png",
+      "viewport": [
+        1280,
+        800
+      ],
+      "ok": true,
+      "scenario": "dense_midwave",
+      "bandId": "vanguard",
+      "phase": "playing",
+      "tick": 2514,
+      "elapsedSec": 41.233333333333334,
+      "stateHash": "7d20ec00",
+      "enemyCount": 11,
+      "inViewEnemyCount": 8,
+      "roleCounts": {
+        "swarmer": 11,
+        "thrower": 0,
+        "heavy": 0,
+        "boss": 0
+      },
+      "hasGildedGuardian": false,
+      "bossIntent": null,
+      "bossWindupProgress01": 0,
+      "bossHazardCount": 0,
+      "bossHpRatio": 0,
+      "peakInView": 19,
+      "peakTotal": 19
+    },
+    {
+      "file": "10_gild_fused_combat.png",
+      "viewport": [
+        1280,
+        800
+      ],
+      "ok": true,
+      "scenario": "gild_fused_combat",
+      "bandId": "vanguard",
+      "phase": "playing",
+      "tick": 4361,
+      "elapsedSec": 71.55,
+      "stateHash": "088daf60",
+      "enemyCount": 7,
+      "inViewEnemyCount": 3,
+      "roleCounts": {
+        "swarmer": 4,
+        "thrower": 1,
+        "heavy": 2,
+        "boss": 0
+      },
+      "hasGildedGuardian": true,
+      "bossIntent": null,
+      "bossWindupProgress01": 0,
+      "bossHazardCount": 0,
+      "bossHpRatio": 0,
+      "kilnVisits": 2,
+      "maxPieces": 3,
+      "gildedCombatTicks": 100
+    },
+    {
+      "file": "11_boss_attack_telegraph.png",
+      "viewport": [
+        1280,
+        800
+      ],
+      "ok": true,
+      "scenario": "boss_attack_telegraph",
+      "bandId": "vanguard",
+      "phase": "playing",
+      "tick": 1487,
+      "elapsedSec": 24.416666666666668,
+      "stateHash": "f913be7f",
+      "enemyCount": 10,
+      "inViewEnemyCount": 5,
+      "roleCounts": {
+        "swarmer": 7,
+        "thrower": 1,
+        "heavy": 1,
+        "boss": 1
+      },
+      "hasGildedGuardian": false,
+      "bossIntent": "windup",
+      "bossWindupProgress01": 0.5,
+      "bossHazardCount": 0,
+      "bossHpRatio": 0.9982758620689656
+    },
+    {
+      "file": "12_bastion_sideboard.png",
+      "viewport": [
+        1280,
+        800
+      ],
+      "ok": true,
+      "scenario": "bastion_sideboard",
+      "bandId": "bastion",
+      "phase": "kiln",
+      "tick": 713,
+      "elapsedSec": 11.666666666666666,
+      "stateHash": "d55cc9ba",
+      "enemyCount": 11,
+      "inViewEnemyCount": 4,
+      "roleCounts": {
+        "swarmer": 9,
+        "thrower": 1,
+        "heavy": 1,
+        "boss": 0
+      },
+      "hasGildedGuardian": false,
+      "bossIntent": null,
+      "bossWindupProgress01": 0,
+      "bossHazardCount": 0,
+      "bossHpRatio": 0,
+      "sideboardGuardians": [
+        "tortoise"
+      ]
+    },
+    {
+      "file": "13_hero_lost.png",
+      "viewport": [
+        1280,
+        800
+      ],
+      "ok": true,
+      "scenario": "hero_lost",
+      "bandId": "vanguard",
+      "phase": "lost",
+      "tick": 315,
+      "elapsedSec": 5.05,
+      "stateHash": "2360c963",
+      "enemyCount": 11,
+      "inViewEnemyCount": 4,
+      "roleCounts": {
+        "swarmer": 9,
+        "thrower": 1,
+        "heavy": 1,
+        "boss": 0
+      },
+      "hasGildedGuardian": false,
+      "bossIntent": null,
+      "bossWindupProgress01": 0,
+      "bossHazardCount": 0,
+      "bossHpRatio": 0,
+      "lossCause": "swarmer"
+    }
+  ]
+}
