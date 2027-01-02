@@ -473,6 +473,315 @@ try {
     );
   }
 
+  // =========================================================================
+  // 7. verify-replay-vault.mjs SaveEnvelope fuzz & idempotence faults
+  // =========================================================================
+  {
+    const badSaveFuzz = makeWrappedSimDist(
+      'sim-save-nan',
+      `export * from './_real_index.js';
+       import { migrateSave as _origMigrateSave } from './_real_index.js';
+       export function migrateSave(raw, seed) {
+         const out = _origMigrateSave(raw, seed);
+         if (raw === null) return { ...out, metaCurrency: NaN };
+         return out;
+       }\n`,
+    );
+    expectFail(
+      'migrateSave NaN metaCurrency on null input',
+      'node',
+      [path.join(checksDir, 'verify-replay-vault.mjs'), badSaveFuzz, lockPath],
+      /\[semantic:save:fuzz/,
+    );
+  }
+  {
+    const nonIdempSave = makeWrappedSimDist(
+      'sim-save-non-idempotent',
+      `export * from './_real_index.js';
+       import { migrateSave as _origMigrateSave } from './_real_index.js';
+       export function migrateSave(raw, seed) {
+         const out = _origMigrateSave(raw, seed);
+         if (raw && typeof raw === 'object' && raw.save_version === 1) {
+           return { ...out, metaCurrency: out.metaCurrency + 1 };
+         }
+         return out;
+       }\n`,
+    );
+    expectFail(
+      'non-idempotent migrateSave incrementing metaCurrency',
+      'node',
+      [path.join(checksDir, 'verify-replay-vault.mjs'), nonIdempSave, lockPath],
+      /\[semantic:save:idempotence/,
+    );
+  }
+
+  // =========================================================================
+  // 8. eval-bots.mjs --soak integrity faults (NaN enemy + stuck kiln soft-lock)
+  // =========================================================================
+  {
+    const nanSoakSim = path.join(tmpBase, 'fake-nan-soak-sim');
+    fs.mkdirSync(nanSoakSim, { recursive: true });
+    fs.writeFileSync(
+      path.join(nanSoakSim, 'index.js'),
+      `export const SIM_PROTOCOL_VERSION = 6;
+       export const SIM_PROTOCOL_HASH = 'deadbeef';
+       export const SIM_TICK_RATE = 60;
+       export const SIM_ARENA_HALF_WIDTH = 1100;
+       export const SIM_ARENA_HALF_HEIGHT = 700;
+       export const ECONOMY_RULES = { defaultBossArrivalSec: 20, maxActiveBandSize: 4, pieceCost: 6 };
+       export const COMBAT_CONSTANTS = { kilnInteractRadius: 64, heavyInterruptRange: 290 };
+       export const detHypot = Math.hypot;
+       export const detCos = Math.cos;
+       export const detSin = Math.sin;
+       export const createInitialState = () => ({
+         tick: 0, elapsedTicks: 0, phase: 'playing', chorusMode: 'chorus',
+         lossCause: null, bossSpawned: false, bossDefeated: false, totalDefeated: 0,
+         totalCrisisKilns: 0, kilnTier: 0, kilnHot: false, bossPreHeatTriggered: false,
+         players: [{ hero: { x: 0, y: 0, crackCount: 0, strikeCooldownTicks: 0, payloads: [] },
+           guardians: [{ kind: 'lion', pieces: 1, gilded: false, shattered: false, maxPayloadSlots: 1, payloads: [] }],
+           chorusLitCount: 0, gold: 6, shards: 0, level: 1, pendingLevelUp: null, pendingKiln: null,
+           totalGildFused: 0, totalHeavyInterrupts: 0, totalCombos: 0 }],
+         enemies: [{ id: 1, role: 'swarmer', x: 10, y: 10, hp: 2, maxHp: 2, radius: 12 }],
+         hazards: [], drops: [], kilns: [], pillars: [], simEvents: [],
+       });
+       export const stepSim = (s) => ({
+         ...s, tick: s.tick + 1, elapsedTicks: s.elapsedTicks + 1,
+         enemies: [{ id: 1, role: 'swarmer', x: NaN, y: 10, hp: 2, maxHp: 2, radius: 12 }],
+       });\n`,
+    );
+    expectFail(
+      'NaN enemy coordinate caught by eval-bots --soak',
+      'node',
+      [path.join(checksDir, 'eval-bots.mjs'), nanSoakSim, '--soak', '--soak-sec=2', '--stress-counts=50', '--seeds=1'],
+      /soak_integrity.*non-finite\/NaN/i,
+    );
+  }
+  {
+    const stuckKilnSim = path.join(tmpBase, 'fake-stuck-kiln-sim');
+    fs.mkdirSync(stuckKilnSim, { recursive: true });
+    fs.writeFileSync(
+      path.join(stuckKilnSim, 'index.js'),
+      `export const SIM_PROTOCOL_VERSION = 6;
+       export const SIM_PROTOCOL_HASH = 'deadbeef';
+       export const SIM_TICK_RATE = 60;
+       export const SIM_ARENA_HALF_WIDTH = 1100;
+       export const SIM_ARENA_HALF_HEIGHT = 700;
+       export const ECONOMY_RULES = { defaultBossArrivalSec: 20, maxActiveBandSize: 4, pieceCost: 6 };
+       export const COMBAT_CONSTANTS = { kilnInteractRadius: 64, heavyInterruptRange: 290 };
+       export const detHypot = Math.hypot;
+       export const detCos = Math.cos;
+       export const detSin = Math.sin;
+       export const createInitialState = () => ({
+         tick: 0, elapsedTicks: 0, phase: 'kiln', chorusMode: 'chorus',
+         lossCause: null, bossSpawned: false, bossDefeated: false, totalDefeated: 0,
+         totalCrisisKilns: 0, kilnTier: 0, kilnHot: true, bossPreHeatTriggered: false,
+         players: [{ hero: { x: 0, y: 0, crackCount: 0, strikeCooldownTicks: 0, payloads: [] },
+           guardians: [{ kind: 'lion', pieces: 1, gilded: false, shattered: false, maxPayloadSlots: 1, payloads: [] }],
+           chorusLitCount: 0, gold: 0, shards: 0, level: 1, pendingLevelUp: null,
+           pendingKiln: { tier: 1, cards: [], locked: false, rollCost: 2, interestBonus: 0 },
+           totalGildFused: 0, totalHeavyInterrupts: 0, totalCombos: 0 }],
+         enemies: [], hazards: [], drops: [], kilns: [], pillars: [], simEvents: [],
+       });
+       export const stepSim = (s) => s;\n`,
+    );
+    expectFail(
+      'stuck kiln soft-lock caught by eval-bots --soak',
+      'node',
+      [path.join(checksDir, 'eval-bots.mjs'), stuckKilnSim, '--soak', '--soak-sec=2', '--stress-counts=50', '--seeds=1'],
+      /soak_integrity.*stuck in kiln soft-lock/i,
+    );
+  }
+
+  // =========================================================================
+  // 9. capture-reel.py fail-closed & duplicate-capture distinctness guard
+  // =========================================================================
+  {
+    const noEnemyWeb = path.join(tmpBase, 'web-no-enemies');
+    fs.cpSync(path.join(cleanBuild, 'web/dist'), noEnemyWeb, { recursive: true });
+    const mainJsPath = path.join(noEnemyWeb, 'js/main.js');
+    const origMain = fs.readFileSync(mainJsPath, 'utf8');
+    const patchedMain = origMain.replace(
+      'getSnapshot: () => getRenderState(state),',
+      'getSnapshot: () => ({ ...getRenderState(state), enemies: [] }),',
+    );
+    assert.notEqual(patchedMain, origMain, '[self-test] failed to patch getSnapshot in web-no-enemies');
+    fs.writeFileSync(mainJsPath, patchedMain, 'utf8');
+    expectFail(
+      'empty enemy list fails capture-reel.py early_combat cleanly',
+      'python3',
+      [path.join(checksDir, 'capture-reel.py'), noEnemyWeb, path.join(tmpBase, 'cap-empty')],
+      /Required scenario 'early_combat' failed.*early_combat_target_missed/,
+    );
+  }
+  {
+    expectFail(
+      'assert_distinct_captures rejects duplicate 02/07 timestamps',
+      'python3',
+      [
+        '-c',
+        `import importlib.util; s = importlib.util.spec_from_file_location("cr", ${JSON.stringify(path.join(checksDir, 'capture-reel.py'))}); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); m.assert_distinct_captures([{"file": "02_early_combat.png", "tick": 241, "stateHash": "aaaaaaaa"}, {"file": "07_widescreen_16x9.png", "tick": 241, "stateHash": "aaaaaaaa"}])`,
+      ],
+      /duplicate_capture.*02_early_combat\.png.*07_widescreen_16x9\.png/,
+    );
+    expectFail(
+      'assert_distinct_captures rejects duplicate 06/11 timestamps',
+      'python3',
+      [
+        '-c',
+        `import importlib.util; s = importlib.util.spec_from_file_location("cr", ${JSON.stringify(path.join(checksDir, 'capture-reel.py'))}); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); m.assert_distinct_captures([{"file": "06_boss_fight.png", "tick": 1387, "stateHash": "bbbbbbbb"}, {"file": "11_boss_attack_telegraph.png", "tick": 1387, "stateHash": "bbbbbbbb"}])`,
+      ],
+      /duplicate_capture.*06_boss_fight\.png.*11_boss_attack_telegraph\.png/,
+    );
+  }
+
+  // =========================================================================
+  // 10. publish-reel.py strict archive guards + positive dry-run smoke
+  // =========================================================================
+  {
+    const validPng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64',
+    );
+    const makeReelDir = (name, manifestOverride = null) => {
+      const dir = path.join(tmpBase, name);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, '01_title.png'), validPng);
+      const manifest = manifestOverride ?? {
+        schema_version: 2,
+        burnedInHeaders: false,
+        captures: [{ file: '01_title.png' }],
+      };
+      if (manifest !== 'OMIT') {
+        fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest));
+      }
+      return dir;
+    };
+
+    const nmDir = makeReelDir('reel-node-modules');
+    fs.mkdirSync(path.join(nmDir, 'node_modules'), { recursive: true });
+    fs.writeFileSync(path.join(nmDir, 'node_modules/x.png'), validPng);
+    expectFail(
+      'publish-reel.py rejects node_modules/',
+      'python3',
+      [path.join(checksDir, 'publish-reel.py'), nmDir, '--tag', 'v0.5.0-test'],
+      /forbidden path segment 'node_modules'/i,
+    );
+
+    const extDir = makeReelDir('reel-bad-ext');
+    fs.writeFileSync(path.join(extDir, 'junk.js'), 'console.log(1);\n');
+    expectFail(
+      'publish-reel.py rejects disallowed .js extension',
+      'python3',
+      [path.join(checksDir, 'publish-reel.py'), extDir, '--tag', 'v0.5.0-test'],
+      /forbidden extension/i,
+    );
+
+    const symDir = makeReelDir('reel-symlink');
+    fs.symlinkSync(path.join(symDir, '01_title.png'), path.join(symDir, 'link.png'));
+    expectFail(
+      'publish-reel.py rejects symlink',
+      'python3',
+      [path.join(checksDir, 'publish-reel.py'), symDir, '--tag', 'v0.5.0-test'],
+      /symlink refused/i,
+    );
+
+    const hdrDir = makeReelDir('reel-burned-hdr', {
+      schema_version: 2,
+      burnedInHeaders: true,
+      captures: [{ file: '01_title.png' }],
+    });
+    expectFail(
+      'publish-reel.py rejects burnedInHeaders: true',
+      'python3',
+      [path.join(checksDir, 'publish-reel.py'), hdrDir, '--tag', 'v0.5.0-test'],
+      /burnedInHeaders/i,
+    );
+
+    const noManifestDir = makeReelDir('reel-no-manifest', 'OMIT');
+    expectFail(
+      'publish-reel.py rejects missing manifest.json',
+      'python3',
+      [path.join(checksDir, 'publish-reel.py'), noManifestDir, '--tag', 'v0.5.0-test'],
+      /missing manifest\.json/i,
+    );
+
+    const goodDir = makeReelDir('reel-valid');
+    for (const badBranch of ['main', 'round/foo']) {
+      expectFail(
+        `publish-reel.py rejects branch '${badBranch}'`,
+        'python3',
+        [path.join(checksDir, 'publish-reel.py'), goodDir, '--tag', 'v0.5.0-test', '--branch', badBranch],
+        /refused branch/i,
+      );
+    }
+
+    const bloatPngDir = makeReelDir('reel-bloat-png');
+    fs.writeFileSync(path.join(bloatPngDir, '01_title.png'), Buffer.alloc(2 * 1024 * 1024 + 512));
+    expectFail(
+      'publish-reel.py rejects > 2 MiB PNG',
+      'python3',
+      [path.join(checksDir, 'publish-reel.py'), bloatPngDir, '--tag', 'v0.5.0-test'],
+      /exceeds 2 MiB/i,
+    );
+
+    const fakePngDir = makeReelDir('reel-fake-png');
+    fs.writeFileSync(path.join(fakePngDir, '01_title.png'), Buffer.from('not-a-png'));
+    expectFail(
+      'publish-reel.py rejects invalid PNG magic bytes',
+      'python3',
+      [path.join(checksDir, 'publish-reel.py'), fakePngDir, '--tag', 'v0.5.0-test'],
+      /invalid PNG/i,
+    );
+
+    // Positive dry-run smoke test against scratch git repo
+    const scratchRepo = path.join(tmpBase, 'reel-scratch-repo');
+    fs.mkdirSync(scratchRepo, { recursive: true });
+    execFileSync('git', ['init', '-b', 'main'], { cwd: scratchRepo, stdio: 'pipe' });
+    const dryRes = spawnSync(
+      'python3',
+      [path.join(checksDir, 'publish-reel.py'), goodDir, '--tag', 'v0.5.0-smoke', '--repo', scratchRepo],
+      { encoding: 'utf8' },
+    );
+    assert.equal(dryRes.status, 0, `[self-test] publish-reel.py dry-run failed: ${dryRes.stderr}`);
+    assert.match(dryRes.stdout, /DRY RUN/, '[self-test] publish-reel.py did not default to DRY RUN');
+    const refsRes = spawnSync('git', ['branch', '--list'], { cwd: scratchRepo, encoding: 'utf8' });
+    assert.equal(refsRes.stdout.trim(), '', '[self-test] publish-reel.py dry-run mutated git refs');
+    passedCount += 1;
+    console.log('[self-test] Verified publish-reel.py default DRY RUN leaves scratch repo untouched.');
+
+    // Symlinked reel_dir itself must be refused BEFORE .resolve()
+    const symReelDir = path.join(tmpBase, 'reel-dir-symlink');
+    fs.symlinkSync(goodDir, symReelDir);
+    expectFail(
+      'publish-reel.py rejects symlinked reel_dir',
+      'python3',
+      [path.join(checksDir, 'publish-reel.py'), symReelDir, '--tag', 'v0.5.0-test'],
+      /symlink refused at reel_dir/i,
+    );
+
+    // Scratch repo --apply + no-replace refusal check
+    execFileSync('git', ['config', 'user.email', 'selftest@local'], { cwd: scratchRepo, stdio: 'pipe' });
+    execFileSync('git', ['config', 'user.name', 'selftest'], { cwd: scratchRepo, stdio: 'pipe' });
+    fs.writeFileSync(path.join(scratchRepo, 'README.md'), 'init\n');
+    execFileSync('git', ['add', 'README.md'], { cwd: scratchRepo, stdio: 'pipe' });
+    execFileSync('git', ['commit', '-m', 'init'], { cwd: scratchRepo, stdio: 'pipe' });
+    const applyRes = spawnSync(
+      'python3',
+      [path.join(checksDir, 'publish-reel.py'), goodDir, '--tag', 'v0.5.0-smoke', '--repo', scratchRepo, '--apply'],
+      { encoding: 'utf8' },
+    );
+    assert.equal(applyRes.status, 0, `[self-test] publish-reel.py --apply failed: ${applyRes.stderr}`);
+    passedCount += 1;
+    console.log('[self-test] Verified publish-reel.py --apply creates clean orphan archive commit.');
+
+    expectFail(
+      'publish-reel.py refuses overwriting existing tag without --replace',
+      'python3',
+      [path.join(checksDir, 'publish-reel.py'), goodDir, '--tag', 'v0.5.0-smoke', '--repo', scratchRepo, '--apply'],
+      /already exists.*--replace/i,
+    );
+  }
+
   console.log(
     `[self-test] ALL ${passedCount} planted-fault game checks PASSED (every gate caught its exact intended fault).`,
   );

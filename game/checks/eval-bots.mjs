@@ -20,14 +20,46 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
  */
 const rawArgs = isMainThread ? process.argv.slice(2) : [];
 const jsonFlag = rawArgs.includes('--json');
+const soakFlag = rawArgs.includes('--soak');
 const seedArg = rawArgs.find((a) => a.startsWith('--seeds='));
+const soakSecArg = rawArgs.find((a) => a.startsWith('--soak-sec='));
+const stressArg = rawArgs.find((a) => a.startsWith('--stress-counts='));
 const positional = rawArgs.filter((a) => !a.startsWith('--'));
 const simDistArg = isMainThread
   ? (positional[0] ?? 'game/packages/sim-core/dist')
   : workerData.simDistArg;
+
+function parsePositiveInt(raw, fallback, minVal, label) {
+  if (raw === undefined) return fallback;
+  if (!/^\d+$/.test(raw)) {
+    throw new Error(`[eval-bots] Invalid ${label}: '${raw}' (expected integer >= ${minVal})`);
+  }
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed) || parsed < minVal) {
+    throw new Error(`[eval-bots] Invalid ${label}: '${raw}' (expected integer >= ${minVal})`);
+  }
+  return parsed;
+}
+
 const SEED_COUNT = isMainThread
-  ? (seedArg ? Math.max(4, Number.parseInt(seedArg.split('=')[1], 10) || 20) : 20)
+  ? parsePositiveInt(
+      seedArg ? seedArg.split('=')[1] : undefined,
+      soakFlag ? 4 : 20,
+      soakFlag ? 1 : 4,
+      '--seeds',
+    )
   : workerData.seedCount;
+const SOAK_SEC = isMainThread
+  ? parsePositiveInt(soakSecArg ? soakSecArg.split('=')[1] : undefined, 720, 1, '--soak-sec')
+  : 720;
+const STRESS_COUNTS = isMainThread
+  ? stressArg
+    ? stressArg
+        .split('=')[1]
+        .split(',')
+        .map((s) => parsePositiveInt(s.trim(), 0, 1, '--stress-counts'))
+    : [500, 1000]
+  : [];
 
 const simEntry = pathToFileURL(path.join(path.resolve(simDistArg), 'index.js')).href;
 const sim = await import(simEntry);
@@ -657,22 +689,23 @@ function computeNoBandKiterInput(state, tickCounter) {
   });
 }
 
-function runPolicyOnSeed(policy, seed, seedIdx) {
+function runPolicyOnSeed(policy, seed, seedIdx, extraOpts = {}) {
   const bandId = seedIdx % 2 === 0 ? 'vanguard' : 'bastion';
   const startingGuardians = policy === 'no_band_kiter' ? 0 : 2;
   const maxTicks =
-    policy === 'afk_idle'
+    extraOpts.maxTicks ??
+    (policy === 'afk_idle'
       ? MAX_TICKS_AFK
       : policy === 'no_band_kiter'
         ? MAX_TICKS_NOBAND
-        : MAX_TICKS_ACTIVE;
+        : MAX_TICKS_ACTIVE);
 
   let state = sim.createInitialState(seed, {
     bandId,
     chorusMode: 'chorus',
     economyMode: 'surge_interest',
     startingGuardians,
-    bossArrivalSec: DEFAULT_BOSS_SEC,
+    bossArrivalSec: extraOpts.bossArrivalSec ?? DEFAULT_BOSS_SEC,
     startAtTitle: false,
   });
 
@@ -695,6 +728,26 @@ function runPolicyOnSeed(policy, seed, seedIdx) {
   let kilnSteps = 0;
   let levelUpSteps = 0;
   let totalLevelUpSteps = 0;
+  let totalKilnSteps = 0;
+  let levelUps = 0;
+  let kilnVisits = 0;
+  let prevPhase = state.phase;
+  let combatTicks = 0;
+  let peakEnemies = 0;
+  let enemyCountSum = 0;
+  const enemySamples = [];
+  let enemyCountAt30s = null;
+  let enemyCountAt120s = null;
+  let enemyCountAtBoss = null;
+  let peakDrops = 0;
+  let peakHazards = 0;
+  let maxSimEvents = 0;
+  let stuckPhaseReason = null;
+  let midSoakRoundTripOk = null;
+  let didMidSoakCheck = false;
+  const tickRate = sim.SIM_TICK_RATE ?? 60;
+  const halfW = sim.SIM_ARENA_HALF_WIDTH ?? 1100;
+  const halfH = sim.SIM_ARENA_HALF_HEIGHT ?? 700;
   let loopIter = 0;
   const maxIters = maxTicks + Math.max(2400, Math.round(maxTicks * 0.25));
 
@@ -707,6 +760,8 @@ function runPolicyOnSeed(policy, seed, seedIdx) {
     loopIter += 1;
 
     if (state.phase === 'level_up') {
+      if (prevPhase !== 'level_up') levelUps += 1;
+      prevPhase = 'level_up';
       levelUpSteps += 1;
       totalLevelUpSteps += 1;
       botMem.lastDecisionTick = -HUMAN_REACTION_CADENCE_TICKS;
@@ -719,6 +774,7 @@ function runPolicyOnSeed(policy, seed, seedIdx) {
           makeFrame({ draftCmd: { type: 'level_pick', cardIndex: 0, target: { kind: 'hero' } } }),
         );
         if (state.phase === 'level_up' && state.tick === prevTick) {
+          stuckPhaseReason = `stuck in level_up soft-lock at tick ${state.tick}`;
           break;
         }
         continue;
@@ -748,7 +804,10 @@ function runPolicyOnSeed(policy, seed, seedIdx) {
     }
 
     if (state.phase === 'kiln') {
+      if (prevPhase !== 'kiln') kilnVisits += 1;
+      prevPhase = 'kiln';
       kilnSteps += 1;
+      totalKilnSteps += 1;
       botMem.lastDecisionTick = -HUMAN_REACTION_CADENCE_TICKS;
       const p0 = state.players[0];
       if (p0.pendingKiln && p0.pendingKiln.tier > lastKilnTierSeen) {
@@ -758,7 +817,12 @@ function runPolicyOnSeed(policy, seed, seedIdx) {
 
       // Guard against infinite kiln command loops
       if (kilnSteps > 300) {
+        const prevTick = state.tick;
         state = sim.stepSim(state, makeFrame({ draftCmd: { type: 'kiln_close' } }));
+        if (state.phase === 'kiln' && state.tick === prevTick) {
+          stuckPhaseReason = `stuck in kiln soft-lock at tick ${state.tick}`;
+          break;
+        }
         continue;
       }
 
@@ -808,6 +872,7 @@ function runPolicyOnSeed(policy, seed, seedIdx) {
       continue;
     }
 
+    prevPhase = state.phase;
     kilnSteps = 0;
     levelUpSteps = 0;
     if (policy === 'afk_idle') {
@@ -819,10 +884,82 @@ function runPolicyOnSeed(policy, seed, seedIdx) {
     } else {
       state = sim.stepSim(state, computeSkilledCombatInput(state, state.tick, botMem));
     }
+
+    if (state.phase === 'playing') {
+      combatTicks += 1;
+      const eCount = state.enemies.length;
+      if (eCount > peakEnemies) peakEnemies = eCount;
+      enemyCountSum += eCount;
+      if (combatTicks % 30 === 0) enemySamples.push(eCount);
+      const secNow = (state.elapsedTicks ?? state.tick) / tickRate;
+      if (enemyCountAt30s === null && secNow >= 30) enemyCountAt30s = eCount;
+      if (enemyCountAt120s === null && secNow >= 120) enemyCountAt120s = eCount;
+      if (enemyCountAtBoss === null && state.bossSpawned) enemyCountAtBoss = eCount;
+      if (state.drops && state.drops.length > peakDrops) peakDrops = state.drops.length;
+      if (state.hazards && state.hazards.length > peakHazards) peakHazards = state.hazards.length;
+      if (state.simEvents && state.simEvents.length > maxSimEvents) maxSimEvents = state.simEvents.length;
+
+      if (extraOpts?.checkSoakIntegrity) {
+        assertSoakStateIntegrity(state, halfW, halfH, `seed=${seed}@tick=${state.tick}`, combatTicks % 30 === 0);
+        if (
+          !didMidSoakCheck &&
+          secNow >= Math.min(300, Math.floor((extraOpts.bossArrivalSec ?? DEFAULT_BOSS_SEC) * 0.5)) &&
+          typeof sim.serializeState === 'function' &&
+          typeof sim.deserializeState === 'function'
+        ) {
+          didMidSoakCheck = true;
+          const rtJson = sim.serializeState(state);
+          const restored = sim.deserializeState(rtJson);
+          assert.deepStrictEqual(
+            restored,
+            state,
+            `[eval-bots] BLOCKING FAIL (soak_integrity): mid-soak round-trip mismatch (seed=${seed}, tick=${state.tick})`,
+          );
+          if (typeof sim.computeStateHash === 'function') {
+            assert.equal(
+              sim.computeStateHash(restored),
+              sim.computeStateHash(state),
+              `[eval-bots] BLOCKING FAIL (soak_integrity): mid-soak hash mismatch (seed=${seed}, tick=${state.tick})`,
+            );
+          }
+          midSoakRoundTripOk = true;
+        }
+      }
+    }
+  }
+
+  if (extraOpts?.checkSoakIntegrity) {
+    assert.equal(
+      stuckPhaseReason,
+      null,
+      `[eval-bots] BLOCKING FAIL (soak_integrity): ${stuckPhaseReason} (seed=${seed})`,
+    );
+    assertSoakStateIntegrity(state, halfW, halfH, `seed=${seed}@end`, true);
   }
 
   const p0 = state.players ? state.players[0] : state;
-  const elapsedSec = (state.elapsedTicks ?? state.tick) / (sim.SIM_TICK_RATE ?? 60);
+  const elapsedSec = (state.elapsedTicks ?? state.tick) / tickRate;
+  const combatSec = combatTicks / tickRate;
+  let serializedKb = 0;
+  if (extraOpts?.checkSoakIntegrity && typeof sim.serializeState === 'function' && typeof sim.deserializeState === 'function') {
+    const endJson = sim.serializeState(state);
+    serializedKb = Number((Buffer.byteLength(endJson, 'utf8') / 1024).toFixed(1));
+    const endRestored = sim.deserializeState(endJson);
+    assert.deepStrictEqual(
+      endRestored,
+      state,
+      `[eval-bots] BLOCKING FAIL (soak_integrity): end-soak round-trip mismatch (seed=${seed}, tick=${state.tick})`,
+    );
+    if (typeof sim.computeStateHash === 'function') {
+      const endHash = sim.computeStateHash(state);
+      assert.match(endHash, /^[0-9a-f]{8}$/, `[eval-bots] BLOCKING FAIL (soak_integrity): invalid end hash ${endHash}`);
+      assert.equal(
+        sim.computeStateHash(endRestored),
+        endHash,
+        `[eval-bots] BLOCKING FAIL (soak_integrity): end-soak hash mismatch (seed=${seed})`,
+      );
+    }
+  }
 
   return {
     seed,
@@ -832,6 +969,8 @@ function runPolicyOnSeed(policy, seed, seedIdx) {
     lost: state.phase === 'lost',
     lossCause: state.lossCause ?? null,
     survivalSec: Number(elapsedSec.toFixed(2)),
+    combatTicks,
+    combatSec: Number(combatSec.toFixed(2)),
     bossSpawned: Boolean(state.bossSpawned),
     bossDefeated: Boolean(state.bossDefeated),
     kills: state.totalDefeated ?? 0,
@@ -842,8 +981,79 @@ function runPolicyOnSeed(policy, seed, seedIdx) {
     interestEarned,
     level: p0.level ?? 1,
     kilnTier: state.kilnTier ?? 0,
+    levelUps,
+    kilnVisits,
     levelUpSteps: totalLevelUpSteps,
+    kilnSteps: totalKilnSteps,
+    peakEnemies,
+    avgEnemies: combatTicks > 0 ? Number((enemyCountSum / combatTicks).toFixed(2)) : 0,
+    p95Enemies: enemySamples.length > 0 ? percentile(enemySamples, 0.95) : peakEnemies,
+    enemyCountAt30s,
+    enemyCountAt120s,
+    enemyCountAtBoss,
+    peakDrops,
+    peakHazards,
+    maxSimEvents,
+    serializedKb,
+    midSoakRoundTripOk,
   };
+}
+
+function assertSoakStateIntegrity(state, halfW, halfH, ctx, checkHash = true) {
+  const players = state.players || [];
+  for (const p of players) {
+    assert.ok(
+      Number.isFinite(p.hero.x) && Number.isFinite(p.hero.y),
+      `[eval-bots] BLOCKING FAIL (soak_integrity): non-finite hero coords (${ctx})`,
+    );
+    if (p.gold !== undefined) {
+      assert.ok(Number.isFinite(p.gold), `[eval-bots] BLOCKING FAIL (soak_integrity): non-finite gold (${ctx})`);
+    }
+    if (p.xp !== undefined) {
+      assert.ok(Number.isFinite(p.xp), `[eval-bots] BLOCKING FAIL (soak_integrity): non-finite xp (${ctx})`);
+    }
+    for (const g of p.guardians || []) {
+      if (g.x !== undefined && g.y !== undefined) {
+        assert.ok(
+          Number.isFinite(g.x) && Number.isFinite(g.y),
+          `[eval-bots] BLOCKING FAIL (soak_integrity): non-finite guardian coords (${ctx})`,
+        );
+      }
+    }
+  }
+  const enemies = state.enemies || [];
+  for (const e of enemies) {
+    assert.ok(
+      Number.isFinite(e.x) && Number.isFinite(e.y) && (e.hp === undefined || Number.isFinite(e.hp)),
+      `[eval-bots] BLOCKING FAIL (soak_integrity): non-finite/NaN enemy field on id=${e.id} (${ctx})`,
+    );
+    assert.ok(
+      Math.abs(e.x) <= halfW + 120 && Math.abs(e.y) <= halfH + 120,
+      `[eval-bots] BLOCKING FAIL (soak_integrity): out-of-bounds enemy id=${e.id} at (${e.x}, ${e.y}) (${ctx})`,
+    );
+  }
+  const drops = state.drops || [];
+  for (const d of drops) {
+    assert.ok(
+      Number.isFinite(d.x) && Number.isFinite(d.y),
+      `[eval-bots] BLOCKING FAIL (soak_integrity): non-finite drop coords on id=${d.id} (${ctx})`,
+    );
+  }
+  const hazards = state.hazards || [];
+  for (const hz of hazards) {
+    assert.ok(
+      Number.isFinite(hz.x) && Number.isFinite(hz.y),
+      `[eval-bots] BLOCKING FAIL (soak_integrity): non-finite hazard coords (${ctx})`,
+    );
+  }
+  if (checkHash && typeof sim.computeStateHash === 'function') {
+    const h = sim.computeStateHash(state);
+    assert.match(
+      h,
+      /^[0-9a-f]{8}$/,
+      `[eval-bots] BLOCKING FAIL (soak_integrity): invalid 8-hex hash '${h}' (${ctx})`,
+    );
+  }
 }
 
 function summarizePolicy(policy, runs) {
@@ -852,6 +1062,14 @@ function summarizePolicy(policy, runs) {
   const losses = runs.filter((r) => r.lost).length;
   const bossArrivals = runs.filter((r) => r.bossSpawned).length;
   const bossKills = runs.filter((r) => r.bossDefeated).length;
+  const avgCombatSec = mean(runs.map((r) => r.combatSec));
+  const avgKilnVisits = mean(runs.map((r) => r.kilnVisits));
+  const avgLevelUps = mean(runs.map((r) => r.levelUps));
+  const avgCombatTicks = mean(runs.map((r) => r.combatTicks));
+  const avgOverlaySteps = mean(runs.map((r) => r.levelUpSteps + r.kilnSteps));
+  const at30s = runs.map((r) => r.enemyCountAt30s).filter((v) => v !== null);
+  const at120s = runs.map((r) => r.enemyCountAt120s).filter((v) => v !== null);
+  const atBoss = runs.map((r) => r.enemyCountAtBoss).filter((v) => v !== null);
 
   return {
     policy,
@@ -868,6 +1086,132 @@ function summarizePolicy(policy, runs) {
     avgCombos: Number(mean(runs.map((r) => r.combos)).toFixed(1)),
     avgCrisisKilns: Number(mean(runs.map((r) => r.crisisKilns)).toFixed(2)),
     avgInterestGold: Number(mean(runs.map((r) => r.interestEarned)).toFixed(2)),
+    avgCombatSec: Number(avgCombatSec.toFixed(1)),
+    avgKilnVisits: Number(avgKilnVisits.toFixed(2)),
+    avgLevelUps: Number(avgLevelUps.toFixed(2)),
+    overlayEventsPerMin: Number(
+      ((avgKilnVisits + avgLevelUps) / Math.max(1 / 60, avgCombatSec / 60)).toFixed(2),
+    ),
+    combatToOverlayStepRatio: Number((avgCombatTicks / Math.max(1, avgOverlaySteps)).toFixed(1)),
+    peakEnemies: Math.max(...runs.map((r) => r.peakEnemies)),
+    avgEnemies: Number(mean(runs.map((r) => r.avgEnemies)).toFixed(2)),
+    p95Enemies: Number(mean(runs.map((r) => r.p95Enemies)).toFixed(1)),
+    avgEnemiesAt30s: at30s.length > 0 ? Number(mean(at30s).toFixed(1)) : null,
+    avgEnemiesAt120s: at120s.length > 0 ? Number(mean(at120s).toFixed(1)) : null,
+    avgEnemiesAtBoss: atBoss.length > 0 ? Number(mean(atBoss).toFixed(1)) : null,
+  };
+}
+
+function runEnemyStressBenchmark(targetCount) {
+  let base = sim.createInitialState(990001 + targetCount, {
+    bandId: 'vanguard',
+    chorusMode: 'chorus',
+    economyMode: 'surge_interest',
+    startingGuardians: 2,
+    bossArrivalSec: Math.max(20, SOAK_SEC),
+    startAtTitle: false,
+  });
+  for (let i = 0; i < 60 && base.phase === 'playing'; i += 1) {
+    base = sim.stepSim(base, makeFrame({ moveX: 0.6, moveY: 0.4 }));
+  }
+
+  let state = base;
+  if (typeof sim.serializeState === 'function' && typeof sim.deserializeState === 'function') {
+    const raw = JSON.parse(sim.serializeState(base));
+    const template = raw.enemies[0] ?? {
+      id: 1, role: 'swarmer', x: 0, y: 0, vx: 0, vy: 0, radius: 12, hp: 999, maxHp: 999,
+      facingX: 1, facingY: 0, intent: 'move', actionCooldownTicks: 0, windupTicks: 0, windupMaxTicks: 0,
+      recoverTicks: 0, targetPlayerId: null, targetGuardianId: null, targetX: 0, targetY: 0,
+      attackPattern: 0, shardInterruptDropped: false, bossBreakPhase: 0,
+      resinTicks: 0, emberTicks: 0, tideTicks: 0, brittleTicks: 0, seedCount: 0, seedTickCooldown: 0,
+    };
+    const halfW = sim.SIM_ARENA_HALF_WIDTH ?? 520;
+    const halfH = sim.SIM_ARENA_HALF_HEIGHT ?? 320;
+    const rng = makeBotRng(0x57ae5500 + targetCount);
+    raw.enemies = [];
+    // Packed clusters (~92% swarmer, ~6% thrower, ~2% heavy) exercising real spatial-grid neighbor checks
+    const clusterCenters = [
+      [0, -210], [260, -140], [-260, -140], [280, 150], [-280, 150], [0, 220],
+    ];
+    for (let i = 0; i < targetCount; i += 1) {
+      const c = clusterCenters[i % clusterCenters.length];
+      const ang = rng() * Math.PI * 2;
+      const rad = 22 + Math.sqrt(rng()) * 135;
+      const x = Math.max(-halfW + 30, Math.min(halfW - 30, c[0] + Math.cos(ang) * rad));
+      const y = Math.max(-halfH + 30, Math.min(halfH - 30, c[1] + Math.sin(ang) * rad));
+      const roll = rng();
+      const role = roll < 0.92 ? 'swarmer' : roll < 0.98 ? 'thrower' : 'heavy';
+      const radius = role === 'heavy' ? 25 : role === 'thrower' ? 15 : 12;
+      raw.enemies.push({
+        ...template,
+        id: 10000 + i,
+        role,
+        radius,
+        x,
+        y,
+        hp: 999,
+        maxHp: 999,
+        intent: 'move',
+        actionCooldownTicks: 0,
+        windupTicks: 0,
+        recoverTicks: 0,
+      });
+    }
+    raw.nextEntityId = 10000 + targetCount + 16;
+    state = sim.deserializeState(JSON.stringify(raw));
+  }
+
+  const warmupTicks = 15;
+  const timedTicks = 180;
+  for (let i = 0; i < warmupTicks && state.phase === 'playing'; i += 1) {
+    state = sim.stepSim(state, makeFrame({ moveX: Math.cos(i * 0.08), moveY: Math.sin(i * 0.08) }));
+  }
+
+  const tickTimes = [];
+  let minEnemiesDuringWindow = state.enemies.length;
+  for (let i = 0; i < timedTicks; i += 1) {
+    if (state.phase === 'level_up') {
+      state = sim.stepSim(state, makeFrame({ draftCmd: { type: 'level_pick', cardIndex: 0, target: { kind: 'hero' } } }));
+      continue;
+    }
+    if (state.phase === 'kiln') {
+      state = sim.stepSim(state, makeFrame({ draftCmd: { type: 'kiln_close' } }));
+      continue;
+    }
+    if (state.phase !== 'playing') break;
+    const f = makeFrame({
+      moveX: Math.cos((i + warmupTicks) * 0.05),
+      moveY: Math.sin((i + warmupTicks) * 0.05),
+      strike: i % 60 === 30,
+    });
+    const t0 = performance.now();
+    state = sim.stepSim(state, f);
+    tickTimes.push(performance.now() - t0);
+    if (state.enemies.length < minEnemiesDuringWindow) minEnemiesDuringWindow = state.enemies.length;
+  }
+
+  const tRender0 = performance.now();
+  if (typeof sim.getRenderState === 'function') sim.getRenderState(state);
+  const renderProjMs = Number((performance.now() - tRender0).toFixed(3));
+
+  const tHash0 = performance.now();
+  if (typeof sim.computeStateHash === 'function') sim.computeStateHash(state);
+  const hashMs = Number((performance.now() - tHash0).toFixed(3));
+
+  const p50TickMs = Number(percentile(tickTimes, 0.5).toFixed(3));
+  const p95TickMs = Number(percentile(tickTimes, 0.95).toFixed(3));
+  const maxTickMs = Number((tickTimes.length > 0 ? Math.max(...tickTimes) : 0).toFixed(3));
+  const budgetShareOf16_67msPct = Number(((p95TickMs / 16.667) * 100).toFixed(1));
+  return {
+    targetCount,
+    ticksTimed: tickTimes.length,
+    minEnemiesDuringWindow,
+    p50TickMs,
+    p95TickMs,
+    maxTickMs,
+    budgetShareOf16_67msPct,
+    renderProjMs,
+    hashMs,
   };
 }
 
@@ -881,6 +1225,80 @@ if (!isMainThread) {
     result: runPolicyOnSeed(policy, seed, seedIdx),
   }));
   parentPort.postMessage(results);
+  process.exit(0);
+}
+
+if (soakFlag) {
+  const tStart = Date.now();
+  const heapBefore = process.memoryUsage().heapUsed;
+  const soakSeeds = Array.from({ length: SEED_COUNT }, (_, i) => 810001 + i * 131);
+  const soakRuns = [];
+  for (let i = 0; i < soakSeeds.length; i += 1) {
+    soakRuns.push(
+      runPolicyOnSeed('skilled_synergy', soakSeeds[i], i, {
+        bossArrivalSec: SOAK_SEC,
+        maxTicks: 60 * (SOAK_SEC + 95),
+        checkSoakIntegrity: true,
+      }),
+    );
+  }
+  const soakSummary = summarizePolicy('skilled_synergy', soakRuns);
+  const peakDrops = Math.max(...soakRuns.map((r) => r.peakDrops));
+  const peakHazards = Math.max(...soakRuns.map((r) => r.peakHazards));
+  const maxSimEvents = Math.max(...soakRuns.map((r) => r.maxSimEvents));
+  const maxSerializedKb = Math.max(...soakRuns.map((r) => r.serializedKb));
+  const stress = STRESS_COUNTS.map((n) => runEnemyStressBenchmark(n));
+  const heapDeltaMb = Number(((process.memoryUsage().heapUsed - heapBefore) / (1024 * 1024)).toFixed(2));
+  const elapsedMs = Date.now() - tStart;
+
+  if (jsonFlag) {
+    console.log(
+      JSON.stringify(
+        {
+          mode: 'soak',
+          protocolVersion: sim.SIM_PROTOCOL_VERSION,
+          protocolHash: sim.SIM_PROTOCOL_HASH,
+          soakSec: SOAK_SEC,
+          seeds: SEED_COUNT,
+          elapsedMs,
+          heapDeltaMb,
+          endurance: {
+            ...soakSummary,
+            peakDrops,
+            peakHazards,
+            maxSimEvents,
+            maxSerializedKb,
+          },
+          stress,
+        },
+        null,
+        2,
+      ),
+    );
+  } else {
+    console.log(
+      `[eval-bots --soak] Map 1 Endurance (${SEED_COUNT} seeds, bossArrivalSec=${SOAK_SEC}s, runtime=${elapsedMs}ms, heapDelta=${heapDeltaMb}MB)`,
+    );
+    console.log(
+      `  win=${soakSummary.winRate}%, med=${soakSummary.medianSurvivalSec}s, kills=${soakSummary.avgKills}, ` +
+        `kilnVisits=${soakSummary.avgKilnVisits}, levelUps=${soakSummary.avgLevelUps}, ` +
+        `overlays/min=${soakSummary.overlayEventsPerMin}, combat:overlaySteps=${soakSummary.combatToOverlayStepRatio}:1`,
+    );
+    console.log(
+      `  enemies: avg=${soakSummary.avgEnemies}, p95=${soakSummary.p95Enemies}, peak=${soakSummary.peakEnemies} ` +
+        `(30s=${soakSummary.avgEnemiesAt30s ?? '-'}, 120s=${soakSummary.avgEnemiesAt120s ?? '-'}, boss=${soakSummary.avgEnemiesAtBoss ?? '-'}) | ` +
+        `peakDrops=${peakDrops}, peakHazards=${peakHazards}, maxSimEvents=${maxSimEvents}, maxState=${maxSerializedKb}KB`,
+    );
+    for (const s of stress) {
+      const warn = s.p95TickMs > 16.667 ? ' [WARN: p95 > 16.67ms 60Hz budget]' : '';
+      console.log(
+        `  stress N=${s.targetCount} (minAlive=${s.minEnemiesDuringWindow}, ${s.ticksTimed}t): ` +
+          `p50=${s.p50TickMs}ms p95=${s.p95TickMs}ms max=${s.maxTickMs}ms (${s.budgetShareOf16_67msPct}% of 16.67ms) ` +
+          `renderProj=${s.renderProjMs}ms hash=${s.hashMs}ms${warn}`,
+      );
+    }
+    console.log('[eval-bots --soak] BLOCKING soak_integrity checks PASSED (advisory telemetry logged above).');
+  }
   process.exit(0);
 }
 
@@ -975,15 +1393,15 @@ if (jsonFlag) {
     `[eval-bots] Multi-Tier Playable Bot Matrix (${SEED_COUNT} seeds, bossArrivalSec=${DEFAULT_BOSS_SEC}s, runtime=${elapsedMs}ms)`,
   );
   console.log(
-    'Policy           | Win%  | Loss% | Med(s) | P90(s) | Boss% | Kill% | Kills | Fuses | Intr | Combos | Crisis | Int(g)',
+    'Policy           | Win%  | Loss% | Med(s) | P90(s) | Boss% | Kill% | Kills | Fuses | Intr | Combos | Crisis | Int(g) | PkEn | Ovl/m',
   );
   console.log(
-    '-----------------|-------|-------|--------|--------|-------|-------|-------|-------|------|--------|--------|-------',
+    '-----------------|-------|-------|--------|--------|-------|-------|-------|-------|------|--------|--------|--------|------|------',
   );
   for (const policy of POLICIES) {
     const s = summaries[policy];
     console.log(
-      `${policy.padEnd(16)} | ${String(s.winRate).padStart(5)} | ${String(s.lossRate).padStart(5)} | ${String(s.medianSurvivalSec).padStart(6)} | ${String(s.p90SurvivalSec).padStart(6)} | ${String(s.bossArrivalRate).padStart(5)} | ${String(s.bossKillRate).padStart(5)} | ${String(s.avgKills).padStart(5)} | ${String(s.avgGildFuses).padStart(5)} | ${String(s.avgInterrupts).padStart(4)} | ${String(s.avgCombos).padStart(6)} | ${String(s.avgCrisisKilns).padStart(6)} | ${String(s.avgInterestGold).padStart(6)}`,
+      `${policy.padEnd(16)} | ${String(s.winRate).padStart(5)} | ${String(s.lossRate).padStart(5)} | ${String(s.medianSurvivalSec).padStart(6)} | ${String(s.p90SurvivalSec).padStart(6)} | ${String(s.bossArrivalRate).padStart(5)} | ${String(s.bossKillRate).padStart(5)} | ${String(s.avgKills).padStart(5)} | ${String(s.avgGildFuses).padStart(5)} | ${String(s.avgInterrupts).padStart(4)} | ${String(s.avgCombos).padStart(6)} | ${String(s.avgCrisisKilns).padStart(6)} | ${String(s.avgInterestGold).padStart(6)} | ${String(s.peakEnemies).padStart(4)} | ${String(s.overlayEventsPerMin).padStart(5)}`,
     );
   }
   console.log(
@@ -993,6 +1411,11 @@ if (jsonFlag) {
       `kills=${draftImpactDelta.avgKillsDelta >= 0 ? '+' : ''}${draftImpactDelta.avgKillsDelta}, ` +
       `fuses=${draftImpactDelta.avgGildFusesDelta >= 0 ? '+' : ''}${draftImpactDelta.avgGildFusesDelta}, ` +
       `combos=${draftImpactDelta.avgCombosDelta >= 0 ? '+' : ''}${draftImpactDelta.avgCombosDelta}`,
+  );
+  console.log(
+    `[eval-bots] Density & Cadence (skilled_synergy): avgEnemies=${sk.avgEnemies} p95=${sk.p95Enemies} peak=${sk.peakEnemies} ` +
+      `(30s=${sk.avgEnemiesAt30s ?? '-'}, 120s=${sk.avgEnemiesAt120s ?? '-'}, boss=${sk.avgEnemiesAtBoss ?? '-'}) | ` +
+      `kilns=${sk.avgKilnVisits} lvls=${sk.avgLevelUps} combat:overlaySteps=${sk.combatToOverlayStepRatio}:1`,
   );
 }
 

@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Unified declarative Reel & Motion Strip capture for blind evaluation (protected path).
 
-Consolidates keyframe capture and uniform time-sliced motion capture into ONE fast (<30s),
+Consolidates keyframe capture and uniform time-sliced motion capture into ONE fast,
 fail-closed script using `_harness.ConfinedStaticServer` and `freezeLoop(true)`.
 
 Blind-judging invariants:
 - ZERO burned-in headers, watermarks, timestamps, or labels on any captured PNG.
-- All scenario metadata (tick, phase, stateHash, elapsedSec) is written ONLY to sidecar
-  `manifest.json` (which `stage-blind.py` never copies into judge directories).
+- All scenario metadata (tick, phase, stateHash, elapsedSec, enemy counts, boss/gild
+  telemetry) is written ONLY to sidecar `manifest.json` (which `stage-blind.py` never
+  copies into judge directories).
 - Motion strip uses strictly uniform time slices (never cherry-picking best frames).
-- Fails closed (non-zero exit) if any required semantic scenario fails to reach target state.
+- Fails closed (non-zero exit) if any required semantic scenario fails to reach target
+  state or if paired captures duplicate the exact same `(tick, stateHash)`.
 
 Usage:
   python3 game/checks/capture-reel.py [web_dist_dir] [out_dir]
@@ -30,9 +32,33 @@ if str(VERIFY_DIR) not in sys.path:
 
 from _harness import ConfinedStaticServer, launch_chromium  # noqa: E402
 
+DISTINCT_CAPTURE_PAIRS = (
+    ("02_early_combat.png", "07_widescreen_16x9.png"),
+    ("06_boss_fight.png", "11_boss_attack_telegraph.png"),
+)
+
+
+def assert_distinct_captures(entries: list[dict[str, Any]], require_all: bool = False) -> None:
+    """Fails closed if paired captures landed on the exact same (tick, stateHash)."""
+    by_file = {e.get("file"): e for e in entries if isinstance(e, dict) and e.get("file")}
+    for file_a, file_b in DISTINCT_CAPTURE_PAIRS:
+        a = by_file.get(file_a)
+        b = by_file.get(file_b)
+        if not a or not b:
+            if require_all:
+                raise RuntimeError(f"missing_paired_capture: expected both {file_a} and {file_b}")
+            continue
+        sig_a = (a.get("tick"), a.get("stateHash"))
+        sig_b = (b.get("tick"), b.get("stateHash"))
+        if sig_a == sig_b:
+            raise RuntimeError(
+                f"duplicate_capture: {file_a} and {file_b} share identical state "
+                f"(tick={sig_a[0]}, stateHash={sig_a[1]})"
+            )
+
 
 DRIVE_SCENARIO_JS = """
-({ scenario }) => {
+({ scenario, viewHalfW = 520, viewHalfH = 310 }) => {
   const a = window.__SUNGLAZE_RUNNER__;
   if (!a) throw new Error('window.__SUNGLAZE_RUNNER__ missing');
   a.freezeLoop(true);
@@ -58,8 +84,35 @@ DRIVE_SCENARIO_JS = """
     if (typeof a.renderNow === 'function') a.renderNow();
   };
 
-  const meta = () => {
+  const countInView = (s, hw = viewHalfW, hh = viewHalfH) => {
+    const enemies = s.enemies || [];
+    const hero = s.hero;
+    if (!hero) return 0;
+    let count = 0;
+    for (let i = 0; i < enemies.length; i += 1) {
+      const e = enemies[i];
+      if (Math.abs(e.x - hero.x) <= hw && Math.abs(e.y - hero.y) <= hh) {
+        count += 1;
+      }
+    }
+    return count;
+  };
+
+  const getRoleCounts = (s) => {
+    const counts = { swarmer: 0, thrower: 0, heavy: 0, boss: 0 };
+    const enemies = s.enemies || [];
+    for (let i = 0; i < enemies.length; i += 1) {
+      const r = enemies[i].role;
+      counts[r] = (counts[r] || 0) + 1;
+    }
+    return counts;
+  };
+
+  const meta = (extra = {}) => {
     const s = a.getSnapshot();
+    const enemies = s.enemies || [];
+    const bossEntity = enemies.find((e) => e.role === 'boss') || null;
+    const bossHazardCount = (s.hazards || []).filter((hz) => hz.fromBoss).length;
     return {
       ok: true,
       scenario,
@@ -67,6 +120,15 @@ DRIVE_SCENARIO_JS = """
       tick: a.getTick(),
       elapsedSec: s.elapsedSec,
       stateHash: a.getStateHash(),
+      enemyCount: enemies.length,
+      inViewEnemyCount: countInView(s),
+      roleCounts: getRoleCounts(s),
+      hasGildedGuardian: (s.guardians || []).some((g) => g.gilded && !g.shattered),
+      bossIntent: bossEntity ? bossEntity.intent : null,
+      bossWindupProgress01: bossEntity ? bossEntity.windupProgress01 : 0,
+      bossHazardCount,
+      bossHpRatio: s.boss ? s.boss.hpRatio : 0,
+      ...extra,
     };
   };
 
@@ -95,6 +157,24 @@ DRIVE_SCENARIO_JS = """
       const d = Math.hypot(dx, dy) || 1;
       mx = dx / d;
       my = dy / d;
+    } else if (extra.orbitTarget) {
+      const tx = extra.orbitTarget.x;
+      const ty = extra.orbitTarget.y;
+      const minR = extra.orbitMinR || 145;
+      const maxR = extra.orbitMaxR || 185;
+      const idealR = (minR + maxR) * 0.5;
+      const rx = hero.x - tx;
+      const ry = hero.y - ty;
+      const rd = Math.hypot(rx, ry) || 1;
+      const radialBias = rd < minR ? (minR - rd) / 45 : rd > maxR ? -((rd - maxR) / 45) : (idealR - rd) / 80;
+      const tangSign = ((Math.floor(i / 180) % 2) === 0) ? 1 : -1;
+      const txDir = (-ry / rd) * tangSign;
+      const tyDir = (rx / rd) * tangSign;
+      mx = (rx / rd) * radialBias * 1.4 + txDir * 0.95;
+      my = (ry / rd) * radialBias * 1.4 + tyDir * 0.95;
+      const nLen = Math.hypot(mx, my) || 1;
+      mx /= nLen;
+      my /= nLen;
     } else if (extra.seekDrops && s.drops && s.drops.length > 0) {
       let best = s.drops[0];
       let bestD = Infinity;
@@ -139,18 +219,20 @@ DRIVE_SCENARIO_JS = """
         const dx = hero.x - hz.x;
         const dy = hero.y - hz.y;
         const d = Math.hypot(dx, dy) || 1;
-        if (d < hz.radius + 40) {
+        if (d < hz.radius + 42) {
           mx = dx / d;
           my = dy / d;
         }
       }
     }
     if (s.enemies && !extra.ignoreEnemyRepel) {
+      const minBossDist = extra.bossRepelR || 120;
+      const minOtherDist = extra.enemyRepelR || 85;
       for (const e of s.enemies) {
         const dx = hero.x - e.x;
         const dy = hero.y - e.y;
         const d = Math.hypot(dx, dy) || 1;
-        const repelR = e.role === 'boss' ? 120 : 85;
+        const repelR = e.role === 'boss' ? minBossDist : minOtherDist;
         if (d < repelR) {
           mx = dx / d;
           my = dy / d;
@@ -158,22 +240,57 @@ DRIVE_SCENARIO_JS = """
         }
       }
     }
+    // Keep hero off extreme walls during wide kiting so edge-in waves stay readable in-view
+    if (extra.keepAwayFromWalls && s.arena) {
+      const wallMarginX = s.arena.halfWidth - 190;
+      const wallMarginY = s.arena.halfHeight - 150;
+      if (hero.x > wallMarginX) mx -= ((hero.x - wallMarginX) / 100) * 1.4;
+      if (hero.x < -wallMarginX) mx += ((-wallMarginX - hero.x) / 100) * 1.4;
+      if (hero.y > wallMarginY) my -= ((hero.y - wallMarginY) / 90) * 1.4;
+      if (hero.y < -wallMarginY) my += ((-wallMarginY - hero.y) / 90) * 1.4;
+      const nLen = Math.hypot(mx, my) || 1;
+      mx /= nLen;
+      my /= nLen;
+    }
     return { moveX: mx, moveY: my, interact };
   };
 
+  const pickLevelUpSafe = (s, preferGuardians = true) => {
+    const guardians = s.guardians || [];
+    if (preferGuardians) {
+      for (let gi = 0; gi < guardians.length; gi += 1) {
+        const g = guardians[gi];
+        if ((g.payloads || []).length < g.maxPayloadSlots) {
+          return { type: 'level_pick', cardIndex: 0, target: { kind: 'guardian', slotIndex: gi } };
+        }
+      }
+      if (guardians.length > 0) {
+        return { type: 'level_pick', cardIndex: 0, target: { kind: 'guardian', slotIndex: 0 }, replacePayloadIndex: 0 };
+      }
+    }
+    const heroPayloads = (s.hero && s.hero.payloads) || [];
+    return {
+      type: 'level_pick',
+      cardIndex: 0,
+      target: { kind: 'hero' },
+      ...(heroPayloads.length >= 1 ? { replacePayloadIndex: 0 } : {}),
+    };
+  };
+
+  // Explicit bossArrivalSec on every setOptions call because main.ts merges into activeOptions.
   if (scenario === 'title') {
-    a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2, startAtTitle: true });
+    a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2, bossArrivalSec: 300, startAtTitle: true });
     renderNow();
     if (a.getPhase() !== 'title') return { ok: false, reason: 'expected title, got ' + a.getPhase() };
     return meta();
   }
 
-  if (scenario === 'early_combat' || scenario === 'widescreen_combat') {
-    a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2, startAtTitle: false });
+  if (scenario === 'early_combat') {
+    a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2, bossArrivalSec: 300, startAtTitle: false });
     for (let i = 0; i < 420; i += 1) {
       const s = a.getSnapshot();
       if (s.phase === 'level_up') {
-        stepOne({ draftCmd: { type: 'level_pick', cardIndex: 0, target: { kind: 'guardian', slotIndex: 0 } } });
+        stepOne({ draftCmd: pickLevelUpSafe(s, true) });
         continue;
       }
       if (s.phase === 'kiln') {
@@ -191,12 +308,37 @@ DRIVE_SCENARIO_JS = """
     return { ok: false, reason: 'early_combat_target_missed' };
   }
 
+  if (scenario === 'widescreen_combat') {
+    // Drive significantly past early_combat so 07_widescreen_16x9.png shows a distinct wide courtyard state.
+    a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2, bossArrivalSec: 300, startAtTitle: false });
+    for (let i = 0; i < 2400; i += 1) {
+      const s = a.getSnapshot();
+      if (s.phase === 'level_up') {
+        stepOne({ draftCmd: pickLevelUpSafe(s, true) });
+        continue;
+      }
+      if (s.phase === 'kiln') {
+        stepOne({ draftCmd: { type: 'kiln_close' } });
+        continue;
+      }
+      if (s.phase === 'lost') return { ok: false, reason: 'lost_in_widescreen_combat' };
+      const st = steerCombat(i, s, { seekDrops: true, keepAwayFromWalls: true });
+      stepOne({ ...st, strike: s.chorus && s.chorus.readyFull && i % 90 === 0 });
+      const after = a.getSnapshot();
+      if (after.phase === 'playing' && after.elapsedSec >= 18 && after.enemies.length >= 5) {
+        renderNow();
+        return meta();
+      }
+    }
+    return { ok: false, reason: 'widescreen_combat_target_missed' };
+  }
+
   if (scenario === 'chorus_strike') {
-    a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2, startAtTitle: false });
+    a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2, bossArrivalSec: 300, startAtTitle: false });
     for (let i = 0; i < 420; i += 1) {
       const s = a.getSnapshot();
       if (s.phase === 'level_up') {
-        stepOne({ draftCmd: { type: 'level_pick', cardIndex: 0, target: { kind: 'guardian', slotIndex: 0 } } });
+        stepOne({ draftCmd: pickLevelUpSafe(s, true) });
         continue;
       }
       if (s.phase === 'kiln') {
@@ -210,7 +352,6 @@ DRIVE_SCENARIO_JS = """
       stepOne({ ...st, strike: fireStrike });
       const after = a.getSnapshot();
       if (fireStrike && after.simEvents && after.simEvents.some((ev) => ev.type === 'chorus_strike')) {
-        // Step 2 more ticks so strike wave VFX expands cleanly on screen
         stepOne({ moveX: st.moveX, moveY: st.moveY });
         stepOne({ moveX: st.moveX, moveY: st.moveY });
         renderNow();
@@ -221,7 +362,7 @@ DRIVE_SCENARIO_JS = """
   }
 
   if (scenario === 'levelup_draft') {
-    a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2, startAtTitle: false });
+    a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2, bossArrivalSec: 300, startAtTitle: false });
     for (let i = 0; i < 2400; i += 1) {
       const s = a.getSnapshot();
       if (s.phase === 'level_up') {
@@ -248,7 +389,7 @@ DRIVE_SCENARIO_JS = """
         return meta();
       }
       if (s.phase === 'level_up') {
-        stepOne({ draftCmd: { type: 'level_pick', cardIndex: 0, target: { kind: 'guardian', slotIndex: 0 } } });
+        stepOne({ draftCmd: pickLevelUpSafe(s, true) });
         continue;
       }
       if (s.phase === 'lost') return { ok: false, reason: 'lost_before_kiln' };
@@ -264,7 +405,7 @@ DRIVE_SCENARIO_JS = """
     for (let i = 0; i < 3600; i += 1) {
       const s = a.getSnapshot();
       if (s.phase === 'level_up') {
-        stepOne({ draftCmd: { type: 'level_pick', cardIndex: 0, target: { kind: 'guardian', slotIndex: 0 } } });
+        stepOne({ draftCmd: pickLevelUpSafe(s, true) });
         continue;
       }
       if (s.phase === 'kiln') {
@@ -301,6 +442,242 @@ DRIVE_SCENARIO_JS = """
     return { ok: false, reason: 'boss_timeout' };
   }
 
+  if (scenario === 'dense_midwave') {
+    // Kite wide with minimal Hero-only DPS upgrades and held Strikes so real waves accumulate on screen.
+    a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2, bossArrivalSec: 300, startAtTitle: false });
+    let peakInView = 0;
+    let peakTotal = 0;
+    for (let i = 0; i < 7200; i += 1) {
+      const s = a.getSnapshot();
+      if (s.phase === 'level_up') {
+        stepOne({ draftCmd: pickLevelUpSafe(s, false) });
+        continue;
+      }
+      if (s.phase === 'kiln') {
+        stepOne({ draftCmd: { type: 'kiln_close' } });
+        continue;
+      }
+      if (s.phase === 'lost') {
+        return {
+          ok: false,
+          reason: `lost_in_dense_midwave (elapsedSec=${s.elapsedSec.toFixed(1)}, peakInView=${peakInView}, peakTotal=${peakTotal})`,
+        };
+      }
+      const inView = countInView(s);
+      if (inView > peakInView) peakInView = inView;
+      if ((s.enemies || []).length > peakTotal) peakTotal = s.enemies.length;
+      if (s.phase === 'playing' && s.elapsedSec >= 40 && inView >= 8) {
+        renderNow();
+        return meta({ peakInView, peakTotal });
+      }
+      const emergencyStrike = s.hero.crackCount >= 3 && s.chorus && s.chorus.readyFull && i % 20 === 0;
+      const st = steerCombat(i, s, {
+        keepAwayFromWalls: true,
+        enemyRepelR: 105,
+        seekKiln: s.hero.crackCount >= 3,
+      });
+      stepOne({ ...st, strike: emergencyStrike });
+    }
+    return {
+      ok: false,
+      reason: `dense_midwave_timeout (peakInView=${peakInView}, peakTotal=${peakTotal})`,
+    };
+  }
+
+  if (scenario === 'gild_fused_combat') {
+    // Honest Hot Kiln shopping/locking/rolling loop until a real guardian reaches Gild-Fused (3 pieces).
+    a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2, bossArrivalSec: 600, startAtTitle: false });
+    let kilnVisits = 0;
+    let kilnCmdsThisVisit = 0;
+    let inKilnLast = false;
+    let maxPieces = 1;
+    let gildedCombatTicks = 0;
+    let waitingActionTicks = 0;
+    let kilnRollsThisVisit = 0;
+
+    for (let i = 0; i < 15000; i += 1) {
+      const s = a.getSnapshot();
+      for (const g of s.guardians || []) {
+        if (g.pieces > maxPieces) maxPieces = g.pieces;
+      }
+      if (s.phase === 'level_up') {
+        inKilnLast = false;
+        stepOne({ draftCmd: pickLevelUpSafe(s, true) });
+        continue;
+      }
+      if (s.phase === 'kiln') {
+        if (!inKilnLast) {
+          kilnVisits += 1;
+          kilnCmdsThisVisit = 0;
+          kilnRollsThisVisit = 0;
+          inKilnLast = true;
+        }
+        kilnCmdsThisVisit += 1;
+        const tray = s.pendingKiln;
+        if (!tray || kilnCmdsThisVisit > 20) {
+          stepOne({ draftCmd: { type: 'kiln_close' } });
+          continue;
+        }
+        const ownedByKind = new Map();
+        for (const g of s.guardians || []) ownedByKind.set(g.kind, g);
+        const pieceCost = (s.economy && s.economy.pieceCost) || 6;
+        let bestBuyIdx = -1;
+        let bestBuyScore = -Infinity;
+        let wantLock = false;
+        for (let ci = 0; ci < tray.cards.length; ci += 1) {
+          const c = tray.cards[ci];
+          if (c.sold) continue;
+          const owned = ownedByKind.get(c.kind);
+          if (owned && owned.pieces >= 3) continue;
+          let score = 0;
+          if (owned) {
+            const nextPieces = Math.min(3, owned.pieces + c.pieces);
+            score = nextPieces === 3 ? 160 : 110;
+          } else if ((s.guardians || []).length < 4) {
+            score = c.pieces === 2 ? 95 : 60;
+          } else {
+            continue;
+          }
+          if (s.economy.gold >= c.cost) {
+            if (score > bestBuyScore) {
+              bestBuyScore = score;
+              bestBuyIdx = ci;
+            }
+          } else if (score >= 110) {
+            wantLock = true;
+          }
+        }
+        if (bestBuyIdx >= 0) {
+          stepOne({ draftCmd: { type: 'kiln_buy', cardIndex: bestBuyIdx } });
+          continue;
+        }
+        const maxRolls = tray.tier >= 3 ? 5 : 3;
+        if (!wantLock && kilnRollsThisVisit < maxRolls && s.economy.gold >= tray.rollCost + pieceCost) {
+          kilnRollsThisVisit += 1;
+          stepOne({ draftCmd: { type: 'kiln_roll' } });
+          continue;
+        }
+        if (s.economy.shards > 0 && !wantLock && s.economy.gold >= pieceCost) {
+          const nonOwned = tray.cards.findIndex((c) => !c.sold && !ownedByKind.has(c.kind));
+          if (nonOwned >= 0) {
+            stepOne({ draftCmd: { type: 'shard_reroll', cardIndex: nonOwned } });
+            continue;
+          }
+        }
+        if (wantLock && !tray.locked) {
+          stepOne({ draftCmd: { type: 'kiln_toggle_lock' } });
+          continue;
+        }
+        stepOne({ draftCmd: { type: 'kiln_close' } });
+        continue;
+      }
+      inKilnLast = false;
+      if (s.phase === 'lost') {
+        return {
+          ok: false,
+          reason: `lost_before_gild_fuse (elapsedSec=${s.elapsedSec.toFixed(1)}, kilnVisits=${kilnVisits}, maxPieces=${maxPieces}, gold=${s.economy.gold}, defeated=${s.hud.totalDefeated})`,
+        };
+      }
+      const hasGildedStanding = (s.guardians || []).some((g) => g.gilded && !g.shattered);
+      if (hasGildedStanding) {
+        gildedCombatTicks += 1;
+        const inView = countInView(s);
+        if (gildedCombatTicks >= 10 && inView >= 2) {
+          const events = s.simEvents || [];
+          const hasActionEvent = events.some(
+            (ev) => ev.type === 'chorus_strike' || (ev.type === 'guardian_attack' && ev.gilded === true),
+          );
+          if (hasActionEvent || waitingActionTicks >= 90) {
+            renderNow();
+            return meta({ kilnVisits, maxPieces, gildedCombatTicks });
+          }
+          waitingActionTicks += 1;
+        }
+      }
+      const st = steerCombat(i, s, {
+        seekKiln: s.economy && s.economy.kilnHot && (s.economy.gold >= 6 || s.hero.crackCount >= 2 || (s.guardians || []).some((g) => g.shattered)),
+        seekDrops: true,
+        keepAwayFromWalls: true,
+      });
+      const fireStrike = s.chorus && s.chorus.readyFull && (
+        (hasGildedStanding && gildedCombatTicks >= 10 && countInView(s) >= 2) ||
+        i % 34 === 0
+      );
+      stepOne({ ...st, strike: fireStrike });
+    }
+    const endSnap = a.getSnapshot();
+    return {
+      ok: false,
+      reason: `gild_fused_timeout (kilnVisits=${kilnVisits}, maxPieces=${maxPieces}, gold=${endSnap.economy.gold}, defeated=${endSnap.hud.totalDefeated})`,
+    };
+  }
+
+  if (scenario === 'boss_attack_telegraph') {
+    // Hold 145..185px from the Boss and suppress Chorus Strikes during windup so its crimson telegraph cone renders cleanly.
+    a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2, bossArrivalSec: 20, startAtTitle: false });
+    let lastBossIntent = null;
+    let maxWindupSeen = 0;
+    for (let i = 0; i < 4800; i += 1) {
+      const s = a.getSnapshot();
+      if (s.phase === 'level_up') {
+        stepOne({ draftCmd: pickLevelUpSafe(s, true) });
+        continue;
+      }
+      if (s.phase === 'kiln') {
+        const tray = s.pendingKiln;
+        const idx = tray ? tray.cards.findIndex((c) => !c.sold && s.economy.gold >= c.cost) : -1;
+        if (idx >= 0) stepOne({ draftCmd: { type: 'kiln_buy', cardIndex: idx } });
+        else stepOne({ draftCmd: { type: 'kiln_close' } });
+        continue;
+      }
+      if (s.phase === 'lost') {
+        return {
+          ok: false,
+          reason: `lost_before_boss_telegraph (elapsedSec=${s.elapsedSec.toFixed(1)}, lastBossIntent=${lastBossIntent}, maxWindup=${maxWindupSeen.toFixed(2)})`,
+        };
+      }
+      const bossEntity = s.boss && s.boss.spawned && s.enemies
+        ? s.enemies.find((e) => e.role === 'boss')
+        : null;
+      if (bossEntity) {
+        lastBossIntent = bossEntity.intent;
+        if (bossEntity.intent === 'windup' && bossEntity.windupProgress01 > maxWindupSeen) {
+          maxWindupSeen = bossEntity.windupProgress01;
+        }
+        const bossInView =
+          Math.abs(bossEntity.x - s.hero.x) <= 440 && Math.abs(bossEntity.y - s.hero.y) <= 250;
+        const slamTargetInView =
+          Math.abs(bossEntity.targetX - s.hero.x) <= 520 && Math.abs(bossEntity.targetY - s.hero.y) <= 310;
+        if (
+          s.phase === 'playing' &&
+          bossEntity.intent === 'windup' &&
+          bossEntity.windupProgress01 >= 0.50 &&
+          bossEntity.windupProgress01 <= 0.82 &&
+          bossInView &&
+          slamTargetInView
+        ) {
+          renderNow();
+          return meta();
+        }
+      }
+      const bossWinding = bossEntity && bossEntity.intent === 'windup';
+      const st = steerCombat(i, s, {
+        seekKiln: !bossEntity && s.hero.crackCount >= 2,
+        orbitTarget: bossEntity ? { x: bossEntity.x, y: bossEntity.y } : null,
+        orbitMinR: 145,
+        orbitMaxR: 185,
+        bossRepelR: 128,
+        seekDrops: !bossEntity,
+      });
+      const fireStrike = !bossWinding && !bossEntity && s.chorus && s.chorus.readyFull && i % 30 === 0;
+      stepOne({ ...st, strike: fireStrike });
+    }
+    return {
+      ok: false,
+      reason: `boss_telegraph_timeout (lastBossIntent=${lastBossIntent}, maxWindup=${maxWindupSeen.toFixed(2)})`,
+    };
+  }
+
   return { ok: false, reason: 'unknown_scenario:' + scenario };
 }
 """
@@ -311,15 +688,14 @@ def capture_uniform_motion_strip(page: Any, out_dir: Path) -> dict[str, Any]:
 
     Zero cherry-picking, zero burned-in headers/text overlays.
     """
-    init_meta = page.evaluate(
+    page.evaluate(
         """() => {
           const a = window.__SUNGLAZE_RUNNER__;
           a.freezeLoop(true);
-          a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2, bossArrivalSec: 135, startAtTitle: false });
+          a.setOptions({ bandId: 'vanguard', chorusMode: 'chorus', economyMode: 'surge_interest', startingGuardians: 2, bossArrivalSec: 300, startAtTitle: false });
           return { tick: a.getTick() };
         }"""
     )
-    _ = init_meta
 
     slice_ticks = [30, 90, 150, 210, 270, 330]  # 0.5s, 1.5s, 2.5s, 3.5s, 4.5s, 5.5s
     slice_records: list[dict[str, Any]] = []
@@ -377,7 +753,8 @@ def capture_uniform_motion_strip(page: Any, out_dir: Path) -> dict[str, Any]:
             slice_records.append(info)
 
         # Assemble clean 2x3 uniform contact sheet (zero text, zero headers — thin 4px neutral border only)
-        cell_w, cell_h = 640, 400
+        # 480x300 (16:10) keeps sheet crisp (1456x612) and safely under the 2 MiB per-file archive cap.
+        cell_w, cell_h = 480, 300
         gutter = 4
         cols, rows = 3, 2
         sheet_w = cols * cell_w + (cols + 1) * gutter
@@ -393,7 +770,7 @@ def capture_uniform_motion_strip(page: Any, out_dir: Path) -> dict[str, Any]:
             sheet.paste(resized, (x, y))
 
         out_path = out_dir / "08_motion_strip.png"
-        sheet.save(out_path, format="PNG")
+        sheet.save(out_path, format="PNG", compress_level=9)
         print(f"[capture] Wrote {out_path} (6 uniform 1.0s slices, zero burned-in headers)")
         return {
             "file": "08_motion_strip.png",
@@ -440,6 +817,9 @@ def main() -> int:
         ("04_levelup_draft.png", "levelup_draft"),
         ("05_hot_kiln.png", "hot_kiln"),
         ("06_boss_fight.png", "boss_fight"),
+        ("09_dense_midwave.png", "dense_midwave"),
+        ("10_gild_fused_combat.png", "gild_fused_combat"),
+        ("11_boss_attack_telegraph.png", "boss_attack_telegraph"),
     ]
 
     manifest_entries: list[dict[str, Any]] = []
@@ -460,30 +840,44 @@ def main() -> int:
                     protocol_hash = page.evaluate("() => window.__SUNGLAZE_RUNNER__.getProtocolHash()")
 
                     for filename, scenario in scenarios_1280:
-                        info = page.evaluate(DRIVE_SCENARIO_JS, {"scenario": scenario})
+                        info = page.evaluate(DRIVE_SCENARIO_JS, {"scenario": scenario, "viewHalfW": 520, "viewHalfH": 310})
                         if not info.get("ok"):
                             raise RuntimeError(f"Required scenario '{scenario}' failed: {info}")
                         page.screenshot(path=str(out_dir / filename))
                         manifest_entries.append({"file": filename, "viewport": [1280, 800], **info})
-                        print(f"[capture] Wrote {out_dir / filename} (phase={info['phase']}, tick={info['tick']})")
+                        print(
+                            f"[capture] Wrote {out_dir / filename} "
+                            f"(phase={info['phase']}, tick={info['tick']}, enemies={info.get('enemyCount')}/{info.get('inViewEnemyCount')} in-view)"
+                        )
 
                     motion_entry = capture_uniform_motion_strip(page, out_dir)
                     manifest_entries.append(motion_entry)
                     page.close()
 
-                    # 1920x1080 widescreen capture
+                    # 1920x1080 widescreen capture (distinct timestamp from 02_early_combat)
                     wide_page = browser.new_page(viewport={"width": 1920, "height": 1080})
                     attach_capture_error_listeners(wide_page, errors, "1920x1080")
                     wide_page.goto(f"{srv.origin}/", wait_until="networkidle")
                     wide_page.wait_for_function("() => Boolean(window.__SUNGLAZE_RUNNER__)")
                     wide_page.evaluate("async () => { await window.__SUNGLAZE_RUNNER__?.whenReady?.(); }")
-                    wide_info = wide_page.evaluate(DRIVE_SCENARIO_JS, {"scenario": "widescreen_combat"})
+                    wide_info = wide_page.evaluate(
+                        DRIVE_SCENARIO_JS,
+                        {"scenario": "widescreen_combat", "viewHalfW": 780, "viewHalfH": 430},
+                    )
                     if not wide_info.get("ok"):
                         raise RuntimeError(f"Required scenario 'widescreen_combat' failed: {wide_info}")
-                    wide_page.screenshot(path=str(out_dir / "07_widescreen_16x9.png"))
+                    wide_path = out_dir / "07_widescreen_16x9.png"
+                    wide_page.screenshot(path=str(wide_path))
+                    with Image.open(wide_path) as im:
+                        im.convert("RGB").save(wide_path, format="PNG", compress_level=9)
                     manifest_entries.append({"file": "07_widescreen_16x9.png", "viewport": [1920, 1080], **wide_info})
-                    print(f"[capture] Wrote {out_dir / '07_widescreen_16x9.png'} (phase={wide_info['phase']}, tick={wide_info['tick']})")
+                    print(
+                        f"[capture] Wrote {out_dir / '07_widescreen_16x9.png'} "
+                        f"(phase={wide_info['phase']}, tick={wide_info['tick']}, enemies={wide_info.get('enemyCount')}/{wide_info.get('inViewEnemyCount')} in-view)"
+                    )
                     wide_page.close()
+
+                    assert_distinct_captures(manifest_entries, require_all=True)
                 finally:
                     browser.close()
     except Exception as exc:
